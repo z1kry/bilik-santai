@@ -1,0 +1,362 @@
+import { useEffect } from 'react';
+import { LogOut, Pause, Vote } from 'lucide-react';
+import {
+  ACCESSORY_OPTIONS,
+  AVATAR_COLORS,
+  EMOJI_REACTIONS,
+  GAME_CATALOG,
+  GAMES_BY_ID,
+  type AccessoryId,
+  type EmojiReaction,
+  type GameId,
+  type PhoneStateUpdate,
+  type PlayerInputPayload,
+  type RoomState,
+} from '@bilik-santai/shared';
+import { Avatar } from '../components/Avatar';
+import { CountdownOverlay } from '../components/CountdownOverlay';
+import { JoystickDashController } from '../controllers/JoystickDashController';
+import { QuizPadController } from '../controllers/QuizPadController';
+import { ReactionButtonController } from '../controllers/ReactionButtonController';
+import { triggerHaptic } from '../lib/sfx';
+
+interface PlayerViewProps {
+  room: RoomState;
+  playerId: string;
+  phoneState: PhoneStateUpdate | null;
+  onUpdateProfile: (patch: { accessory?: AccessoryId; color?: string }) => void;
+  onReact: (emoji: EmojiReaction) => void;
+  onVote: (gameId: GameId) => void;
+  onInput: (input: PlayerInputPayload) => void;
+  onLeave: () => void;
+}
+
+export function PlayerView({
+  room,
+  playerId,
+  phoneState,
+  onUpdateProfile,
+  onReact,
+  onVote,
+  onInput,
+  onLeave,
+}: PlayerViewProps) {
+  const me = room.players.find((p) => p.id === playerId);
+  const selectedGame = GAMES_BY_ID[room.selectedGameId];
+
+  useEffect(() => {
+    if (phoneState && 'vibrate' in phoneState && phoneState.vibrate) {
+      triggerHaptic(phoneState.vibrate);
+    }
+  }, [phoneState]);
+
+  if (!me) {
+    return (
+      <div className="min-h-screen bg-[#F4F3E8] flex items-center justify-center p-6 text-center">
+        <div className="neo-card p-6 bg-white">
+          <p className="font-display text-xl font-bold">Connecting to room...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (room.phase === 'countdown') {
+    return (
+      <CountdownOverlay
+        gameId={room.selectedGameId}
+        endsAt={room.countdownEndsAt}
+        isHost={false}
+      />
+    );
+  }
+
+  // Active Game Controller Screen
+  if (room.phase === 'playing') {
+    return (
+      <div className="h-[100dvh] bg-[#F4F3E8] bg-dots flex flex-col overflow-hidden relative">
+        {/* Compact Controller Header */}
+        <header className="px-3 py-2 bg-white border-b-[3px] border-[#141413] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <Avatar
+              color={me.color}
+              accessory={me.accessory}
+              size={30}
+            />
+            <span className="font-bold text-sm truncate">{me.name}</span>
+            <span className="text-neutral-400">·</span>
+            <span className="font-display text-sm font-bold truncate">
+              {selectedGame.name}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onLeave}
+            className="neo-pill px-2.5 py-1 bg-[#F4F3E8] text-xs cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Leave
+          </button>
+        </header>
+
+        {/* Active Controller Body */}
+        {room.selectedGameId === 'bump-island' && (
+          <JoystickDashController
+            phoneState={
+              phoneState?.gameId === 'bump-island' ? phoneState : null
+            }
+            onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'dont-flinch' && (
+          <ReactionButtonController
+            phoneState={
+              phoneState?.gameId === 'dont-flinch' ? phoneState : null
+            }
+            onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'speed-quiz' && (
+          <QuizPadController
+            phoneState={phoneState?.gameId === 'speed-quiz' ? phoneState : null}
+            onInput={onInput}
+          />
+        )}
+
+        {/* Host Paused Overlay */}
+        {room.paused && (
+          <div className="absolute inset-0 z-30 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-6">
+            <div className="neo-card p-6 bg-[#FFD84D] text-center max-w-xs w-full">
+              <Pause className="w-10 h-10 mx-auto mb-2" />
+              <h2 className="font-display text-2xl font-bold">Game Paused</h2>
+              <p className="text-sm font-bold mt-1">
+                {room.pauseReason || 'Waiting for the host screen...'}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Voting Screen on Phone
+  if (room.phase === 'voting' && room.voting) {
+    const myVote = room.voting.voterChoices[playerId];
+    return (
+      <div className="min-h-[100dvh] bg-[#F4F3E8] bg-dots flex flex-col p-4 max-w-md mx-auto">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Avatar color={me.color} accessory={me.accessory} size={36} />
+            <span className="font-bold">{me.name}</span>
+          </div>
+          <span className="neo-pill px-3 py-1 bg-[#FFD84D] text-xs">
+            <Vote className="w-3.5 h-3.5" />
+            Vote!
+          </span>
+        </div>
+
+        <h1 className="font-display text-3xl font-bold mb-1">
+          Pick the Next Game
+        </h1>
+        <p className="text-sm font-semibold text-neutral-600 mb-4">
+          {myVote
+            ? 'Vote locked in! Waiting for other players...'
+            : 'Tap your favorite game below:'}
+        </p>
+
+        <div className="space-y-3 flex-1">
+          {GAME_CATALOG.map((g) => {
+            const chosen = myVote === g.id;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic(22);
+                  onVote(g.id);
+                }}
+                className={`w-full text-left neo-card p-4 flex items-center justify-between gap-3 cursor-pointer transition ${
+                  chosen ? 'bg-[#B8F83B]' : 'bg-white'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-3xl">{g.emoji}</span>
+                  <div>
+                    <div className="font-display text-xl font-bold">
+                      {g.name}
+                    </div>
+                    <div className="text-xs font-semibold text-neutral-600">
+                      {g.controllerLabel} · {g.durationLabel}
+                    </div>
+                  </div>
+                </div>
+                <span className="neo-pill px-2.5 py-1 bg-white text-xs shrink-0">
+                  {chosen ? 'Voted ✓' : `${room.voting?.tallies[g.id] ?? 0}`}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // Lobby or Results Phone Screen
+  const myResult = room.lastResults?.entries.find(
+    (e) => e.playerId === playerId,
+  );
+
+  return (
+    <div className="min-h-[100dvh] bg-[#F4F3E8] bg-dots flex flex-col">
+      {/* Top Bar */}
+      <header className="px-4 py-3 bg-white border-b-[3px] border-[#141413] flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <Avatar color={me.color} accessory={me.accessory} size={38} />
+          <div>
+            <div className="font-display text-lg font-bold leading-none">
+              {me.name}
+            </div>
+            <div className="text-xs font-bold text-neutral-500">
+              Room {room.code} · {me.score} pts
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onLeave}
+          className="neo-pill px-3 py-1.5 bg-[#F4F3E8] text-xs cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          Leave
+        </button>
+      </header>
+
+      <main className="flex-1 max-w-md w-full mx-auto p-4 space-y-4">
+        {/* Results summary banner if in results phase */}
+        {room.phase === 'results' && myResult && (
+          <div className="neo-card p-4 bg-[#B8F83B] text-center animate-pop">
+            <div className="text-xs font-extrabold uppercase tracking-wider">
+              Round Complete
+            </div>
+            <div className="font-display text-3xl font-bold mt-0.5">
+              Finished #{myResult.rank}!
+            </div>
+            <div className="text-sm font-extrabold mt-0.5">
+              +{myResult.roundPoints} pts · Total: {myResult.totalScore} pts
+            </div>
+          </div>
+        )}
+
+        {/* Up Next Card */}
+        <div className="neo-card-sm p-4 bg-white flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span
+              className="w-11 h-11 rounded-xl border-2 border-[#141413] flex items-center justify-center text-2xl shrink-0"
+              style={{ backgroundColor: selectedGame.accentColor }}
+            >
+              {selectedGame.emoji}
+            </span>
+            <div>
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">
+                Up Next on Host Screen
+              </div>
+              <div className="font-display text-xl font-bold leading-tight">
+                {selectedGame.name}
+              </div>
+            </div>
+          </div>
+          <span className="neo-pill px-2.5 py-1 bg-[#F4F3E8] text-[11px] shrink-0">
+            {selectedGame.controllerLabel}
+          </span>
+        </div>
+
+        {/* Customize Style */}
+        <div className="neo-card p-4 bg-white space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-bold">Style Your Avatar</h2>
+            <Avatar color={me.color} accessory={me.accessory} size={52} />
+          </div>
+
+          {/* Color Swatches */}
+          <div>
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500 mb-2">
+              Color
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {AVATAR_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(15);
+                    onUpdateProfile({ color: c });
+                  }}
+                  style={{ backgroundColor: c }}
+                  className={`w-9 h-9 rounded-full border-[2.5px] border-[#141413] cursor-pointer transition ${
+                    me.color === c
+                      ? 'scale-110 ring-2 ring-offset-2 ring-[#141413]'
+                      : 'opacity-85 hover:opacity-100'
+                  }`}
+                  aria-label={`Color ${c}`}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Accessories */}
+          <div>
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500 mb-2">
+              Accessory
+            </div>
+            <div className="grid grid-cols-4 gap-2">
+              {ACCESSORY_OPTIONS.map((opt) => {
+                const active = me.accessory === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(15);
+                      onUpdateProfile({ accessory: opt.id });
+                    }}
+                    className={`rounded-xl border-2 border-[#141413] py-2 px-1 flex flex-col items-center gap-0.5 text-xs font-bold cursor-pointer transition ${
+                      active
+                        ? 'bg-[#B8F83B] shadow-[2px_2px_0_#141413]'
+                        : 'bg-[#FFFDF5]'
+                    }`}
+                  >
+                    <span className="text-lg">{opt.emoji}</span>
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Live Emoji Reactions */}
+        <div className="neo-card p-4 bg-[#FFFDF5]">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-600 mb-2.5">
+            Send Live Reaction to TV
+          </div>
+          <div className="grid grid-cols-6 gap-2">
+            {EMOJI_REACTIONS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => {
+                  triggerHaptic(18);
+                  onReact(emoji);
+                }}
+                className="h-12 rounded-xl border-2 border-[#141413] bg-white shadow-[2px_2px_0_#141413] active:translate-y-0.5 text-2xl flex items-center justify-center cursor-pointer"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

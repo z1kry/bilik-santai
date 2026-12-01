@@ -291,7 +291,7 @@ export function LandingPage({
       </main>
 
       <footer className="border-t-[3px] border-[#141413] bg-white py-5 px-4 text-center text-xs font-bold text-neutral-600">
-        BilikSantai · Real-time party games powered by WebSockets &amp; HTML5 Canvas
+        BilikSantai · Created by Muhammad Zikry
       </footer>
 
       {/* Join Room Modal */}

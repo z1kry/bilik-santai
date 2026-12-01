@@ -4,6 +4,7 @@ import {
   AVATAR_COLORS,
   BOT_NAMES,
   COUNTDOWN_MS,
+  GAME_CATALOG,
   GAMES_BY_ID,
   HOST_GRACE_MS,
   MAX_PLAYERS_PER_ROOM,
@@ -37,6 +38,7 @@ export interface InternalRoom {
   voting?: {
     active: boolean;
     endsAt: number;
+    nominees: GameId[];
     voterChoices: Record<string, GameId>;
   };
   lastResults?: RoomState['lastResults'];
@@ -91,6 +93,7 @@ export class RoomManager {
       ? {
           active: room.voting.active,
           endsAt: room.voting.endsAt,
+          nominees: [...room.voting.nominees],
           voterChoices: { ...room.voting.voterChoices },
           tallies: this.computeVoteTallies(room.voting.voterChoices),
         }
@@ -124,17 +127,26 @@ export class RoomManager {
   private computeVoteTallies(
     choices: Record<string, GameId>,
   ): Record<GameId, number> {
-    const tallies: Record<GameId, number> = {
-      'bump-island': 0,
-      'dont-flinch': 0,
-      'speed-quiz': 0,
-    };
+    const tallies = Object.fromEntries(
+      GAME_CATALOG.map((g) => [g.id, 0]),
+    ) as Record<GameId, number>;
     for (const gameId of Object.values(choices)) {
       if (tallies[gameId] !== undefined) {
         tallies[gameId] += 1;
       }
     }
     return tallies;
+  }
+
+  private pickVoteNominees(currentGameId: GameId): GameId[] {
+    const others = GAME_CATALOG.map((g) => g.id).filter(
+      (id) => id !== currentGameId,
+    );
+    for (let i = others.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [others[i], others[j]] = [others[j], others[i]];
+    }
+    return others.slice(0, 3);
   }
 
   private generateCode(): string {
@@ -406,6 +418,7 @@ export class RoomManager {
     room.voting = {
       active: true,
       endsAt: Date.now() + VOTING_DURATION_MS,
+      nominees: this.pickVoteNominees(room.selectedGameId),
       voterChoices: {},
     };
     room.lastActivityAt = Date.now();
@@ -438,7 +451,9 @@ export class RoomManager {
     if (!binding || binding.role !== 'player' || !binding.playerId) return false;
     const room = this.rooms.get(binding.code);
     if (!room || room.phase !== 'voting' || !room.voting) return false;
-    if (!GAMES_BY_ID[gameId]) return false;
+    if (!GAMES_BY_ID[gameId] || !room.voting.nominees.includes(gameId)) {
+      return false;
+    }
 
     room.voting.voterChoices[binding.playerId] = gameId;
     room.lastActivityAt = Date.now();

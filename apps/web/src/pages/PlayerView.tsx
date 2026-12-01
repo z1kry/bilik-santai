@@ -15,9 +15,12 @@ import {
 } from '@bilik-santai/shared';
 import { Avatar } from '../components/Avatar';
 import { CountdownOverlay } from '../components/CountdownOverlay';
+import { DualTapController } from '../controllers/DualTapController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
+import { PlayerPickerController } from '../controllers/PlayerPickerController';
 import { QuizPadController } from '../controllers/QuizPadController';
 import { ReactionButtonController } from '../controllers/ReactionButtonController';
+import { SlingshotController } from '../controllers/SlingshotController';
 import { triggerHaptic } from '../lib/sfx';
 
 interface PlayerViewProps {
@@ -99,11 +102,30 @@ export function PlayerView({
         </header>
 
         {/* Active Controller Body */}
-        {room.selectedGameId === 'bump-island' && (
+        {(room.selectedGameId === 'bump-island' ||
+          room.selectedGameId === 'coin-frenzy' ||
+          room.selectedGameId === 'paint-riot') && (
           <JoystickDashController
+            gameId={room.selectedGameId}
             phoneState={
-              phoneState?.gameId === 'bump-island' ? phoneState : null
+              phoneState && phoneState.gameId === room.selectedGameId
+                ? phoneState
+                : null
             }
+            onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'cup-pong' && (
+          <SlingshotController
+            phoneState={phoneState?.gameId === 'cup-pong' ? phoneState : null}
+            onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'tap-sprint' && (
+          <DualTapController
+            phoneState={phoneState?.gameId === 'tap-sprint' ? phoneState : null}
             onInput={onInput}
           />
         )}
@@ -120,6 +142,13 @@ export function PlayerView({
         {room.selectedGameId === 'speed-quiz' && (
           <QuizPadController
             phoneState={phoneState?.gameId === 'speed-quiz' ? phoneState : null}
+            onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'most-likely' && (
+          <PlayerPickerController
+            phoneState={phoneState?.gameId === 'most-likely' ? phoneState : null}
             onInput={onInput}
           />
         )}
@@ -166,7 +195,10 @@ export function PlayerView({
         </p>
 
         <div className="space-y-3 flex-1">
-          {GAME_CATALOG.map((g) => {
+          {(room.voting.nominees?.length
+            ? room.voting.nominees.map((id) => GAMES_BY_ID[id])
+            : GAME_CATALOG.slice(0, 3)
+          ).map((g) => {
             const chosen = myVote === g.id;
             return (
               <button

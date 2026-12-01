@@ -14,8 +14,10 @@ import {
 } from 'lucide-react';
 import {
   GAME_CATALOG,
+  GAME_CATEGORIES,
   GAMES_BY_ID,
   MAX_PLAYERS_PER_ROOM,
+  type GameCategory,
   type GameId,
   type ReactionEvent,
   type RoomState,
@@ -48,8 +50,14 @@ export function HostLobby({
   onCloseRoom,
 }: HostLobbyProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerCategory, setPickerCategory] = useState<'all' | GameCategory>('all');
   const [sfxOn, setSfxOn] = useState(sfx.isEnabled());
   const [voteSecondsLeft, setVoteSecondsLeft] = useState(0);
+
+  const pickerGames =
+    pickerCategory === 'all'
+      ? GAME_CATALOG
+      : GAME_CATALOG.filter((g) => g.category === pickerCategory);
 
   const selectedGame = GAMES_BY_ID[room.selectedGameId];
   const canStart = room.players.length >= selectedGame.minPlayers;
@@ -262,7 +270,10 @@ export function HostLobby({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {GAME_CATALOG.map((g) => {
+                {(room.voting.nominees?.length
+                  ? room.voting.nominees.map((id) => GAMES_BY_ID[id])
+                  : GAME_CATALOG.slice(0, 3)
+                ).map((g) => {
                   const votes = room.voting?.tallies[g.id] ?? 0;
                   return (
                     <div
@@ -423,9 +434,9 @@ export function HostLobby({
             className="neo-card w-full max-w-2xl p-6 bg-[#FFFDF5] animate-pop"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-3">
               <h2 className="font-display text-2xl font-bold">
-                Choose a Game
+                Choose a Game ({GAME_CATALOG.length})
               </h2>
               <button
                 type="button"
@@ -436,8 +447,23 @@ export function HostLobby({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              {GAME_CATALOG.map((g) => {
+            <div className="flex flex-wrap gap-2 mb-4">
+              {GAME_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setPickerCategory(cat.id)}
+                  className={`neo-pill px-3 py-1 text-xs cursor-pointer ${
+                    pickerCategory === cat.id ? 'bg-[#B8F83B]' : 'bg-white'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-1">
+              {pickerGames.map((g) => {
                 const isSelected = g.id === room.selectedGameId;
                 return (
                   <button

@@ -1,4 +1,10 @@
-import type { AccessoryId, EmojiReaction, GameId, GameMeta } from './types.js';
+import type {
+  AccessoryId,
+  EmojiReaction,
+  GameCategory,
+  GameId,
+  GameMeta,
+} from './types.js';
 
 export const AVATAR_COLORS = [
   '#FF5D5D', // Coral Red
@@ -40,9 +46,17 @@ export const BOT_NAMES = [
   'NoodleMax',
 ];
 
+export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
+  { id: 'all', label: 'All Games' },
+  { id: 'arena', label: 'Arena Brawl' },
+  { id: 'sports', label: 'Sports & Arcade' },
+  { id: 'party', label: 'Brain & Party' },
+];
+
 export const GAME_CATALOG: GameMeta[] = [
   {
     id: 'bump-island',
+    category: 'arena',
     name: 'Bump Island',
     tagline: 'Shove your friends off a shrinking floating island!',
     description:
@@ -56,12 +70,103 @@ export const GAME_CATALOG: GameMeta[] = [
     emoji: '🏝️',
     rules: {
       goal: 'Stay on the floating island while knocking everyone else off the edge.',
-      howToPlay: 'Move with the virtual joystick. Tap DASH for a quick shove, or HOLD and release for a mega ram!',
-      howToWin: 'Last player standing takes the crown. Watch out—the outer ring crumbles every 15 seconds!',
+      howToPlay:
+        'Move with the virtual joystick. Tap DASH for a quick shove, or HOLD and release for a mega ram!',
+      howToWin:
+        'Last player standing takes the crown. Watch out—the outer ring crumbles every 15 seconds!',
+    },
+  },
+  {
+    id: 'coin-frenzy',
+    category: 'arena',
+    name: 'Coin Frenzy',
+    tagline: 'Hoard raining coins and dash into rivals to steal theirs!',
+    description:
+      'Coins and golden chests drop nonstop in a tight arena. Ram into rich rivals to spill their stash—just dodge ticking bombs!',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '45s',
+    controllerType: 'joystick-dash',
+    controllerLabel: 'Joystick + Dash',
+    accentColor: '#FFD84D',
+    emoji: '🪙',
+    rules: {
+      goal: 'Hold the biggest stack of coins when the 45-second timer runs out.',
+      howToPlay:
+        'Steer over coins & 5× chests. Tap or hold DASH to ram opponents and knock coins loose!',
+      howToWin:
+        'Richest player wins. Don’t get caught near red bombs—they blast coins out of your pockets!',
+    },
+  },
+  {
+    id: 'paint-riot',
+    category: 'arena',
+    name: 'Paint Riot',
+    tagline: 'Cover the arena floor in your color before the buzzer!',
+    description:
+      'A 45-second Splatoon-style turf battle! Run to leave paint trails and charge your Dash for a massive color splash.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '45s',
+    controllerType: 'joystick-dash',
+    controllerLabel: 'Joystick + Dash',
+    accentColor: '#EC4899',
+    emoji: '🎨',
+    rules: {
+      goal: 'Claim the highest percentage of the arena floor in your color.',
+      howToPlay:
+        'Move around to paint tiles under you. Tap or hold DASH to unleash a giant ink splash!',
+      howToWin:
+        'Whoever owns the most floor turf when time expires takes the crown—steal rival tiles late!',
+    },
+  },
+  {
+    id: 'cup-pong',
+    category: 'sports',
+    name: 'Cup Pong',
+    tagline: 'Pull back, aim your slingshot, and sink moving cups!',
+    description:
+      'Pull back on your phone screen to aim angle and power, launching bouncing ping-pong shots across the table into moving cups.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '60s',
+    controllerType: 'slingshot',
+    controllerLabel: 'Slingshot',
+    accentColor: '#F97316',
+    emoji: '🏓',
+    rules: {
+      goal: 'Sink as many cups as possible in 60 seconds.',
+      howToPlay:
+        'Drag back on your phone’s slingshot pad to aim left/right and set power, then release to lob!',
+      howToWin:
+        'Standard cups = 100 pts, moving Golden Cups = 250 pts, and consecutive sinks build streak bonuses!',
+    },
+  },
+  {
+    id: 'tap-sprint',
+    category: 'sports',
+    name: 'Tap Sprint',
+    tagline: 'Alternate Left & Right fast to win the 100m dash!',
+    description:
+      'Pure frantic track-and-field energy! Alternate Left and Right taps smoothly to reach turbo speed and cross the finish line first.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '45s',
+    controllerType: 'dual-tap',
+    controllerLabel: 'L / R Sprint',
+    accentColor: '#22C55E',
+    emoji: '🏃',
+    rules: {
+      goal: 'Be the first runner to cross the 100-meter finish line.',
+      howToPlay:
+        'Rapidly alternate tapping LEFT and RIGHT on your phone. Tapping the same foot twice causes a stumble!',
+      howToWin:
+        'Clean alternating rhythm builds a glowing turbo streak. First across the line grabs top points!',
     },
   },
   {
     id: 'dont-flinch',
+    category: 'sports',
     name: "Don't Flinch!",
     tagline: 'Hold your nerve, ignore fake-outs, tap fastest on GO!',
     description:
@@ -75,12 +180,15 @@ export const GAME_CATALOG: GameMeta[] = [
     emoji: '⚡',
     rules: {
       goal: 'Be the quickest draw when the real GO! signal lights up.',
-      howToPlay: 'Watch the big screen closely and hover your thumb over the button. Ignore decoy flashes and fake words!',
-      howToWin: 'Fastest clean reactions earn the most points across 5 rounds. False starts score zero for that round.',
+      howToPlay:
+        'Watch the big screen closely and hover your thumb over the button. Ignore decoy flashes and fake words!',
+      howToWin:
+        'Fastest clean reactions earn the most points across 5 rounds. False starts score zero for that round.',
     },
   },
   {
     id: 'speed-quiz',
+    category: 'party',
     name: 'Speed Quiz',
     tagline: 'Trivia + rapid mental math with speed & streak bonuses!',
     description:
@@ -94,17 +202,39 @@ export const GAME_CATALOG: GameMeta[] = [
     emoji: '🧠',
     rules: {
       goal: 'Rack up the highest score across 10 mixed trivia and quick-math questions.',
-      howToPlay: 'Read the question on the TV and tap one of the 4 colored answer buttons on your phone before time runs out.',
-      howToWin: 'Every right answer earns base points + a speed bonus + streak multipliers for consecutive hits!',
+      howToPlay:
+        'Read the question on the TV and tap one of the 4 colored answer buttons on your phone before time runs out.',
+      howToWin:
+        'Every right answer earns base points + a speed bonus + streak multipliers for consecutive hits!',
+    },
+  },
+  {
+    id: 'most-likely',
+    category: 'party',
+    name: 'Most Likely To',
+    tagline: 'Vote for the friend who fits the prompt—match the crowd!',
+    description:
+      'Six hilarious living-room prompts appear on the TV. Secretly vote for a player in the room on your phone and see who the group roasts!',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '6 rounds',
+    controllerType: 'player-picker',
+    controllerLabel: 'Player Vote',
+    accentColor: '#A855F7',
+    emoji: '🗣️',
+    rules: {
+      goal: 'Predict who the group will vote for on each funny prompt.',
+      howToPlay:
+        'Read the prompt on the big screen and tap a player’s name on your phone to cast your secret vote.',
+      howToWin:
+        'Match the crowd’s top pick to earn +120 pts each round (plus bonus bragging rights for the chosen superstar)!',
     },
   },
 ];
 
-export const GAMES_BY_ID: Record<GameId, GameMeta> = {
-  'bump-island': GAME_CATALOG[0],
-  'dont-flinch': GAME_CATALOG[1],
-  'speed-quiz': GAME_CATALOG[2],
-};
+export const GAMES_BY_ID: Record<GameId, GameMeta> = Object.fromEntries(
+  GAME_CATALOG.map((g) => [g.id, g]),
+) as Record<GameId, GameMeta>;
 
 export const MAX_PLAYERS_PER_ROOM = 8;
 export const COUNTDOWN_MS = 3200;

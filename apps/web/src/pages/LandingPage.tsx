@@ -9,7 +9,12 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { GAME_CATALOG, type GameId } from '@bilik-santai/shared';
+import {
+  GAME_CATALOG,
+  GAME_CATEGORIES,
+  type GameCategory,
+  type GameId,
+} from '@bilik-santai/shared';
 import { HeroPreview } from '../components/HeroPreview';
 import { sfx } from '../lib/sfx';
 
@@ -36,6 +41,12 @@ export function LandingPage({
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joining, setJoining] = useState(false);
   const [sfxOn, setSfxOn] = useState(sfx.isEnabled());
+  const [category, setCategory] = useState<'all' | GameCategory>('all');
+
+  const filteredGames =
+    category === 'all'
+      ? GAME_CATALOG
+      : GAME_CATALOG.filter((g) => g.category === category);
 
   const prefilledFromLink = Boolean(initialRoomCode);
 
@@ -221,12 +232,12 @@ export function LandingPage({
           ))}
         </section>
 
-        {/* Starter Game Catalog */}
+        {/* Game Catalog */}
         <section className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="font-display text-3xl font-bold">
-                3 Built-In Party Games
+                {GAME_CATALOG.length} Built-In Party Games
               </h2>
               <p className="text-sm text-neutral-600 font-semibold">
                 Pick any game to launch a room straight into it—or let phones vote inside the lobby!
@@ -238,8 +249,31 @@ export function LandingPage({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {GAME_CATALOG.map((game) => (
+          <div className="flex flex-wrap gap-2">
+            {GAME_CATEGORIES.map((cat) => {
+              const active = category === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    sfx.pop();
+                    setCategory(cat.id);
+                  }}
+                  className={`neo-pill px-4 py-1.5 text-xs cursor-pointer transition ${
+                    active
+                      ? 'bg-[#B8F83B] shadow-[2px_2px_0_#141413]'
+                      : 'bg-white hover:bg-[#FFFDF5]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredGames.map((game) => (
               <div
                 key={game.id}
                 className="neo-card p-5 flex flex-col justify-between bg-white"

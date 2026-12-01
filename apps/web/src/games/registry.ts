@@ -1,13 +1,23 @@
 import type { ComponentType } from 'react';
 import type { GameId } from '@bilik-santai/shared';
 import { BumpIslandHost } from './bump-island/BumpIslandHost';
+import { CoinFrenzyHost } from './coin-frenzy/CoinFrenzyHost';
+import { CupPongHost } from './cup-pong/CupPongHost';
 import { DontFlinchHost } from './dont-flinch/DontFlinchHost';
+import { MostLikelyHost } from './most-likely/MostLikelyHost';
+import { PaintRiotHost } from './paint-riot/PaintRiotHost';
 import { SpeedQuizHost } from './speed-quiz/SpeedQuizHost';
+import { TapSprintHost } from './tap-sprint/TapSprintHost';
 import type { HostGameProps } from './types';
 
 export const HOST_GAME_COMPONENTS: Record<GameId, ComponentType<HostGameProps>> =
   {
     'bump-island': BumpIslandHost,
+    'coin-frenzy': CoinFrenzyHost,
+    'paint-riot': PaintRiotHost,
+    'cup-pong': CupPongHost,
+    'tap-sprint': TapSprintHost,
     'dont-flinch': DontFlinchHost,
     'speed-quiz': SpeedQuizHost,
+    'most-likely': MostLikelyHost,
   };

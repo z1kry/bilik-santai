@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
-  BumpIslandInput,
-  BumpIslandPhoneState,
+  JoystickArenaPhoneState,
+  JoystickDashInput,
+  JoystickGameId,
 } from '@bilik-santai/shared';
 import { triggerHaptic } from '../lib/sfx';
 
 interface JoystickDashControllerProps {
-  phoneState: BumpIslandPhoneState | null;
-  onInput: (input: BumpIslandInput) => void;
+  gameId: JoystickGameId;
+  phoneState: JoystickArenaPhoneState | null;
+  onInput: (input: JoystickDashInput) => void;
 }
 
 const STICK_MAX_RADIUS = 54;
 
 export function JoystickDashController({
+  gameId,
   phoneState,
   onInput,
 }: JoystickDashControllerProps) {
@@ -33,14 +36,14 @@ export function JoystickDashController({
       if (!force && now - lastEmitRef.current < 36) return;
       lastEmitRef.current = now;
       onInput({
-        gameId: 'bump-island',
+        gameId,
         dx: Number(vectorRef.current.dx.toFixed(3)),
         dy: Number(vectorRef.current.dy.toFixed(3)),
         charging: chargingRef.current,
         dashReleased,
       });
     },
-    [onInput],
+    [gameId, onInput],
   );
 
   // Keep steady heartbeat while stick is held or charging
@@ -142,10 +145,15 @@ export function JoystickDashController({
 
   return (
     <div className="controller-surface flex-1 flex flex-col landscape:flex-row items-center justify-evenly gap-6 p-4 sm:p-6">
-      {/* Hint strip (visible in portrait) */}
-      <div className="landscape:hidden text-center">
+      {/* Hint / live score strip (visible in portrait) */}
+      <div className="landscape:hidden text-center flex flex-col items-center gap-1.5">
+        {phoneState?.scoreLabel && (
+          <div className="neo-pill px-4 py-1 bg-[#FFD84D] text-sm font-display">
+            {phoneState.scoreLabel}
+          </div>
+        )}
         <div className="neo-pill px-3.5 py-1 bg-white text-xs">
-          {phoneState?.hint || 'Move with stick · TAP dash · HOLD for Mega Ram'}
+          {phoneState?.hint || 'Move with stick · TAP dash · HOLD for Mega Dash'}
         </div>
       </div>
 

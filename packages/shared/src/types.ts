@@ -1,6 +1,22 @@
-export type GameId = 'bump-island' | 'dont-flinch' | 'speed-quiz';
+export type GameId =
+  | 'bump-island'
+  | 'coin-frenzy'
+  | 'paint-riot'
+  | 'cup-pong'
+  | 'tap-sprint'
+  | 'dont-flinch'
+  | 'speed-quiz'
+  | 'most-likely';
 
-export type ControllerType = 'joystick-dash' | 'reaction-button' | 'quiz-pad';
+export type GameCategory = 'arena' | 'sports' | 'party';
+
+export type ControllerType =
+  | 'joystick-dash'
+  | 'reaction-button'
+  | 'quiz-pad'
+  | 'slingshot'
+  | 'dual-tap'
+  | 'player-picker';
 
 export type AccessoryId =
   | 'none'
@@ -23,6 +39,7 @@ export interface GameRules {
 
 export interface GameMeta {
   id: GameId;
+  category: GameCategory;
   name: string;
   tagline: string;
   description: string;
@@ -51,6 +68,7 @@ export interface Player {
 export interface VoteState {
   active: boolean;
   endsAt: number;
+  nominees: GameId[];
   tallies: Record<GameId, number>;
   voterChoices: Record<string, GameId>;
 }
@@ -87,13 +105,17 @@ export interface RoomState {
   lastResults?: LastRoundResults;
 }
 
-export interface BumpIslandInput {
-  gameId: 'bump-island';
+export type JoystickGameId = 'bump-island' | 'coin-frenzy' | 'paint-riot';
+
+export interface JoystickDashInput {
+  gameId: JoystickGameId;
   dx: number;
   dy: number;
   charging: boolean;
   dashReleased?: boolean;
 }
+
+export type BumpIslandInput = JoystickDashInput;
 
 export interface DontFlinchInput {
   gameId: 'dont-flinch';
@@ -107,21 +129,46 @@ export interface SpeedQuizInput {
   choiceIndex: number;
 }
 
-export type PlayerInputPayload =
-  | BumpIslandInput
-  | DontFlinchInput
-  | SpeedQuizInput;
+export interface CupPongInput {
+  gameId: 'cup-pong';
+  action: 'shoot';
+  aimX: number;
+  power: number;
+}
 
-export interface BumpIslandPhoneState {
-  gameId: 'bump-island';
+export interface TapSprintInput {
+  gameId: 'tap-sprint';
+  action: 'step';
+  foot: 'L' | 'R';
+}
+
+export interface MostLikelyInput {
+  gameId: 'most-likely';
+  action: 'vote';
+  targetPlayerId: string;
+}
+
+export type PlayerInputPayload =
+  | JoystickDashInput
+  | DontFlinchInput
+  | SpeedQuizInput
+  | CupPongInput
+  | TapSprintInput
+  | MostLikelyInput;
+
+export interface JoystickArenaPhoneState {
+  gameId: JoystickGameId;
   alive: boolean;
   chargeRatio?: number;
   eliminatedReason?: string;
   vibrate?: number;
   hint?: string;
+  scoreLabel?: string;
   aliveCount?: number;
   totalCount?: number;
 }
+
+export type BumpIslandPhoneState = JoystickArenaPhoneState;
 
 export interface DontFlinchPhoneState {
   gameId: 'dont-flinch';
@@ -149,10 +196,46 @@ export interface SpeedQuizPhoneState {
   vibrate?: number;
 }
 
+export interface CupPongPhoneState {
+  gameId: 'cup-pong';
+  ready: boolean;
+  score: number;
+  streak: number;
+  message?: string;
+  vibrate?: number;
+}
+
+export interface TapSprintPhoneState {
+  gameId: 'tap-sprint';
+  nextFoot: 'L' | 'R' | null;
+  progressPct: number;
+  finishedRank?: number;
+  stumbled?: boolean;
+  message?: string;
+  vibrate?: number;
+}
+
+export interface MostLikelyPhoneState {
+  gameId: 'most-likely';
+  round: number;
+  totalRounds: number;
+  prompt: string;
+  phase: 'voting' | 'reveal' | 'done';
+  candidates: { id: string; name: string; color: string }[];
+  selectedPlayerId: string | null;
+  winnerName?: string;
+  matchedMajority?: boolean;
+  pointsEarned?: number;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
-  | BumpIslandPhoneState
+  | JoystickArenaPhoneState
   | DontFlinchPhoneState
-  | SpeedQuizPhoneState;
+  | SpeedQuizPhoneState
+  | CupPongPhoneState
+  | TapSprintPhoneState
+  | MostLikelyPhoneState;
 
 export interface ReactionEvent {
   id: string;

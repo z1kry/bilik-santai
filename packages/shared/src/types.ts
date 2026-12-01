@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-uno'
   | 'hexa-fall'
   | 'bump-island'
   | 'coin-frenzy'
@@ -17,7 +18,8 @@ export type ControllerType =
   | 'quiz-pad'
   | 'slingshot'
   | 'dual-tap'
-  | 'player-picker';
+  | 'player-picker'
+  | 'card-hand';
 
 export type AccessoryId =
   | 'none'
@@ -153,13 +155,50 @@ export interface MostLikelyInput {
   targetPlayerId: string;
 }
 
+export type UnoColor = 'red' | 'blue' | 'green' | 'yellow';
+export type UnoCardColor = UnoColor | 'wild';
+export type UnoCardValue =
+  | '0'
+  | '1'
+  | '2'
+  | '3'
+  | '4'
+  | '5'
+  | '6'
+  | '7'
+  | '8'
+  | '9'
+  | 'skip'
+  | 'reverse'
+  | 'draw2'
+  | 'wild'
+  | 'wild4';
+
+export interface UnoCard {
+  id: string;
+  color: UnoCardColor;
+  value: UnoCardValue;
+}
+
+export type SantaiUnoInput =
+  | {
+      gameId: 'santai-uno';
+      action: 'play';
+      cardId: string;
+      chosenColor?: UnoColor;
+    }
+  | { gameId: 'santai-uno'; action: 'draw' }
+  | { gameId: 'santai-uno'; action: 'call-uno' }
+  | { gameId: 'santai-uno'; action: 'catch-uno'; targetPlayerId: string };
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
   | SpeedQuizInput
   | CupPongInput
   | TapSprintInput
-  | MostLikelyInput;
+  | MostLikelyInput
+  | SantaiUnoInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -234,13 +273,32 @@ export interface MostLikelyPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiUnoPhoneState {
+  gameId: 'santai-uno';
+  hand: UnoCard[];
+  playableCardIds: string[];
+  isMyTurn: boolean;
+  activePlayerName: string;
+  activeColor: UnoColor;
+  topCard: UnoCard;
+  pendingDraw: number;
+  direction: 1 | -1;
+  canCallUno: boolean;
+  calledUno: boolean;
+  catchablePlayer?: { id: string; name: string } | null;
+  turnSecondsLeft: number;
+  message?: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
   | SpeedQuizPhoneState
   | CupPongPhoneState
   | TapSprintPhoneState
-  | MostLikelyPhoneState;
+  | MostLikelyPhoneState
+  | SantaiUnoPhoneState;
 
 export interface ReactionEvent {
   id: string;

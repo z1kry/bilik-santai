@@ -15,6 +15,7 @@ import {
 } from '@bilik-santai/shared';
 import { Avatar } from '../components/Avatar';
 import { CountdownOverlay } from '../components/CountdownOverlay';
+import { CardHandController } from '../controllers/CardHandController';
 import { DualTapController } from '../controllers/DualTapController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
 import { PlayerPickerController } from '../controllers/PlayerPickerController';
@@ -144,6 +145,13 @@ export function PlayerView({
         {room.selectedGameId === 'speed-quiz' && (
           <QuizPadController
             phoneState={phoneState?.gameId === 'speed-quiz' ? phoneState : null}
+            onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-uno' && (
+          <CardHandController
+            phoneState={phoneState?.gameId === 'santai-uno' ? phoneState : null}
             onInput={onInput}
           />
         )}

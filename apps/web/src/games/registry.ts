@@ -13,9 +13,15 @@ import type { HostGameProps } from './types';
 const HexaFallHost = lazy(() =>
   import('./hexa-fall/HexaFallHost').then((m) => ({ default: m.HexaFallHost })),
 );
+const SantaiUnoHost = lazy(() =>
+  import('./santai-uno/SantaiUnoHost').then((m) => ({
+    default: m.SantaiUnoHost,
+  })),
+);
 
 export const HOST_GAME_COMPONENTS: Record<GameId, ComponentType<HostGameProps>> =
   {
+    'santai-uno': SantaiUnoHost,
     'hexa-fall': HexaFallHost,
     'bump-island': BumpIslandHost,
     'coin-frenzy': CoinFrenzyHost,

@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-uno',
+    category: 'party',
+    name: 'Santai UNO',
+    tagline: '3D tabletop UNO with secret phone hands & +2/+4 stacking!',
+    description:
+      'Play on a live 3D card table while your phone holds your secret hand! Stack +2s and +4s, flip turn direction, and shout UNO before getting caught.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '3–6 min',
+    controllerType: 'card-hand',
+    controllerLabel: 'Private Hand',
+    accentColor: '#FF5D5D',
+    emoji: '🃏',
+    rules: {
+      goal: 'Be the first player to empty your hand of all cards.',
+      howToPlay:
+        'Match the top card’s color or symbol on your turn—or play a Wild! Stack +2 and +4 cards to pass the pain.',
+      howToWin:
+        'Empty your hand first! Don’t forget to tap SHOUT UNO! when down to 1 card or rivals can catch you for +2!',
+    },
+  },
+  {
     id: 'hexa-fall',
     category: 'arena',
     name: 'Hexa Fall 3D',

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { LogOut, Pause, Vote } from 'lucide-react';
+import { LogOut, Pause, RotateCw, Vote } from 'lucide-react';
 import {
   ACCESSORY_OPTIONS,
   AVATAR_COLORS,
@@ -23,6 +23,7 @@ import { QuizPadController } from '../controllers/QuizPadController';
 import { ReactionButtonController } from '../controllers/ReactionButtonController';
 import { SlingshotController } from '../controllers/SlingshotController';
 import { triggerHaptic } from '../lib/sfx';
+import { useLandscapeMode } from '../lib/useLandscapeMode';
 
 interface PlayerViewProps {
   room: RoomState;
@@ -47,6 +48,20 @@ export function PlayerView({
 }: PlayerViewProps) {
   const me = room.players.find((p) => p.id === playerId);
   const selectedGame = GAMES_BY_ID[room.selectedGameId];
+
+  const isJoystickGame =
+    room.phase === 'playing' &&
+    (room.selectedGameId === 'hexa-fall' ||
+      room.selectedGameId === 'bump-island' ||
+      room.selectedGameId === 'coin-frenzy' ||
+      room.selectedGameId === 'paint-riot');
+
+  const {
+    isCssRotated,
+    rotationDeg,
+    flipRotation,
+    requestNativeLandscape,
+  } = useLandscapeMode(isJoystickGame);
 
   useEffect(() => {
     if (phoneState && 'vibrate' in phoneState && phoneState.vibrate) {
@@ -76,30 +91,59 @@ export function PlayerView({
 
   // Active Game Controller Screen
   if (room.phase === 'playing') {
+    const wrapperStyle: React.CSSProperties | undefined = isCssRotated
+      ? {
+          position: 'fixed',
+          top: '50%',
+          left: '50%',
+          width: '100dvh',
+          height: '100dvw',
+          transform: `translate(-50%, -50%) rotate(${rotationDeg}deg)`,
+          transformOrigin: 'center center',
+        }
+      : undefined;
+
     return (
-      <div className="h-[100dvh] bg-[#F4F3E8] bg-dots flex flex-col overflow-hidden relative">
+      <div
+        style={wrapperStyle}
+        className={`${
+          isCssRotated ? '' : 'h-[100dvh]'
+        } bg-[#F4F3E8] bg-dots flex flex-col overflow-hidden relative`}
+      >
         {/* Compact Controller Header */}
-        <header className="px-3 py-2 bg-white border-b-[3px] border-[#141413] flex items-center justify-between gap-2 shrink-0">
+        <header className="px-3 py-1.5 bg-white border-b-[3px] border-[#141413] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <Avatar
-              color={me.color}
-              accessory={me.accessory}
-              size={30}
-            />
+            <Avatar color={me.color} accessory={me.accessory} size={28} />
             <span className="font-bold text-sm truncate">{me.name}</span>
             <span className="text-neutral-400">·</span>
             <span className="font-display text-sm font-bold truncate">
               {selectedGame.name}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={onLeave}
-            className="neo-pill px-2.5 py-1 bg-[#F4F3E8] text-xs cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Leave
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isCssRotated && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(18);
+                  flipRotation();
+                }}
+                className="neo-pill px-2.5 py-1 bg-[#FFD84D] text-xs cursor-pointer"
+                title="Flip landscape orientation"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                Flip
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onLeave}
+              className="neo-pill px-2.5 py-1 bg-[#F4F3E8] text-xs cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Leave
+            </button>
+          </div>
         </header>
 
         {/* Active Controller Body */}
@@ -110,6 +154,8 @@ export function PlayerView({
           <JoystickDashController
             gameId={room.selectedGameId}
             actionLabel={room.selectedGameId === 'hexa-fall' ? 'JUMP' : 'DASH'}
+            rotationDeg={rotationDeg}
+            onFirstInteract={requestNativeLandscape}
             phoneState={
               phoneState && phoneState.gameId === room.selectedGameId
                 ? phoneState

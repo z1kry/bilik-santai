@@ -5,21 +5,28 @@ import type {
   JoystickGameId,
 } from '@bilik-santai/shared';
 import { triggerHaptic } from '../lib/sfx';
+import type { LandscapeRotation } from '../lib/useLandscapeMode';
 
 interface JoystickDashControllerProps {
   gameId: JoystickGameId;
   phoneState: JoystickArenaPhoneState | null;
   onInput: (input: JoystickDashInput) => void;
   actionLabel?: string;
+  /** CSS rotation applied to wrapper: 0 (native landscape), 90, or -90. */
+  rotationDeg?: LandscapeRotation;
+  /** Invoked on first pointer interaction to trigger Android native fullscreen landscape lock. */
+  onFirstInteract?: () => void;
 }
 
-const STICK_MAX_RADIUS = 54;
+const STICK_MAX_RADIUS = 56;
 
 export function JoystickDashController({
   gameId,
   phoneState,
   onInput,
   actionLabel = 'DASH',
+  rotationDeg = 0,
+  onFirstInteract,
 }: JoystickDashControllerProps) {
   const padRef = useRef<HTMLDivElement | null>(null);
   const activePointerId = useRef<number | null>(null);
@@ -68,13 +75,27 @@ export function JoystickDashController({
     const rect = el.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    let dx = clientX - cx;
-    let dy = clientY - cy;
+
+    const rawX = clientX - cx;
+    const rawY = clientY - cy;
+
+    // Remap screen-space pointer deltas into the rotated gamepad's local (X=right, Y=down) frame
+    let dx = rawX;
+    let dy = rawY;
+    if (rotationDeg === 90) {
+      dx = rawY;
+      dy = -rawX;
+    } else if (rotationDeg === -90) {
+      dx = -rawY;
+      dy = rawX;
+    }
+
     const dist = Math.hypot(dx, dy);
     if (dist > STICK_MAX_RADIUS) {
       dx = (dx / dist) * STICK_MAX_RADIUS;
       dy = (dy / dist) * STICK_MAX_RADIUS;
     }
+
     setKnob({ x: dx, y: dy });
     vectorRef.current = {
       dx: dx / STICK_MAX_RADIUS,
@@ -86,6 +107,7 @@ export function JoystickDashController({
   const handleStickDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!alive) return;
     e.preventDefault();
+    onFirstInteract?.();
     if (activePointerId.current !== null) return;
     activePointerId.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -110,6 +132,7 @@ export function JoystickDashController({
   const handleDashDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!alive) return;
     e.preventDefault();
+    onFirstInteract?.();
     e.currentTarget.setPointerCapture(e.pointerId);
     chargingRef.current = true;
     setCharging(true);
@@ -128,15 +151,15 @@ export function JoystickDashController({
 
   if (!alive) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-        <div className="neo-card p-6 bg-white max-w-sm w-full space-y-2 animate-pop">
-          <div className="text-5xl">☁️</div>
-          <h2 className="font-display text-3xl font-bold">Knocked Off!</h2>
-          <p className="text-sm font-bold text-neutral-600">
+      <div className="flex-1 flex flex-col items-center justify-center p-4 text-center">
+        <div className="neo-card p-5 bg-white max-w-sm w-full space-y-1.5 animate-pop">
+          <div className="text-4xl">☁️</div>
+          <h2 className="font-display text-2xl font-bold">Knocked Off!</h2>
+          <p className="text-xs font-bold text-neutral-600">
             {phoneState?.eliminatedReason || 'Watch the big screen for the finale!'}
           </p>
           {phoneState?.aliveCount !== undefined && (
-            <div className="neo-pill px-3 py-1 bg-[#F4F3E8] text-xs mt-2">
+            <div className="neo-pill px-3 py-1 bg-[#F4F3E8] text-xs mt-1">
               {phoneState.aliveCount} / {phoneState.totalCount} still standing
             </div>
           )}
@@ -146,21 +169,9 @@ export function JoystickDashController({
   }
 
   return (
-    <div className="controller-surface flex-1 flex flex-col landscape:flex-row items-center justify-evenly gap-6 p-4 sm:p-6">
-      {/* Hint / live score strip (visible in portrait) */}
-      <div className="landscape:hidden text-center flex flex-col items-center gap-1.5">
-        {phoneState?.scoreLabel && (
-          <div className="neo-pill px-4 py-1 bg-[#FFD84D] text-sm font-display">
-            {phoneState.scoreLabel}
-          </div>
-        )}
-        <div className="neo-pill px-3.5 py-1 bg-white text-xs">
-          {phoneState?.hint || 'Move with stick · TAP dash · HOLD for Mega Dash'}
-        </div>
-      </div>
-
-      {/* Virtual Joystick */}
-      <div className="flex flex-col items-center gap-2">
+    <div className="controller-surface flex-1 flex flex-row items-center justify-around gap-4 px-6 py-3 relative">
+      {/* Left Thumb: Virtual Joystick */}
+      <div className="flex flex-col items-center gap-1.5">
         <div
           ref={padRef}
           onPointerDown={handleStickDown}
@@ -169,12 +180,10 @@ export function JoystickDashController({
           onPointerCancel={handleStickUp}
           className="relative w-44 h-44 sm:w-48 sm:h-48 rounded-full bg-white border-[4px] border-[#141413] shadow-[5px_5px_0_#141413] flex items-center justify-center"
         >
-          {/* Crosshair guides */}
           <div className="absolute inset-6 rounded-full border-2 border-dashed border-neutral-300 pointer-events-none" />
           <div className="absolute w-1 h-8 bg-neutral-200 rounded-full pointer-events-none" />
           <div className="absolute h-1 w-8 bg-neutral-200 rounded-full pointer-events-none" />
 
-          {/* Stick thumb knob */}
           <div
             className="w-18 h-18 rounded-full bg-[#FFD84D] border-[3.5px] border-[#141413] shadow-[3px_3px_0_#141413] pointer-events-none transition-transform duration-75"
             style={{
@@ -182,13 +191,25 @@ export function JoystickDashController({
             }}
           />
         </div>
-        <span className="text-xs font-extrabold uppercase tracking-wider text-neutral-600">
+        <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600">
           Move
         </span>
       </div>
 
-      {/* Hold / Tap DASH Button */}
-      <div className="flex flex-col items-center gap-2">
+      {/* Center Status Pill (Score & Hint) */}
+      <div className="flex flex-col items-center justify-center gap-2 text-center max-w-[180px] pointer-events-none">
+        {phoneState?.scoreLabel && (
+          <div className="neo-pill px-3.5 py-1 bg-[#FFD84D] text-sm font-display shadow-[2px_2px_0_#141413]">
+            {phoneState.scoreLabel}
+          </div>
+        )}
+        <div className="neo-pill px-3 py-1 bg-white/90 text-[11px] leading-tight">
+          {phoneState?.hint || `TAP ${actionLabel} · HOLD Power`}
+        </div>
+      </div>
+
+      {/* Right Thumb: Hold / Tap Action Button */}
+      <div className="flex flex-col items-center gap-1.5">
         <button
           type="button"
           onPointerDown={handleDashDown}
@@ -205,7 +226,7 @@ export function JoystickDashController({
             {charging ? 'Power Up' : 'Tap or Hold'}
           </span>
         </button>
-        <span className="text-xs font-extrabold uppercase tracking-wider text-neutral-600">
+        <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600">
           Action
         </span>
       </div>

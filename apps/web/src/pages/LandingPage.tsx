@@ -324,8 +324,9 @@ export function LandingPage({
         </section>
       </main>
 
-      <footer className="border-t-[3px] border-[#141413] bg-white py-5 px-4 text-center text-xs font-bold text-neutral-600">
-        BilikSantai · Created by Muhammad Zikry
+      <footer className="border-t-[3px] border-[#141413] bg-white py-5 px-4 text-center text-xs font-bold text-neutral-600 space-y-1">
+        <div>BilikSantai · Created by Muhammad Zikry</div>
+        <div>© 2026 Muhammad Zikry. All rights reserved.</div>
       </footer>
 
       {/* Join Room Modal */}

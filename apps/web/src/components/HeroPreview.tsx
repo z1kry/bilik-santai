@@ -31,18 +31,18 @@ export function HeroPreview() {
     ];
 
     const render = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
       lastTime = now;
       if (!paused) {
-        t += dt;
+        t = Math.max(0, t + dt);
         const nextScene = Math.floor(t / 4.2) % DEMO_SCENES.length;
         setSceneIdx((prev) => (prev === nextScene ? prev : nextScene));
       }
 
       const w = canvas.width;
       const h = canvas.height;
-      const currentScene = Math.floor(t / 4.2) % DEMO_SCENES.length;
-      const localT = t % 4.2;
+      const currentScene = Math.max(0, Math.floor(t / 4.2)) % DEMO_SCENES.length;
+      const localT = Math.max(0, t % 4.2);
 
       ctx.clearRect(0, 0, w, h);
 
@@ -160,7 +160,9 @@ export function HeroPreview() {
     return () => cancelAnimationFrame(rafId);
   }, [paused]);
 
-  const active = DEMO_SCENES[sceneIdx];
+  const safeIdx =
+    ((sceneIdx % DEMO_SCENES.length) + DEMO_SCENES.length) % DEMO_SCENES.length;
+  const active = DEMO_SCENES[safeIdx] ?? DEMO_SCENES[0];
 
   return (
     <div className="neo-card p-3 sm:p-4 bg-[#141413] text-white">

@@ -316,7 +316,7 @@ export function BumpIslandHost({
     };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.04, (now - lastNow) / 1000);
+      const dt = Math.max(0, Math.min(0.04, (now - lastNow) / 1000));
       lastNow = now;
 
       if (!pausedRef.current && !finished) {

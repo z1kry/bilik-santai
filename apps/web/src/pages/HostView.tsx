@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import type {
   FinishRoundPayload,
   GameId,
@@ -74,13 +74,25 @@ export function HostView({
   if (room.phase === 'playing') {
     const ActiveGameHost = HOST_GAME_COMPONENTS[room.selectedGameId];
     return (
-      <ActiveGameHost
-        room={room}
-        onSendPhoneState={onSendPhoneState}
-        onFinishRound={onFinishRound}
-        onExitToLobby={onReturnLobby}
-        subscribeInputs={subscribeInputs}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#0F172A] text-white flex flex-col items-center justify-center p-6 text-center">
+            <div className="neo-card p-6 bg-[#38BDF8] text-[#141413]">
+              <div className="font-display text-3xl font-bold">
+                Loading 3D Arena...
+              </div>
+            </div>
+          </div>
+        }
+      >
+        <ActiveGameHost
+          room={room}
+          onSendPhoneState={onSendPhoneState}
+          onFinishRound={onFinishRound}
+          onExitToLobby={onReturnLobby}
+          subscribeInputs={subscribeInputs}
+        />
+      </Suspense>
     );
   }
 

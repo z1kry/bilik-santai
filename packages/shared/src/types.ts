@@ -1,4 +1,5 @@
 export type GameId =
+  | 'hexa-fall'
   | 'bump-island'
   | 'coin-frenzy'
   | 'paint-riot'
@@ -105,7 +106,11 @@ export interface RoomState {
   lastResults?: LastRoundResults;
 }
 
-export type JoystickGameId = 'bump-island' | 'coin-frenzy' | 'paint-riot';
+export type JoystickGameId =
+  | 'hexa-fall'
+  | 'bump-island'
+  | 'coin-frenzy'
+  | 'paint-riot';
 
 export interface JoystickDashInput {
   gameId: JoystickGameId;

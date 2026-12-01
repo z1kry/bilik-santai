@@ -102,11 +102,13 @@ export function PlayerView({
         </header>
 
         {/* Active Controller Body */}
-        {(room.selectedGameId === 'bump-island' ||
+        {(room.selectedGameId === 'hexa-fall' ||
+          room.selectedGameId === 'bump-island' ||
           room.selectedGameId === 'coin-frenzy' ||
           room.selectedGameId === 'paint-riot') && (
           <JoystickDashController
             gameId={room.selectedGameId}
+            actionLabel={room.selectedGameId === 'hexa-fall' ? 'JUMP' : 'DASH'}
             phoneState={
               phoneState && phoneState.gameId === room.selectedGameId
                 ? phoneState

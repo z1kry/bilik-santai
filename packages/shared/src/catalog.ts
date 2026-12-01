@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'hexa-fall',
+    category: 'arena',
+    name: 'Hexa Fall 3D',
+    tagline: 'Outlast everyone across 3 crumbling 3D hexagon floors!',
+    description:
+      'Fall Guys-style 3D survival! Every hexagon tile cracks and drops away right after you step on it. Jump gaps, cut off rivals, and stay above the void.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '75s',
+    controllerType: 'joystick-dash',
+    controllerLabel: 'Joystick + Jump',
+    accentColor: '#38BDF8',
+    emoji: '🔷',
+    rules: {
+      goal: 'Be the last player standing across 3 stacked 3D hexagon floors.',
+      howToPlay:
+        'Steer with the joystick. Tap JUMP to leap across gaps, or HOLD for a higher power-leap!',
+      howToWin:
+        'Stepping on a tile starts its collapse—trap rivals on isolated islands and fall last to win!',
+    },
+  },
+  {
     id: 'bump-island',
     category: 'arena',
     name: 'Bump Island',

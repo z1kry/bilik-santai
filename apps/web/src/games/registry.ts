@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import { lazy, type ComponentType } from 'react';
 import type { GameId } from '@bilik-santai/shared';
 import { BumpIslandHost } from './bump-island/BumpIslandHost';
 import { CoinFrenzyHost } from './coin-frenzy/CoinFrenzyHost';
@@ -10,8 +10,13 @@ import { SpeedQuizHost } from './speed-quiz/SpeedQuizHost';
 import { TapSprintHost } from './tap-sprint/TapSprintHost';
 import type { HostGameProps } from './types';
 
+const HexaFallHost = lazy(() =>
+  import('./hexa-fall/HexaFallHost').then((m) => ({ default: m.HexaFallHost })),
+);
+
 export const HOST_GAME_COMPONENTS: Record<GameId, ComponentType<HostGameProps>> =
   {
+    'hexa-fall': HexaFallHost,
     'bump-island': BumpIslandHost,
     'coin-frenzy': CoinFrenzyHost,
     'paint-riot': PaintRiotHost,

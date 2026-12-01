@@ -10,6 +10,7 @@ interface JoystickDashControllerProps {
   gameId: JoystickGameId;
   phoneState: JoystickArenaPhoneState | null;
   onInput: (input: JoystickDashInput) => void;
+  actionLabel?: string;
 }
 
 const STICK_MAX_RADIUS = 54;
@@ -18,6 +19,7 @@ export function JoystickDashController({
   gameId,
   phoneState,
   onInput,
+  actionLabel = 'DASH',
 }: JoystickDashControllerProps) {
   const padRef = useRef<HTMLDivElement | null>(null);
   const activePointerId = useRef<number | null>(null);
@@ -198,9 +200,9 @@ export function JoystickDashController({
               : 'bg-[#B8F83B] text-[#141413] shadow-[6px_6px_0_#141413]'
           }`}
         >
-          <span>{charging ? 'RELEASE!' : 'DASH'}</span>
+          <span>{charging ? 'RELEASE!' : actionLabel}</span>
           <span className="text-xs font-sans font-extrabold uppercase tracking-wider mt-1 opacity-80">
-            {charging ? 'Charging Ram' : 'Tap or Hold'}
+            {charging ? 'Power Up' : 'Tap or Hold'}
           </span>
         </button>
         <span className="text-xs font-extrabold uppercase tracking-wider text-neutral-600">

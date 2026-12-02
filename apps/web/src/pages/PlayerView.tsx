@@ -26,6 +26,7 @@ import { PoolCueController } from '../controllers/PoolCueController';
 import { QuizPadController } from '../controllers/QuizPadController';
 import { ReactionButtonController } from '../controllers/ReactionButtonController';
 import { SlingshotController } from '../controllers/SlingshotController';
+import { TableSoccerController } from '../controllers/TableSoccerController';
 import { triggerHaptic } from '../lib/sfx';
 import { useLandscapeMode } from '../lib/useLandscapeMode';
 
@@ -196,6 +197,16 @@ export function PlayerView({
           <QuizPadController
             phoneState={phoneState?.gameId === 'speed-quiz' ? phoneState : null}
             onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-soccer' && (
+          <TableSoccerController
+            phoneState={
+              phoneState?.gameId === 'santai-soccer' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
           />
         )}
 

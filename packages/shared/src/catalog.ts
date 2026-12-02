@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-soccer',
+    category: 'sports',
+    name: 'Santai Soccer',
+    tagline: 'Plato-style 3D flick table soccer—first to 5 goals wins!',
+    description:
+      'Touch any of your 5 pucks on your phone, pull back like a slingshot, and blast the 3D soccer ball into your rival’s net—while extra friends watch and cheer!',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: 'First to 5',
+    controllerType: 'soccer-flick',
+    controllerLabel: 'Flick Pitch',
+    accentColor: '#22C55E',
+    emoji: '⚽',
+    rules: {
+      goal: 'Be the first player to score 5 goals in your opponent’s net.',
+      howToPlay:
+        'On your turn, touch and drag backward directly on any of your 5 numbered pucks to aim & set power, then release to flick!',
+      howToWin:
+        'Score 5 goals! Knock rival defenders away, line up bank shots off the boards, and watch the 3D stadium erupt.',
+    },
+  },
+  {
     id: 'santai-pool',
     category: 'sports',
     name: 'Santai Pool',

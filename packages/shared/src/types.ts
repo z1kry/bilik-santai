@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-soccer'
   | 'santai-pool'
   | 'happy-family'
   | 'santai-bs'
@@ -27,7 +28,8 @@ export type ControllerType =
   | 'chess-board'
   | 'bluff-hand'
   | 'family-hand'
-  | 'pool-cue';
+  | 'pool-cue'
+  | 'soccer-flick';
 
 export type AccessoryId =
   | 'none'
@@ -268,6 +270,32 @@ export type SantaiPoolInput =
   | { gameId: 'santai-pool'; action: 'shoot'; angle: number; power: number }
   | { gameId: 'santai-pool'; action: 'place-cue'; nx: number; nz: number };
 
+export interface SoccerEntitySnapshot {
+  id: string;
+  team: 0 | 1 | 2;
+  nx: number;
+  nz: number;
+  label?: string;
+}
+
+export type SantaiSoccerInput =
+  | {
+      gameId: 'santai-soccer';
+      action: 'aim';
+      puckId: string;
+      dx: number;
+      dz: number;
+      power: number;
+    }
+  | {
+      gameId: 'santai-soccer';
+      action: 'flick';
+      puckId: string;
+      dx: number;
+      dz: number;
+      power: number;
+    };
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -279,7 +307,8 @@ export type PlayerInputPayload =
   | SantaiChessInput
   | SantaiBsInput
   | HappyFamilyInput
-  | SantaiPoolInput;
+  | SantaiPoolInput
+  | SantaiSoccerInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -443,6 +472,25 @@ export interface SantaiPoolPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiSoccerPhoneState {
+  gameId: 'santai-soccer';
+  role: 'p1' | 'p2' | 'spectator';
+  isMyTurn: boolean;
+  phase: 'aiming' | 'rolling' | 'goal';
+  activePlayerName: string;
+  p1Name: string;
+  p2Name: string;
+  p1Color: string;
+  p2Color: string;
+  p1Goals: number;
+  p2Goals: number;
+  targetGoals: number;
+  turnSecondsLeft: number;
+  entities: SoccerEntitySnapshot[];
+  message?: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -454,7 +502,8 @@ export type PhoneStateUpdate =
   | SantaiChessPhoneState
   | SantaiBsPhoneState
   | HappyFamilyPhoneState
-  | SantaiPoolPhoneState;
+  | SantaiPoolPhoneState
+  | SantaiSoccerPhoneState;
 
 export interface ReactionEvent {
   id: string;

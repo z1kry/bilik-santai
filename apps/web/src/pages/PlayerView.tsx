@@ -22,6 +22,7 @@ import { DualTapController } from '../controllers/DualTapController';
 import { FamilyHandController } from '../controllers/FamilyHandController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
 import { PlayerPickerController } from '../controllers/PlayerPickerController';
+import { PoolCueController } from '../controllers/PoolCueController';
 import { QuizPadController } from '../controllers/QuizPadController';
 import { ReactionButtonController } from '../controllers/ReactionButtonController';
 import { SlingshotController } from '../controllers/SlingshotController';
@@ -195,6 +196,16 @@ export function PlayerView({
           <QuizPadController
             phoneState={phoneState?.gameId === 'speed-quiz' ? phoneState : null}
             onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-pool' && (
+          <PoolCueController
+            phoneState={
+              phoneState?.gameId === 'santai-pool' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
           />
         )}
 

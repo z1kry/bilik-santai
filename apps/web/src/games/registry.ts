@@ -33,9 +33,15 @@ const HappyFamilyHost = lazy(() =>
     default: m.HappyFamilyHost,
   })),
 );
+const SantaiPoolHost = lazy(() =>
+  import('./santai-pool/SantaiPoolHost').then((m) => ({
+    default: m.SantaiPoolHost,
+  })),
+);
 
 export const HOST_GAME_COMPONENTS: Record<GameId, ComponentType<HostGameProps>> =
   {
+    'santai-pool': SantaiPoolHost,
     'happy-family': HappyFamilyHost,
     'santai-bs': SantaiBsHost,
     'santai-chess': SantaiChessHost,

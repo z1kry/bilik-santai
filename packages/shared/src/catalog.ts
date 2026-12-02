@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-pool',
+    category: 'sports',
+    name: 'Santai Pool',
+    tagline: 'Full 15-ball 3D 8-Ball Pool on emerald felt with live spectators!',
+    description:
+      'Aim your 3D cue stick from your phone, pull back to set power, and sink Solids or Stripes before calling the black 8-Ball—while extra friends watch and cheer!',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '3–8 min',
+    controllerType: 'pool-cue',
+    controllerLabel: '3D Cue Stick',
+    accentColor: '#22C55E',
+    emoji: '🎱',
+    rules: {
+      goal: 'Clear all 7 balls of your group (Solids or Stripes), then sink the black 8-Ball!',
+      howToPlay:
+        'Swipe the Aim Pad (or use Fine ±1° arrows) to line up your 3D cue on TV, then drag down the Power Handle and release to strike!',
+      howToWin:
+        'Pot your balls to keep shooting. Scratching gives your rival Ball-in-Hand—and sinking the 8-Ball early loses the rack!',
+    },
+  },
+  {
     id: 'happy-family',
     category: 'party',
     name: 'Happy Family',

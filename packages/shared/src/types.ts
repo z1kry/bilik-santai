@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-pool'
   | 'happy-family'
   | 'santai-bs'
   | 'santai-chess'
@@ -25,7 +26,8 @@ export type ControllerType =
   | 'card-hand'
   | 'chess-board'
   | 'bluff-hand'
-  | 'family-hand';
+  | 'family-hand'
+  | 'pool-cue';
 
 export type AccessoryId =
   | 'none'
@@ -259,6 +261,13 @@ export interface HappyFamilyInput {
   role: FamilyMemberRole;
 }
 
+export type PoolGroup = 'solids' | 'stripes' | null;
+
+export type SantaiPoolInput =
+  | { gameId: 'santai-pool'; action: 'aim'; angle: number; pull: number }
+  | { gameId: 'santai-pool'; action: 'shoot'; angle: number; power: number }
+  | { gameId: 'santai-pool'; action: 'place-cue'; nx: number; nz: number };
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -269,7 +278,8 @@ export type PlayerInputPayload =
   | SantaiUnoInput
   | SantaiChessInput
   | SantaiBsInput
-  | HappyFamilyInput;
+  | HappyFamilyInput
+  | SantaiPoolInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -415,6 +425,24 @@ export interface HappyFamilyPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiPoolPhoneState {
+  gameId: 'santai-pool';
+  role: 'p1' | 'p2' | 'spectator';
+  isMyTurn: boolean;
+  phase: 'aiming' | 'placing' | 'rolling';
+  activePlayerName: string;
+  myGroup: PoolGroup;
+  p1Name: string;
+  p2Name: string;
+  p1Group: PoolGroup;
+  p2Group: PoolGroup;
+  solidsLeft: number;
+  stripesLeft: number;
+  aimAngle: number;
+  message?: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -425,7 +453,8 @@ export type PhoneStateUpdate =
   | SantaiUnoPhoneState
   | SantaiChessPhoneState
   | SantaiBsPhoneState
-  | HappyFamilyPhoneState;
+  | HappyFamilyPhoneState
+  | SantaiPoolPhoneState;
 
 export interface ReactionEvent {
   id: string;

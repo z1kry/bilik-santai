@@ -19,6 +19,7 @@ import { BluffHandController } from '../controllers/BluffHandController';
 import { CardHandController } from '../controllers/CardHandController';
 import { ChessBoardController } from '../controllers/ChessBoardController';
 import { DualTapController } from '../controllers/DualTapController';
+import { FamilyHandController } from '../controllers/FamilyHandController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
 import { PlayerPickerController } from '../controllers/PlayerPickerController';
 import { QuizPadController } from '../controllers/QuizPadController';
@@ -193,6 +194,15 @@ export function PlayerView({
         {room.selectedGameId === 'speed-quiz' && (
           <QuizPadController
             phoneState={phoneState?.gameId === 'speed-quiz' ? phoneState : null}
+            onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'happy-family' && (
+          <FamilyHandController
+            phoneState={
+              phoneState?.gameId === 'happy-family' ? phoneState : null
+            }
             onInput={onInput}
           />
         )}

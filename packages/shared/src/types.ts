@@ -1,4 +1,5 @@
 export type GameId =
+  | 'happy-family'
   | 'santai-bs'
   | 'santai-chess'
   | 'santai-uno'
@@ -23,7 +24,8 @@ export type ControllerType =
   | 'player-picker'
   | 'card-hand'
   | 'chess-board'
-  | 'bluff-hand';
+  | 'bluff-hand'
+  | 'family-hand';
 
 export type AccessoryId =
   | 'none'
@@ -236,6 +238,27 @@ export type SantaiBsInput =
   | { gameId: 'santai-bs'; action: 'play'; cardIds: string[] }
   | { gameId: 'santai-bs'; action: 'call-bs' };
 
+export type FamilyMemberRole = 'mr' | 'mrs' | 'master' | 'miss';
+
+export interface FamilyCard {
+  id: string;
+  familyId: string;
+  surname: string;
+  job: string;
+  emoji: string;
+  color: string;
+  role: FamilyMemberRole;
+  label: string;
+}
+
+export interface HappyFamilyInput {
+  gameId: 'happy-family';
+  action: 'ask';
+  targetPlayerId: string;
+  familyId: string;
+  role: FamilyMemberRole;
+}
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -245,7 +268,8 @@ export type PlayerInputPayload =
   | MostLikelyInput
   | SantaiUnoInput
   | SantaiChessInput
-  | SantaiBsInput;
+  | SantaiBsInput
+  | HappyFamilyInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -376,6 +400,21 @@ export interface SantaiBsPhoneState {
   vibrate?: number;
 }
 
+export interface HappyFamilyPhoneState {
+  gameId: 'happy-family';
+  hand: FamilyCard[];
+  isMyTurn: boolean;
+  activePlayerName: string;
+  rivals: { id: string; name: string; color: string; cardCount: number }[];
+  myCompletedFamilies: { familyId: string; surname: string; emoji: string; color: string }[];
+  totalCompleted: number;
+  totalFamilies: number;
+  drawPileCount: number;
+  secondsLeft: number;
+  lastEvent?: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -385,7 +424,8 @@ export type PhoneStateUpdate =
   | MostLikelyPhoneState
   | SantaiUnoPhoneState
   | SantaiChessPhoneState
-  | SantaiBsPhoneState;
+  | SantaiBsPhoneState
+  | HappyFamilyPhoneState;
 
 export interface ReactionEvent {
   id: string;

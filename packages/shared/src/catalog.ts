@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'happy-family',
+    category: 'party',
+    name: 'Happy Family',
+    tagline: 'Classic 3D card memory game—collect Mr. Bun, Mr. Pots & more!',
+    description:
+      'The nostalgic childhood classic in 3D! Ask rivals for missing family members (Mr., Mrs., Master, Miss), steal cards across the 3D table, and complete all 10 classic job families.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '3–7 min',
+    controllerType: 'family-hand',
+    controllerLabel: 'Family Hand',
+    accentColor: '#F59E0B',
+    emoji: '🏡',
+    rules: {
+      goal: 'Collect the most complete 4-card classic families (Mr., Mrs., Master & Miss).',
+      howToPlay:
+        'On your turn, pick a family you hold, choose a missing member, and tap a rival to ask! If they have it, you steal it and go again!',
+      howToWin:
+        'Pay attention to who asks for what on TV! Once all 10 families are completed, the biggest collector wins.',
+    },
+  },
+  {
     id: 'santai-bs',
     category: 'party',
     name: 'Santai BS',

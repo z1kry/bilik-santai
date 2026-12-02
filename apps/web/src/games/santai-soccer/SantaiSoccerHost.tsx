@@ -36,8 +36,8 @@ const TARGET_GOALS = 5;
 const TURN_SEC = 18;
 const MAX_FLICK_SPEED = 25.5;
 
-const CAM_Y = 24.4;
-const CAM_TILT = 4.6;
+const CAM_Y = 28.4;
+const CAM_TILT = 5.0;
 
 // Plato 1-3-2 formation for Team 1 (+Z bottom half, shooting UP toward -Z)
 const P1_FORMATION: { x: number; z: number; num: number; roleTag: string }[] = [
@@ -1758,7 +1758,12 @@ export function SantaiSoccerHost({
                   : 'bg-white text-[#141413] opacity-90'
               }`}
             >
-              <span className="text-base leading-none">{p1Flag.emoji}</span>
+              <span
+                className="px-1.5 py-0.5 rounded-md text-[11px] font-extrabold text-white border border-[#141413]"
+                style={{ backgroundColor: p1Flag.accent }}
+              >
+                {p1Flag.code}
+              </span>
               <Avatar
                 color={p1?.color ?? '#EF4444'}
                 accessory={p1?.accessory ?? 'none'}
@@ -1792,7 +1797,12 @@ export function SantaiSoccerHost({
                 size={22}
                 isBot={p2?.isBot}
               />
-              <span className="text-base leading-none">{p2Flag.emoji}</span>
+              <span
+                className="px-1.5 py-0.5 rounded-md text-[11px] font-extrabold text-white border border-[#141413]"
+                style={{ backgroundColor: p2Flag.accent }}
+              >
+                {p2Flag.code}
+              </span>
             </div>
           </div>
 
@@ -1835,9 +1845,9 @@ export function SantaiSoccerHost({
       <div className="flex-1 relative overflow-hidden">
         <div ref={mountRef} className="w-full h-full" />
 
-        {/* Bottom Status Pill */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 pointer-events-none">
-          <div className="neo-card bg-white/95 text-[#141413] px-4 py-1.5 text-sm font-bold text-center whitespace-nowrap">
+        {/* Compact Top-Left Turn Banner (keeps both goals 100% unobstructed) */}
+        <div className="absolute top-3 left-3 z-10 pointer-events-none">
+          <div className="neo-card bg-white/95 text-[#141413] px-3.5 py-1.5 text-xs font-bold max-w-[260px]">
             {hud.banner}
           </div>
         </div>

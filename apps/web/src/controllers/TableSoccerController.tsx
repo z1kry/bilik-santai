@@ -219,22 +219,28 @@ export function TableSoccerController({
 
           <div className="flex items-center justify-center gap-3">
             <div className="flex-1 text-right">
-              <div className="text-2xl leading-none mb-1">
-                {phoneState.p1Flag.emoji}
-              </div>
+              <span
+                className="inline-block px-2 py-0.5 rounded-md text-xs font-extrabold text-white border-2 border-[#141413] mb-1"
+                style={{ backgroundColor: phoneState.p1Flag.accent }}
+              >
+                {phoneState.p1Flag.code}
+              </span>
               <div className="font-display font-bold text-sm truncate">
                 {phoneState.p1Name}
               </div>
             </div>
 
-            <div className="neo-card bg-[#141413] text-white px-4 py-2 font-display text-3xl font-extrabold tracking-wide">
+            <div className="rounded-xl border-[3px] border-[#141413] bg-[#141413] text-white shadow-[3px_3px_0_#B8F83B] px-4 py-2 font-display text-3xl font-extrabold tracking-wide">
               {phoneState.p1Goals} – {phoneState.p2Goals}
             </div>
 
             <div className="flex-1 text-left">
-              <div className="text-2xl leading-none mb-1">
-                {phoneState.p2Flag.emoji}
-              </div>
+              <span
+                className="inline-block px-2 py-0.5 rounded-md text-xs font-extrabold text-white border-2 border-[#141413] mb-1"
+                style={{ backgroundColor: phoneState.p2Flag.accent }}
+              >
+                {phoneState.p2Flag.code}
+              </span>
               <div className="font-display font-bold text-sm truncate">
                 {phoneState.p2Name}
               </div>
@@ -281,11 +287,21 @@ export function TableSoccerController({
       {/* Compact Flag Scoreboard & Turn Status */}
       <div className="neo-card bg-white px-3 py-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xl leading-none">{phoneState.p1Flag.emoji}</span>
+          <span
+            className="px-1.5 py-0.5 rounded-md text-[11px] font-extrabold text-white border border-[#141413]"
+            style={{ backgroundColor: phoneState.p1Flag.accent }}
+          >
+            {phoneState.p1Flag.code}
+          </span>
           <span className="font-display font-extrabold text-lg">
             {phoneState.p1Goals} – {phoneState.p2Goals}
           </span>
-          <span className="text-xl leading-none">{phoneState.p2Flag.emoji}</span>
+          <span
+            className="px-1.5 py-0.5 rounded-md text-[11px] font-extrabold text-white border border-[#141413]"
+            style={{ backgroundColor: phoneState.p2Flag.accent }}
+          >
+            {phoneState.p2Flag.code}
+          </span>
           <span className="text-[11px] font-bold text-neutral-500 hidden sm:inline">
             First to {phoneState.targetGoals}
           </span>
@@ -293,7 +309,7 @@ export function TableSoccerController({
 
         <div className="flex items-center gap-1.5">
           <span className="neo-pill bg-[#F4F3E8] text-[#141413] text-[11px] font-bold py-0.5 px-2">
-            You: {myFlag.emoji} {myFlag.name}
+            {myFlag.name}
           </span>
           {canControl && (
             <span
@@ -446,8 +462,11 @@ export function TableSoccerController({
           </>
         ) : canControl ? (
           <div className="text-center px-6 pointer-events-none z-10">
-            <div className="w-20 h-20 mx-auto mb-3 rounded-full border-[3px] border-[#B8F83B] bg-[#B8F83B]/15 flex items-center justify-center text-3xl">
-              {myFlag.emoji}
+            <div
+              className="w-16 h-16 mx-auto mb-3 rounded-full border-[3px] border-[#B8F83B] flex items-center justify-center font-display font-extrabold text-xl text-white shadow-md"
+              style={{ backgroundColor: myFlag.accent }}
+            >
+              {myFlag.code}
             </div>
             <div className="font-display text-2xl font-extrabold text-[#B8F83B]">
               PULL BACK & FLICK

@@ -2,6 +2,7 @@ import type {
   FinishRoundPayload,
   PhoneStateUpdate,
   PlayerInputPayload,
+  ReactionEvent,
   RoomState,
 } from '@bilik-santai/shared';
 
@@ -13,6 +14,7 @@ export type InputHandler = (
 
 export interface HostGameProps {
   room: RoomState;
+  reactions?: ReactionEvent[];
   onSendPhoneState: (state: PhoneStateUpdate, targetPlayerId?: string) => void;
   onFinishRound: (payload: FinishRoundPayload) => void;
   onExitToLobby: () => void;

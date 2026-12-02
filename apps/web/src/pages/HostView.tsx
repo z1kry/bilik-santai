@@ -87,6 +87,7 @@ export function HostView({
       >
         <ActiveGameHost
           room={room}
+          reactions={reactions}
           onSendPhoneState={onSendPhoneState}
           onFinishRound={onFinishRound}
           onExitToLobby={onReturnLobby}

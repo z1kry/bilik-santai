@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-chess',
+    category: 'party',
+    name: 'Santai Chess',
+    tagline: '3D blitz chess duel (5+3) with live spectator cheering!',
+    description:
+      'Two players clash on a live 3D Three.js chessboard using their phones as personal boards—while extra friends watch live and send cheering reactions!',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '5m + 3s',
+    controllerType: 'chess-board',
+    controllerLabel: 'Chess Board',
+    accentColor: '#FFD84D',
+    emoji: '♟️',
+    rules: {
+      goal: 'Checkmate your rival’s King—or outlast them on the 5+3 blitz clock.',
+      howToPlay:
+        'Tap a piece on your phone to see legal moves, then tap a highlighted square to glide your 3D piece on TV.',
+      howToWin:
+        'Deliver checkmate or win on time! Extra players in the room spectate live and fire emoji reactions to the TV.',
+    },
+  },
+  {
     id: 'santai-uno',
     category: 'party',
     name: 'Santai UNO',

@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-chess'
   | 'santai-uno'
   | 'hexa-fall'
   | 'bump-island'
@@ -19,7 +20,8 @@ export type ControllerType =
   | 'slingshot'
   | 'dual-tap'
   | 'player-picker'
-  | 'card-hand';
+  | 'card-hand'
+  | 'chess-board';
 
 export type AccessoryId =
   | 'none'
@@ -191,6 +193,21 @@ export type SantaiUnoInput =
   | { gameId: 'santai-uno'; action: 'call-uno' }
   | { gameId: 'santai-uno'; action: 'catch-uno'; targetPlayerId: string };
 
+export type ChessSide = 'w' | 'b';
+export type ChessPromotion = 'q' | 'r' | 'b' | 'n';
+
+export type SantaiChessInput =
+  | {
+      gameId: 'santai-chess';
+      action: 'move';
+      from: string;
+      to: string;
+      promotion?: ChessPromotion;
+    }
+  | { gameId: 'santai-chess'; action: 'resign' }
+  | { gameId: 'santai-chess'; action: 'offer-draw' }
+  | { gameId: 'santai-chess'; action: 'accept-draw' };
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -198,7 +215,8 @@ export type PlayerInputPayload =
   | CupPongInput
   | TapSprintInput
   | MostLikelyInput
-  | SantaiUnoInput;
+  | SantaiUnoInput
+  | SantaiChessInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -291,6 +309,24 @@ export interface SantaiUnoPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiChessPhoneState {
+  gameId: 'santai-chess';
+  role: 'w' | 'b' | 'spectator';
+  fen: string;
+  turn: ChessSide;
+  whiteName: string;
+  blackName: string;
+  whiteMs: number;
+  blackMs: number;
+  inCheck: boolean;
+  lastMove?: { from: string; to: string } | null;
+  legalMovesBySquare: Record<string, string[]>;
+  promotionSquares: Record<string, string[]>;
+  drawOfferedBy?: ChessSide | null;
+  message?: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -298,7 +334,8 @@ export type PhoneStateUpdate =
   | CupPongPhoneState
   | TapSprintPhoneState
   | MostLikelyPhoneState
-  | SantaiUnoPhoneState;
+  | SantaiUnoPhoneState
+  | SantaiChessPhoneState;
 
 export interface ReactionEvent {
   id: string;

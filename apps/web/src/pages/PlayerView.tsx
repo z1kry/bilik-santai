@@ -16,6 +16,7 @@ import {
 import { Avatar } from '../components/Avatar';
 import { CountdownOverlay } from '../components/CountdownOverlay';
 import { CardHandController } from '../controllers/CardHandController';
+import { ChessBoardController } from '../controllers/ChessBoardController';
 import { DualTapController } from '../controllers/DualTapController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
 import { PlayerPickerController } from '../controllers/PlayerPickerController';
@@ -192,6 +193,16 @@ export function PlayerView({
           <QuizPadController
             phoneState={phoneState?.gameId === 'speed-quiz' ? phoneState : null}
             onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-chess' && (
+          <ChessBoardController
+            phoneState={
+              phoneState?.gameId === 'santai-chess' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
           />
         )}
 

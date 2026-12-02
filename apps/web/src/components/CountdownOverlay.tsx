@@ -35,9 +35,14 @@ export function CountdownOverlay({
   }, [endsAt, isHost]);
 
   return (
-    <div className="min-h-screen bg-[#141413] text-white flex flex-col items-center justify-center p-6 text-center select-none">
+    <div className="min-h-screen bg-lounge text-white flex flex-col items-center justify-center p-6 text-center select-none relative overflow-hidden">
       <div
-        className="neo-pill px-4 py-1.5 text-sm text-[#141413] mb-4"
+        className="absolute w-[34rem] h-[34rem] rounded-full blur-[120px] opacity-25 pointer-events-none"
+        style={{ backgroundColor: game.accentColor }}
+      />
+
+      <div
+        className="relative lounge-pill px-4 py-1.5 text-sm font-bold text-[#0C0F22] mb-5 shadow-lg"
         style={{ backgroundColor: game.accentColor }}
       >
         {game.emoji} {game.name}
@@ -45,13 +50,12 @@ export function CountdownOverlay({
 
       <div
         key={step}
-        className="font-display text-[8rem] sm:text-[11rem] font-bold leading-none text-[#B8F83B] animate-pop"
-        style={{ textShadow: '6px 6px 0px #000' }}
+        className="relative font-display text-[8rem] sm:text-[11rem] font-bold leading-none bg-gradient-to-b from-white via-[#34D399] to-[#38BDF8] bg-clip-text text-transparent animate-pop drop-shadow-[0_12px_32px_rgba(52,211,153,0.45)]"
       >
         {step > 0 ? step : 'GO!'}
       </div>
 
-      <p className="mt-4 text-base sm:text-xl font-bold text-white/85 max-w-md">
+      <p className="relative mt-5 text-base sm:text-xl font-bold text-slate-200 max-w-md">
         {isHost ? game.tagline : game.rules.howToPlay}
       </p>
     </div>

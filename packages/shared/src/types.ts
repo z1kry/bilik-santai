@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-bs'
   | 'santai-chess'
   | 'santai-uno'
   | 'hexa-fall'
@@ -21,7 +22,8 @@ export type ControllerType =
   | 'dual-tap'
   | 'player-picker'
   | 'card-hand'
-  | 'chess-board';
+  | 'chess-board'
+  | 'bluff-hand';
 
 export type AccessoryId =
   | 'none'
@@ -208,6 +210,32 @@ export type SantaiChessInput =
   | { gameId: 'santai-chess'; action: 'offer-draw' }
   | { gameId: 'santai-chess'; action: 'accept-draw' };
 
+export type PlayingSuit = 'spades' | 'hearts' | 'diamonds' | 'clubs';
+export type PlayingRank =
+  | 'A'
+  | '2'
+  | '3'
+  | '4'
+  | '5'
+  | '6'
+  | '7'
+  | '8'
+  | '9'
+  | '10'
+  | 'J'
+  | 'Q'
+  | 'K';
+
+export interface PlayingCard {
+  id: string;
+  suit: PlayingSuit;
+  rank: PlayingRank;
+}
+
+export type SantaiBsInput =
+  | { gameId: 'santai-bs'; action: 'play'; cardIds: string[] }
+  | { gameId: 'santai-bs'; action: 'call-bs' };
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -216,7 +244,8 @@ export type PlayerInputPayload =
   | TapSprintInput
   | MostLikelyInput
   | SantaiUnoInput
-  | SantaiChessInput;
+  | SantaiChessInput
+  | SantaiBsInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -327,6 +356,26 @@ export interface SantaiChessPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiBsPhoneState {
+  gameId: 'santai-bs';
+  hand: PlayingCard[];
+  phase: 'playing' | 'challenge' | 'reveal';
+  isMyTurn: boolean;
+  activePlayerName: string;
+  targetRank: PlayingRank;
+  pileCount: number;
+  lastClaim?: {
+    playerId: string;
+    playerName: string;
+    rank: PlayingRank;
+    count: number;
+  } | null;
+  canCallBs: boolean;
+  secondsLeft: number;
+  revealBanner?: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -335,7 +384,8 @@ export type PhoneStateUpdate =
   | TapSprintPhoneState
   | MostLikelyPhoneState
   | SantaiUnoPhoneState
-  | SantaiChessPhoneState;
+  | SantaiChessPhoneState
+  | SantaiBsPhoneState;
 
 export interface ReactionEvent {
   id: string;

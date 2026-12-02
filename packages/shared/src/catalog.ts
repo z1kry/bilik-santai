@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-bs',
+    category: 'party',
+    name: 'Santai BS',
+    tagline: 'Bluff face-down on a 3D table—slam CALL BS! to flip liars!',
+    description:
+      'Play 1–4 cards face-down in A → K order—tell the truth or lie with a straight face! Smash CALL BS! to flip the 3D cards and force the loser to take the whole pile.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '3–6 min',
+    controllerType: 'bluff-hand',
+    controllerLabel: 'Bluff Hand',
+    accentColor: '#A855F7',
+    emoji: '🤥',
+    rules: {
+      goal: 'Be the first player to get rid of every card in your hand.',
+      howToPlay:
+        'Ranks cycle A → 2 → … → K automatically. On your turn, pick 1–4 cards to play face-down as that rank—truth or bluff!',
+      howToWin:
+        'Hit CALL BS! during the 5-second challenge window if someone smells fishy. Liar takes the pile—wrong accuser takes it instead!',
+    },
+  },
+  {
     id: 'santai-chess',
     category: 'party',
     name: 'Santai Chess',

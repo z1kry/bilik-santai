@@ -23,9 +23,15 @@ const SantaiChessHost = lazy(() =>
     default: m.SantaiChessHost,
   })),
 );
+const SantaiBsHost = lazy(() =>
+  import('./santai-bs/SantaiBsHost').then((m) => ({
+    default: m.SantaiBsHost,
+  })),
+);
 
 export const HOST_GAME_COMPONENTS: Record<GameId, ComponentType<HostGameProps>> =
   {
+    'santai-bs': SantaiBsHost,
     'santai-chess': SantaiChessHost,
     'santai-uno': SantaiUnoHost,
     'hexa-fall': HexaFallHost,

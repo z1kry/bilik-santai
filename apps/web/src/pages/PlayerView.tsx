@@ -15,6 +15,7 @@ import {
 } from '@bilik-santai/shared';
 import { Avatar } from '../components/Avatar';
 import { CountdownOverlay } from '../components/CountdownOverlay';
+import { BluffHandController } from '../controllers/BluffHandController';
 import { CardHandController } from '../controllers/CardHandController';
 import { ChessBoardController } from '../controllers/ChessBoardController';
 import { DualTapController } from '../controllers/DualTapController';
@@ -192,6 +193,13 @@ export function PlayerView({
         {room.selectedGameId === 'speed-quiz' && (
           <QuizPadController
             phoneState={phoneState?.gameId === 'speed-quiz' ? phoneState : null}
+            onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-bs' && (
+          <BluffHandController
+            phoneState={phoneState?.gameId === 'santai-bs' ? phoneState : null}
             onInput={onInput}
           />
         )}

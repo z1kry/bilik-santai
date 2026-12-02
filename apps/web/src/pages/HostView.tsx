@@ -76,9 +76,9 @@ export function HostView({
     return (
       <Suspense
         fallback={
-          <div className="min-h-screen bg-lounge text-white flex flex-col items-center justify-center p-6 text-center">
-            <div className="lounge-card px-8 py-6">
-              <div className="font-display text-3xl font-bold text-[#34D399]">
+          <div className="min-h-screen bg-[#0F172A] text-white flex flex-col items-center justify-center p-6 text-center">
+            <div className="neo-card p-6 bg-[#00D4FF] text-[#0F172A]">
+              <div className="font-display text-3xl font-bold">
                 Loading 3D Arena...
               </div>
             </div>

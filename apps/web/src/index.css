@@ -2,23 +2,19 @@
 
 @layer base {
   :root {
-    --lounge-bg: #0c0f22;
-    --lounge-surface: rgba(24, 30, 60, 0.82);
-    --lounge-border: rgba(255, 255, 255, 0.12);
-    --lounge-text: #f8fafc;
-    --lounge-muted: #94a3b8;
-    --mint: #34d399;
-    --sky: #38bdf8;
-    --sunset: #fb923c;
-    --gold: #facc15;
-    --rose: #fb7185;
+    --bg-sky: #eef6ff;
+    --ink: #0f172a;
+    --tangerine: #ff7a1a;
+    --cyan: #00d4ff;
+    --mango: #ffc83d;
+    --coral: #ff4d6d;
   }
 
   html,
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: var(--lounge-bg);
-    color: var(--lounge-text);
+    background-color: var(--bg-sky);
+    color: var(--ink);
     overscroll-behavior: none;
   }
 
@@ -31,168 +27,18 @@
   }
 }
 
-/* ─── Santai Lounge Primary Surfaces ───────────────────────────────── */
-
-.bg-lounge {
-  background-color: #0c0f22;
-  background-image:
-    radial-gradient(ellipse 68% 50% at 15% -5%, rgba(56, 189, 248, 0.18), transparent 65%),
-    radial-gradient(ellipse 60% 48% at 88% 8%, rgba(168, 85, 247, 0.17), transparent 65%),
-    radial-gradient(ellipse 55% 45% at 50% 105%, rgba(52, 211, 153, 0.14), transparent 65%),
-    radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px;
-}
-
-.lounge-card {
-  background: linear-gradient(180deg, rgba(30, 38, 76, 0.82) 0%, rgba(20, 25, 52, 0.88) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1.5px solid rgba(255, 255, 255, 0.12);
-  border-radius: 1.5rem;
-  box-shadow:
-    0 20px 44px -14px rgba(3, 5, 18, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-.lounge-card-sm {
-  background: rgba(255, 255, 255, 0.055);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 1.125rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
-
-/* Chunky 3D Push-Down Arcade Buttons */
-.lounge-btn {
-  --lip: rgba(0, 0, 0, 0.42);
-  --glow: rgba(0, 0, 0, 0.25);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-weight: 600;
-  border-radius: 1rem;
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
-  box-shadow:
-    0 5px 0 var(--lip),
-    0 12px 24px -8px var(--glow),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.38);
-  transition: transform 90ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 90ms ease,
-    filter 120ms ease;
-  cursor: pointer;
-  user-select: none;
-}
-
-.lounge-btn:hover:not(:disabled) {
-  transform: translateY(-1.5px);
-  filter: brightness(1.06);
-  box-shadow:
-    0 6.5px 0 var(--lip),
-    0 16px 30px -8px var(--glow),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
-}
-
-.lounge-btn:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow:
-    0 1px 0 var(--lip),
-    0 4px 10px -4px var(--glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-
-.lounge-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: 0 2px 0 var(--lip);
-}
-
-.lounge-btn-mint {
-  background: linear-gradient(180deg, #4ade80 0%, #10b981 100%);
-  color: #052e1e;
-  --lip: #047857;
-  --glow: rgba(16, 185, 129, 0.5);
-}
-
-.lounge-btn-sky {
-  background: linear-gradient(180deg, #60a5fa 0%, #0284c7 100%);
-  color: #ffffff;
-  --lip: #0369a1;
-  --glow: rgba(56, 189, 248, 0.45);
-}
-
-.lounge-btn-sunset {
-  background: linear-gradient(180deg, #fbbf24 0%, #f97316 100%);
-  color: #270e02;
-  --lip: #c2410c;
-  --glow: rgba(249, 115, 22, 0.45);
-}
-
-.lounge-btn-danger {
-  background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
-  color: #ffffff;
-  --lip: #9f1239;
-  --glow: rgba(225, 29, 72, 0.45);
-}
-
-.lounge-btn-glass {
-  background: rgba(255, 255, 255, 0.09);
-  color: #f8fafc;
-  border-color: rgba(255, 255, 255, 0.16);
-  --lip: rgba(6, 9, 24, 0.72);
-  --glow: rgba(0, 0, 0, 0.35);
-}
-
-.lounge-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 9999px;
-  font-weight: 700;
-}
-
-.lounge-input {
-  background: rgba(10, 13, 30, 0.85);
-  color: #f8fafc;
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  border-radius: 1rem;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
-  outline: none;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
-}
-
-.lounge-input::placeholder {
-  color: rgba(148, 163, 184, 0.6);
-}
-
-.lounge-input:focus {
-  border-color: #34d399;
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.35),
-    0 0 0 3px rgba(52, 211, 153, 0.25);
-}
-
-/* ─── Softened Tactile Compatibility Layer (used by 15 Game HUDs & Controllers) ─── */
-
 .neo-card {
   background: #ffffff;
-  color: #0f172a;
-  border: 1.5px solid rgba(15, 23, 42, 0.14);
+  border: 3px solid #0f172a;
   border-radius: 1.25rem;
-  box-shadow:
-    0 4px 0 rgba(15, 23, 42, 0.18),
-    0 14px 28px -10px rgba(3, 7, 18, 0.45);
+  box-shadow: 5px 5px 0px #0f172a;
 }
 
 .neo-card-sm {
   background: #ffffff;
-  color: #0f172a;
-  border: 1.5px solid rgba(15, 23, 42, 0.12);
+  border: 2.5px solid #0f172a;
   border-radius: 1rem;
-  box-shadow:
-    0 3px 0 rgba(15, 23, 42, 0.14),
-    0 8px 18px -6px rgba(3, 7, 18, 0.3);
+  box-shadow: 3px 3px 0px #0f172a;
 }
 
 .neo-btn {
@@ -202,66 +48,56 @@
   gap: 0.5rem;
   font-family: 'Fredoka', system-ui, sans-serif;
   font-weight: 600;
-  border: 1.5px solid rgba(15, 23, 42, 0.16);
-  border-radius: 1rem;
-  box-shadow:
-    0 4px 0 rgba(15, 23, 42, 0.26),
-    0 8px 16px -6px rgba(3, 7, 18, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 85ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 85ms ease,
-    filter 120ms ease;
+  border: 3px solid #0f172a;
+  border-radius: 9999px;
+  box-shadow: 4px 4px 0px #0f172a;
+  transition: transform 80ms ease, box-shadow 80ms ease, background-color 120ms ease;
   cursor: pointer;
   user-select: none;
 }
 
 .neo-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(1.03);
-  box-shadow:
-    0 5px 0 rgba(15, 23, 42, 0.28),
-    0 10px 20px -6px rgba(3, 7, 18, 0.3);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0px #0f172a;
 }
 
 .neo-btn:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.28);
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0px #0f172a;
 }
 
 .neo-btn:disabled {
-  opacity: 0.48;
+  opacity: 0.5;
   cursor: not-allowed;
-  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.18);
+  box-shadow: 2px 2px 0px #0f172a;
 }
 
 .neo-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border: 1.5px solid rgba(15, 23, 42, 0.14);
+  border: 2px solid #0f172a;
   border-radius: 9999px;
   font-weight: 700;
-  box-shadow: 0 2px 6px rgba(3, 7, 18, 0.18);
 }
 
 .neo-input {
   background: #ffffff;
-  color: #0f172a;
-  border: 1.5px solid rgba(15, 23, 42, 0.18);
+  border: 3px solid #0f172a;
   border-radius: 0.9rem;
-  box-shadow: 0 3px 0 rgba(15, 23, 42, 0.14);
+  box-shadow: 3px 3px 0px #0f172a;
   outline: none;
-  transition: box-shadow 120ms ease, border-color 120ms ease;
+  transition: box-shadow 100ms ease, transform 100ms ease;
 }
 
 .neo-input:focus {
-  border-color: #10b981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+  box-shadow: 5px 5px 0px #0f172a;
+  transform: translate(-1px, -1px);
 }
 
 .bg-dots {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1.25px, transparent 1.25px);
-  background-size: 22px 22px;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.11) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
 }
 
 .controller-surface {
@@ -298,7 +134,7 @@
 @keyframes popIn {
   0% {
     opacity: 0;
-    transform: scale(0.88);
+    transform: scale(0.84);
   }
   100% {
     opacity: 1;
@@ -307,19 +143,5 @@
 }
 
 .animate-pop {
-  animation: popIn 200ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-@keyframes gentleFloat {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-.animate-float {
-  animation: gentleFloat 3.4s ease-in-out infinite;
+  animation: popIn 180ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }

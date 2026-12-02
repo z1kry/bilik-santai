@@ -17,6 +17,7 @@ export function QrCard({ code }: QrCardProps) {
 
     async function computeUrl() {
       let origin = window.location.origin;
+      // When running locally on localhost, try swapping hostname with LAN IP so phones on Wi-Fi can scan it!
       if (
         window.location.hostname === 'localhost' ||
         window.location.hostname === '127.0.0.1'
@@ -26,9 +27,7 @@ export function QrCard({ code }: QrCardProps) {
           if (res.ok) {
             const data = (await res.json()) as { lanIp?: string | null };
             if (data.lanIp) {
-              const portPart = window.location.port
-                ? `:${window.location.port}`
-                : '';
+              const portPart = window.location.port ? `:${window.location.port}` : '';
               origin = `${window.location.protocol}//${data.lanIp}${portPart}`;
             }
           }
@@ -45,7 +44,7 @@ export function QrCard({ code }: QrCardProps) {
         const dataUrl = await QRCode.toDataURL(url, {
           width: 240,
           margin: 1,
-          color: { dark: '#0C0F22', light: '#FFFFFF' },
+          color: { dark: '#0F172A', light: '#FFFFFF' },
         });
         if (active) setQrDataUrl(dataUrl);
       } catch {
@@ -74,43 +73,41 @@ export function QrCard({ code }: QrCardProps) {
   const formattedCode = `${code.slice(0, 3)} ${code.slice(3)}`;
 
   return (
-    <div className="lounge-card p-5 relative overflow-hidden">
-      <div className="absolute -top-12 -right-12 w-36 h-36 rounded-full bg-[#38BDF8]/20 blur-3xl pointer-events-none" />
-
-      <div className="relative flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#38BDF8] mb-3.5">
-        <Smartphone className="w-4 h-4" />
+    <div className="neo-card p-4 sm:p-5 bg-[#F8FBFF]">
+      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-neutral-600 mb-3">
+        <Smartphone className="w-4 h-4 text-[#0F172A]" />
         <span>Scan on your phone to join</span>
       </div>
 
-      <div className="relative flex flex-col sm:flex-row items-center gap-4">
-        <div className="p-2.5 bg-white rounded-2xl shadow-[0_10px_28px_-6px_rgba(56,189,248,0.45)] shrink-0">
+      <div className="flex flex-col sm:flex-row items-center gap-4">
+        <div className="p-2 bg-white border-[3px] border-[#0F172A] rounded-2xl shadow-[3px_3px_0_#0F172A] shrink-0">
           {qrDataUrl ? (
             <img
               src={qrDataUrl}
               alt={`QR code for room ${code}`}
-              className="w-32 h-32 sm:w-36 sm:h-36 block rounded-lg"
+              className="w-32 h-32 sm:w-36 sm:h-36 block"
             />
           ) : (
-            <div className="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center text-xs font-bold text-slate-400">
+            <div className="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center text-xs font-bold text-neutral-400">
               Generating QR...
             </div>
           )}
         </div>
 
         <div className="flex-1 text-center sm:text-left min-w-0">
-          <div className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">
+          <div className="text-xs font-bold uppercase tracking-wider text-neutral-500">
             Room Code
           </div>
-          <div className="font-display text-4xl sm:text-5xl font-bold tracking-wider text-white leading-none my-1.5 drop-shadow-[0_0_16px_rgba(52,211,153,0.35)]">
+          <div className="font-display text-4xl sm:text-5xl font-bold tracking-wider text-[#0F172A] leading-none my-1">
             {formattedCode}
           </div>
-          <p className="text-xs text-slate-400 font-semibold truncate mb-3.5">
+          <p className="text-xs text-neutral-600 font-semibold truncate mb-3">
             {joinUrl.replace(/^https?:\/\//, '')}
           </p>
           <button
             type="button"
             onClick={handleCopy}
-            className="lounge-btn lounge-btn-sunset px-4 py-2 text-sm w-full sm:w-auto"
+            className="neo-btn px-4 py-2 text-sm bg-[#FFC83D] hover:bg-[#f5b822] text-[#0F172A] w-full sm:w-auto"
           >
             {copied ? (
               <>

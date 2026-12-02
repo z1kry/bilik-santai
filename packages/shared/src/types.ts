@@ -503,6 +503,7 @@ export interface SantaiSoccerPhoneState {
   selectedPuckId: string | null;
   myPucks: SoccerPuckOption[];
   spectatorCount: number;
+  bonusTurnBanner?: string;
   message?: string;
   vibrate?: number;
 }

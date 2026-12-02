@@ -17,6 +17,8 @@ interface SimEntity {
   roleTag: string;
   radius: number;
   mass: number;
+  drag: number;
+  flickMult: number;
   x: number;
   z: number;
   vx: number;
@@ -31,7 +33,14 @@ const HALF_L = 7.35;
 const GOAL_HALF_X = 1.48;
 const GOAL_DEPTH = 1.15;
 const PUCK_R = 0.45;
+const GK_R = 0.56;
+const PUCK_MASS = 2.35;
+const GK_MASS = 4.2;
+const PUCK_DRAG = 0.982;
+const GK_DRAG = 0.974;
+const GK_FLICK_MULT = 0.72;
 const BALL_R = 0.28;
+const BALL_DRAG = 0.989;
 const TARGET_GOALS = 5;
 const TURN_SEC = 18;
 const MAX_FLICK_SPEED = 25.5;
@@ -41,7 +50,7 @@ const CAM_TILT = 5.0;
 
 // Plato 1-3-2 formation for Team 1 (+Z bottom half, shooting UP toward -Z)
 const P1_FORMATION: { x: number; z: number; num: number; roleTag: string }[] = [
-  { x: 0, z: 6.55, num: 1, roleTag: 'GK' },
+  { x: 0, z: 6.72, num: 1, roleTag: 'GK' },
   { x: -2.55, z: 4.35, num: 2, roleTag: 'LB' },
   { x: 0, z: 4.72, num: 3, roleTag: 'CB' },
   { x: 2.55, z: 4.35, num: 4, roleTag: 'RB' },
@@ -642,6 +651,7 @@ export function SantaiSoccerHost({
     turnSecondsLeft: TURN_SEC,
     banner: `${p1?.name ?? 'Player 1'}'s kickoff · Select a puck & flick!`,
     goalFlash: '' as string,
+    nicePassFlash: '' as string,
   });
 
   useEffect(() => {
@@ -945,6 +955,8 @@ export function SantaiSoccerHost({
       roleTag: 'BALL',
       radius: BALL_R,
       mass: 1.0,
+      drag: BALL_DRAG,
+      flickMult: 1.0,
       x: 0,
       z: 0,
       vx: 0,
@@ -956,10 +968,21 @@ export function SantaiSoccerHost({
     const puckBodyGeo = new THREE.CylinderGeometry(PUCK_R, PUCK_R * 1.04, 0.24, 32);
     const puckTopGeo = new THREE.CircleGeometry(PUCK_R * 0.96, 32);
     const ringGeo = new THREE.RingGeometry(PUCK_R * 1.12, PUCK_R * 1.34, 32);
+
+    // Larger, slightly taller geometries for the heavy #1 Goalkeeper
+    const gkBodyGeo = new THREE.CylinderGeometry(GK_R, GK_R * 1.05, 0.29, 36);
+    const gkTopGeo = new THREE.CircleGeometry(GK_R * 0.96, 36);
+    const gkRingGeo = new THREE.RingGeometry(GK_R * 1.1, GK_R * 1.32, 36);
+
     const chromeRimMat = new THREE.MeshStandardMaterial({
       color: '#E2E8F0',
       roughness: 0.28,
       metalness: 0.55,
+    });
+    const gkRimMat = new THREE.MeshStandardMaterial({
+      color: '#FDE68A',
+      roughness: 0.24,
+      metalness: 0.62,
     });
 
     const createPuck = (
@@ -968,20 +991,26 @@ export function SantaiSoccerHost({
       num: number,
       roleTag: string,
     ): SimEntity => {
+      const isGk = num === 1;
+      const radius = isGk ? GK_R : PUCK_R;
+      const bodyH = isGk ? 0.29 : 0.24;
       const group = new THREE.Group();
 
-      const body = new THREE.Mesh(puckBodyGeo, chromeRimMat);
-      body.position.y = 0.12;
+      const body = new THREE.Mesh(
+        isGk ? gkBodyGeo : puckBodyGeo,
+        isGk ? gkRimMat : chromeRimMat,
+      );
+      body.position.y = bodyH / 2;
       body.castShadow = true;
       body.receiveShadow = true;
       group.add(body);
 
       // Upright rotating top pivot so flag & #1-#6 badge stay right-side-up after 180° flip!
       const topPivot = new THREE.Group();
-      topPivot.position.y = 0.246;
+      topPivot.position.y = bodyH + 0.006;
       const topTex = createPuckFlagTexture(flag, num);
       const topDisc = new THREE.Mesh(
-        puckTopGeo,
+        isGk ? gkTopGeo : puckTopGeo,
         new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.3 }),
       );
       topDisc.rotation.x = -Math.PI / 2;
@@ -995,7 +1024,7 @@ export function SantaiSoccerHost({
         opacity: 0,
         side: THREE.DoubleSide,
       });
-      const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+      const ringMesh = new THREE.Mesh(isGk ? gkRingGeo : ringGeo, ringMat);
       ringMesh.rotation.x = -Math.PI / 2;
       ringMesh.position.y = 0.025;
       group.add(ringMesh);
@@ -1006,8 +1035,10 @@ export function SantaiSoccerHost({
         team,
         num,
         roleTag,
-        radius: PUCK_R,
-        mass: 2.35,
+        radius,
+        mass: isGk ? GK_MASS : PUCK_MASS,
+        drag: isGk ? GK_DRAG : PUCK_DRAG,
+        flickMult: isGk ? GK_FLICK_MULT : 1.0,
         x: 0,
         z: 0,
         vx: 0,
@@ -1093,6 +1124,13 @@ export function SantaiSoccerHost({
     let activeTurn: 1 | 2 = 1;
     let phase: 'aiming' | 'rolling' | 'goal' = 'aiming';
     let selectedPuckId: string | null = 'p1-5';
+    let flickedPuckId: string | null = null;
+    let lastBallTouchPuckId: string | null = null;
+    let lastBallTouchTeam: 0 | 1 | 2 = 0;
+    let passStreak = 0;
+    let bonusTurnBanner = '';
+    let nicePassFlashText = '';
+    let nicePassTimer = 0;
     let turnTimer = TURN_SEC;
     let goalTimer = 0;
     let botThinkTimer = 0;
@@ -1155,6 +1193,13 @@ export function SantaiSoccerHost({
       phase = 'aiming';
       turnTimer = TURN_SEC;
       liveAim = null;
+      flickedPuckId = null;
+      lastBallTouchPuckId = null;
+      lastBallTouchTeam = 0;
+      passStreak = 0;
+      bonusTurnBanner = '';
+      nicePassFlashText = '';
+      nicePassTimer = 0;
       botThinkTimer = 0.85;
       autoSelectClosestPuck(activeTurn);
     };
@@ -1174,6 +1219,7 @@ export function SantaiSoccerHost({
         turnSecondsLeft: Math.max(0, Math.ceil(turnTimer)),
         banner,
         goalFlash,
+        nicePassFlash: nicePassFlashText,
       });
 
       const activeName = activeTurn === 1 ? p1.name : p2.name;
@@ -1206,6 +1252,7 @@ export function SantaiSoccerHost({
             myPucks:
               role === 'p1' ? p1Options : role === 'p2' ? p2Options : [],
             spectatorCount: spectators.length,
+            bonusTurnBanner: isMyTurn && bonusTurnBanner ? bonusTurnBanner : undefined,
             message: banner,
             vibrate,
           },
@@ -1238,16 +1285,22 @@ export function SantaiSoccerHost({
       const len = Math.hypot(dx, dz);
       if (len < 0.001) return;
       const clampedPower = Math.max(0.14, Math.min(1, power));
-      const speed = clampedPower * MAX_FLICK_SPEED;
+      const speed = clampedPower * MAX_FLICK_SPEED * puck.flickMult;
 
       puck.vx = (dx / len) * speed;
       puck.vz = (dz / len) * speed;
       selectedPuckId = puck.id;
+      flickedPuckId = puck.id;
+      lastBallTouchPuckId = null;
+      lastBallTouchTeam = 0;
+      bonusTurnBanner = '';
+      nicePassFlashText = '';
+      nicePassTimer = 0;
       liveAim = null;
       phase = 'rolling';
       sfx.dash();
       syncHudAndPhones(
-        `${activeTurn === 1 ? p1.name : p2.name} flicked #${puck.num}!`,
+        `${activeTurn === 1 ? p1.name : p2.name} flicked #${puck.num}${puck.num === 1 ? ' (GK)' : ''}!`,
       );
     };
 
@@ -1255,18 +1308,15 @@ export function SantaiSoccerHost({
       const myPucks = entities.filter((e) => e.team === activeTurn);
       // Team 1 shoots toward -HALF_L; Team 2 shoots toward +HALF_L
       const targetGoalZ = activeTurn === 1 ? -HALF_L - 0.35 : HALF_L + 0.35;
-      const targetGoalX = (Math.random() - 0.5) * 1.1;
+      // Aim slightly toward left or right corner away from the bigger GK
+      const cornerSide = Math.random() < 0.5 ? -1 : 1;
+      const targetGoalX = cornerSide * (0.42 + Math.random() * 0.52);
 
       const gx = targetGoalX - ballEntity.x;
       const gz = targetGoalZ - ballEntity.z;
       const glen = Math.max(0.01, Math.hypot(gx, gz));
       const ugx = gx / glen;
       const ugz = gz / glen;
-
-      // Ideal impact point behind the ball along the goal line
-      const hitDist = PUCK_R + BALL_R;
-      const aimX = ballEntity.x - ugx * hitDist;
-      const aimZ = ballEntity.z - ugz * hitDist;
 
       let bestPuck = myPucks[0];
       let bestScore = -Infinity;
@@ -1275,21 +1325,27 @@ export function SantaiSoccerHost({
       let bestPower = 0.72;
 
       for (const pk of myPucks) {
+        const hitDist = pk.radius + BALL_R;
+        const aimX = ballEntity.x - ugx * hitDist;
+        const aimZ = ballEntity.z - ugz * hitDist;
         const dx = aimX - pk.x;
         const dz = aimZ - pk.z;
         const dist = Math.max(0.01, Math.hypot(dx, dz));
         const udx = dx / dist;
         const udz = dz / dist;
         const alignment = udx * ugx + udz * ugz;
-        // Prefer well-aligned pucks close to the ball; lightly penalize exposing GK
-        const gkPenalty = pk.num === 1 ? -0.32 : 0;
+        // Prefer well-aligned pucks close to the ball; avoid leaving GK out of goal
+        const gkPenalty = pk.num === 1 ? -0.45 : 0;
         const score = alignment * 2.5 - dist * 0.24 + gkPenalty;
         if (score > bestScore) {
           bestScore = score;
           bestPuck = pk;
           bestDx = udx;
           bestDz = udz;
-          bestPower = Math.min(0.95, Math.max(0.45, dist * 0.14 + 0.44));
+          bestPower = Math.min(
+            0.98,
+            Math.max(0.45, (dist * 0.14 + 0.44) / pk.flickMult),
+          );
         }
       }
 
@@ -1359,8 +1415,7 @@ export function SantaiSoccerHost({
           e.x += e.vx * sdt;
           e.z += e.vz * sdt;
 
-          const drag = e.team === 0 ? 0.989 : 0.982;
-          const factor = Math.pow(drag, sdt * 60);
+          const factor = Math.pow(e.drag, sdt * 60);
           e.vx *= factor;
           e.vz *= factor;
 
@@ -1451,6 +1506,16 @@ export function SantaiSoccerHost({
               const rvx = b.vx - a.vx;
               const rvz = b.vz - a.vz;
               const velAlongNormal = rvx * nx + rvz * nz;
+
+              // Track last puck to touch the soccer ball for Plato NICE PASS! rule
+              if (a.team === 0 && b.team !== 0) {
+                lastBallTouchPuckId = b.id;
+                lastBallTouchTeam = b.team;
+              } else if (b.team === 0 && a.team !== 0) {
+                lastBallTouchPuckId = a.id;
+                lastBallTouchTeam = a.team;
+              }
+
               if (velAlongNormal < 0) {
                 const restitution = a.team === 0 || b.team === 0 ? 0.91 : 0.84;
                 const jImp =
@@ -1540,6 +1605,10 @@ export function SantaiSoccerHost({
               targetCamYaw = getTargetYaw(activeTurn);
               turnTimer = TURN_SEC;
               lastSecondInt = TURN_SEC;
+              passStreak = 0;
+              bonusTurnBanner = '';
+              nicePassFlashText = '';
+              nicePassTimer = 0;
               liveAim = null;
               botThinkTimer = 0.85;
               autoSelectClosestPuck(activeTurn);
@@ -1560,6 +1629,10 @@ export function SantaiSoccerHost({
             shakeAmt = 0.32;
             phase = 'goal';
             goalTimer = 2.0;
+            passStreak = 0;
+            bonusTurnBanner = '';
+            nicePassFlashText = '';
+            nicePassTimer = 0;
             const scorer = scoredTeam === 1 ? p1 : p2;
             const scorerFlag = scoredTeam === 1 ? p1Flag : p2Flag;
             syncHudAndPhones(
@@ -1575,21 +1648,54 @@ export function SantaiSoccerHost({
               (e) => Math.hypot(e.vx, e.vz) > 0.08,
             );
             if (!anyMoving) {
-              activeTurn = activeTurn === 1 ? 2 : 1;
-              targetCamYaw = getTargetYaw(activeTurn);
-              phase = 'aiming';
-              turnTimer = TURN_SEC;
-              lastSecondInt = TURN_SEC;
-              botThinkTimer = 0.8;
-              autoSelectClosestPuck(activeTurn);
-              const nextPlayer = activeTurn === 1 ? p1 : p2;
-              syncHudAndPhones(
-                bothHumans
-                  ? `Rotating stadium · ${nextPlayer.name}'s turn!`
-                  : `${nextPlayer.name}'s turn · Aim & flick!`,
-                '',
-                25,
-              );
+              // Authentic Plato NICE PASS!: final ball touch belongs to a DIFFERENT teammate puck
+              const isNicePass =
+                lastBallTouchTeam === activeTurn &&
+                lastBallTouchPuckId !== null &&
+                lastBallTouchPuckId !== flickedPuckId;
+
+              if (isNicePass && lastBallTouchPuckId) {
+                passStreak += 1;
+                phase = 'aiming';
+                turnTimer = TURN_SEC;
+                lastSecondInt = TURN_SEC;
+                botThinkTimer = 0.72;
+                selectedPuckId = lastBallTouchPuckId;
+                nicePassFlashText =
+                  passStreak > 1
+                    ? `⚡ NICE PASS! ×${passStreak}`
+                    : '⚡ NICE PASS!';
+                nicePassTimer = 1.75;
+                bonusTurnBanner = `${nicePassFlashText} · Bonus Turn!`;
+                sfx.correct();
+                const currentPlayer = activeTurn === 1 ? p1 : p2;
+                const receiverNum = lastBallTouchPuckId.split('-')[1] ?? '';
+                syncHudAndPhones(
+                  `${nicePassFlashText} ${currentPlayer.name} goes again (#${receiverNum})!`,
+                  '',
+                  55,
+                );
+              } else {
+                passStreak = 0;
+                bonusTurnBanner = '';
+                nicePassFlashText = '';
+                nicePassTimer = 0;
+                activeTurn = activeTurn === 1 ? 2 : 1;
+                targetCamYaw = getTargetYaw(activeTurn);
+                phase = 'aiming';
+                turnTimer = TURN_SEC;
+                lastSecondInt = TURN_SEC;
+                botThinkTimer = 0.8;
+                autoSelectClosestPuck(activeTurn);
+                const nextPlayer = activeTurn === 1 ? p1 : p2;
+                syncHudAndPhones(
+                  bothHumans
+                    ? `Rotating stadium · ${nextPlayer.name}'s turn!`
+                    : `${nextPlayer.name}'s turn · Aim & flick!`,
+                  '',
+                  25,
+                );
+              }
             }
           }
         } else if (phase === 'goal') {
@@ -1609,6 +1715,16 @@ export function SantaiSoccerHost({
               );
             }
           }
+        }
+      }
+
+      if (nicePassTimer > 0) {
+        nicePassTimer = Math.max(0, nicePassTimer - dt);
+        if (nicePassTimer === 0 && nicePassFlashText) {
+          nicePassFlashText = '';
+          setHud((prev) =>
+            prev.nicePassFlash ? { ...prev, nicePassFlash: '' } : prev,
+          );
         }
       }
 
@@ -1851,6 +1967,20 @@ export function SantaiSoccerHost({
             {hud.banner}
           </div>
         </div>
+
+        {/* NICE PASS! Bonus Turn Callout */}
+        {hud.nicePassFlash && !hud.goalFlash && (
+          <div className="absolute top-16 left-1/2 -translate-x-1/2 pointer-events-none z-20 animate-pop">
+            <div className="neo-card bg-[#B8F83B] text-[#0F172A] px-6 py-2.5 text-center shadow-xl">
+              <div className="font-display text-2xl sm:text-3xl font-extrabold tracking-wide">
+                {hud.nicePassFlash}
+              </div>
+              <div className="text-xs font-extrabold uppercase tracking-wider opacity-80">
+                Bonus Turn · Go Again!
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Goal Celebration Flash */}
         {hud.goalFlash && (

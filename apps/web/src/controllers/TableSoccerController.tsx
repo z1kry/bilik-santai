@@ -352,6 +352,7 @@ export function TableSoccerController({
           <div className="grid grid-cols-6 gap-1.5 flex-1">
             {myPucks.map((pk) => {
               const isSelected = pk.id === activePuckId;
+              const isGk = pk.num === 1;
               return (
                 <button
                   key={pk.id}
@@ -361,14 +362,16 @@ export function TableSoccerController({
                   className={`rounded-xl border-[2.5px] border-[#141413] py-1.5 flex flex-col items-center justify-center transition-all disabled:opacity-45 ${
                     isSelected
                       ? 'bg-[#B8F83B] text-[#141413] shadow-[2px_2px_0_#141413] -translate-y-0.5'
-                      : 'bg-[#F4F3E8] text-[#141413]'
+                      : isGk
+                        ? 'bg-[#FEF3C7] text-[#141413]'
+                        : 'bg-[#F4F3E8] text-[#141413]'
                   }`}
                 >
                   <span className="font-display font-extrabold text-base leading-none">
                     {pk.num}
                   </span>
-                  <span className="text-[9px] font-extrabold opacity-75 mt-0.5">
-                    {pk.roleTag}
+                  <span className="text-[9px] font-extrabold opacity-80 mt-0.5">
+                    {isGk ? '🧤GK' : pk.roleTag}
                   </span>
                 </button>
               );
@@ -410,12 +413,20 @@ export function TableSoccerController({
           }}
         />
 
-        {/* Shoot Direction Up Indicator */}
+        {/* Shoot Direction Up Indicator or NICE PASS! Bonus Banner */}
         {canControl && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-none flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#B8F83B]/90">
-            <span>▲</span>
-            <span>Shoot Up Toward Goal</span>
-            <span>▲</span>
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-none flex flex-col items-center gap-1 z-10">
+            {phoneState.bonusTurnBanner ? (
+              <div className="neo-pill bg-[#FFD84D] text-[#141413] px-3 py-0.5 text-xs font-extrabold whitespace-nowrap animate-bounce">
+                {phoneState.bonusTurnBanner}
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#B8F83B]/90 whitespace-nowrap">
+                <span>▲</span>
+                <span>Shoot Up Toward Goal</span>
+                <span>▲</span>
+              </div>
+            )}
           </div>
         )}
 

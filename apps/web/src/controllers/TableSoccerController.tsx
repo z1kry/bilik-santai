@@ -1,10 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   EMOJI_REACTIONS,
   type EmojiReaction,
   type SantaiSoccerInput,
   type SantaiSoccerPhoneState,
-  type SoccerEntitySnapshot,
 } from '@bilik-santai/shared';
 import { triggerHaptic } from '../lib/sfx';
 
@@ -14,50 +14,57 @@ interface TableSoccerControllerProps {
   onReact: (emoji: EmojiReaction) => void;
 }
 
-const VB_W = 400;
-const VB_H = 240;
-const PAD_X = 24;
-const PAD_Y = 16;
-const FIELD_W = VB_W - PAD_X * 2;
-const FIELD_H = VB_H - PAD_Y * 2;
-const MAX_PULL_VB = 74;
-
-function toSvgPos(nx: number, nz: number) {
-  return {
-    x: PAD_X + ((nx + 1) / 2) * FIELD_W,
-    y: PAD_Y + ((nz + 1) / 2) * FIELD_H,
-  };
-}
+const MAX_DRAG_PX = 108;
+const CANCEL_POWER = 0.12;
 
 export function TableSoccerController({
   phoneState,
   onInput,
   onReact,
 }: TableSoccerControllerProps) {
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const pointerIdRef = useRef<number | null>(null);
+  const padRef = useRef<HTMLDivElement | null>(null);
   const lastEmitRef = useRef(0);
+  const activePointerRef = useRef<number | null>(null);
 
+  const [selectedPuckId, setSelectedPuckId] = useState<string | null>(null);
   const [drag, setDrag] = useState<{
-    puckId: string;
-    puckX: number;
-    puckY: number;
-    dx: number;
-    dz: number;
+    startX: number;
+    startY: number;
+    pullX: number;
+    pullY: number;
+    ux: number;
+    uy: number;
     power: number;
   } | null>(null);
 
+  // Sync host auto-selected puck whenever turn or host selection updates
+  useEffect(() => {
+    if (phoneState?.selectedPuckId) {
+      setSelectedPuckId(phoneState.selectedPuckId);
+    } else if (phoneState?.myPucks.length && !selectedPuckId) {
+      setSelectedPuckId(phoneState.myPucks[0].id);
+    }
+  }, [phoneState?.selectedPuckId, phoneState?.isMyTurn]);
+
+  // Clear active drag if turn ends or phase leaves aiming
+  useEffect(() => {
+    if (!phoneState?.isMyTurn || phoneState.phase !== 'aiming') {
+      activePointerRef.current = null;
+      setDrag(null);
+    }
+  }, [phoneState?.isMyTurn, phoneState?.phase]);
+
   const emitAim = useCallback(
-    (puckId: string, dx: number, dz: number, power: number, force = false) => {
+    (puckId: string, ux: number, uy: number, power: number, force = false) => {
       const now = performance.now();
-      if (!force && now - lastEmitRef.current < 36) return;
+      if (!force && now - lastEmitRef.current < 32) return;
       lastEmitRef.current = now;
       onInput({
         gameId: 'santai-soccer',
         action: 'aim',
         puckId,
-        dx: Number(dx.toFixed(3)),
-        dz: Number(dz.toFixed(3)),
+        ux: Number(ux.toFixed(4)),
+        uy: Number(uy.toFixed(4)),
         power: Number(power.toFixed(3)),
       });
     },
@@ -73,7 +80,7 @@ export function TableSoccerController({
             Setting Up Stadium...
           </div>
           <p className="text-sm font-semibold text-neutral-600 mt-1">
-            Look at the 3D pitch on the host screen!
+            Look up at the 3D pitch on the host screen!
           </p>
         </div>
       </div>
@@ -81,357 +88,419 @@ export function TableSoccerController({
   }
 
   const isSpectator = phoneState.role === 'spectator';
-  const myTeam: 1 | 2 | 0 =
-    phoneState.role === 'p1' ? 1 : phoneState.role === 'p2' ? 2 : 0;
-  const canFlick =
-    !isSpectator && phoneState.isMyTurn && phoneState.phase === 'aiming';
+  const myFlag = phoneState.role === 'p1' ? phoneState.p1Flag : phoneState.p2Flag;
+  const canControl = phoneState.isMyTurn && phoneState.phase === 'aiming';
+  const myPucks = phoneState.myPucks;
+  const activePuckId = selectedPuckId ?? myPucks[0]?.id ?? null;
+  const activePuck = myPucks.find((p) => p.id === activePuckId) ?? myPucks[0];
 
-  const clientToSvg = (clientX: number, clientY: number) => {
-    const svg = svgRef.current;
-    if (!svg) return { x: VB_W / 2, y: VB_H / 2 };
-    const rect = svg.getBoundingClientRect();
-    return {
-      x: ((clientX - rect.left) / rect.width) * VB_W,
-      y: ((clientY - rect.top) / rect.height) * VB_H,
-    };
+  const handleSelectPuck = (puckId: string) => {
+    if (!canControl) return;
+    setSelectedPuckId(puckId);
+    setDrag(null);
+    triggerHaptic(12);
+    onInput({
+      gameId: 'santai-soccer',
+      action: 'select',
+      puckId,
+    });
   };
 
-  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!canFlick || pointerIdRef.current !== null) return;
+  const cyclePuck = (delta: -1 | 1) => {
+    if (!canControl || myPucks.length === 0) return;
+    const idx = Math.max(
+      0,
+      myPucks.findIndex((p) => p.id === activePuckId),
+    );
+    const next = myPucks[(idx + delta + myPucks.length) % myPucks.length];
+    if (next) handleSelectPuck(next.id);
+  };
+
+  // ─── Pure Slingshot Pad Pointer Handlers ────────────────────────
+  const handlePadDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!canControl || !activePuckId) return;
+    if (activePointerRef.current !== null) return;
+    const rect = padRef.current?.getBoundingClientRect();
+    if (!rect) return;
     e.preventDefault();
-    const pt = clientToSvg(e.clientX, e.clientY);
-
-    // Find closest puck belonging to myTeam within generous touch radius
-    let nearest: { ent: SoccerEntitySnapshot; sx: number; sy: number; dist: number } | null = null;
-    for (const ent of phoneState.entities) {
-      if (ent.team !== myTeam) continue;
-      const pos = toSvgPos(ent.nx, ent.nz);
-      const dist = Math.hypot(pt.x - pos.x, pt.y - pos.y);
-      if (dist < 42 && (!nearest || dist < nearest.dist)) {
-        nearest = { ent, sx: pos.x, sy: pos.y, dist };
-      }
-    }
-
-    if (!nearest) return;
-    pointerIdRef.current = e.pointerId;
+    activePointerRef.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
-    triggerHaptic(14);
+    triggerHaptic(10);
+
+    const startX = e.clientX - rect.left;
+    const startY = e.clientY - rect.top;
     setDrag({
-      puckId: nearest.ent.id,
-      puckX: nearest.sx,
-      puckY: nearest.sy,
-      dx: 0,
-      dz: 0,
+      startX,
+      startY,
+      pullX: 0,
+      pullY: 0,
+      ux: 0,
+      uy: 1,
       power: 0,
     });
   };
 
-  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!drag || pointerIdRef.current !== e.pointerId) return;
+  const handlePadMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (activePointerRef.current !== e.pointerId || !drag || !activePuckId) {
+      return;
+    }
+    const rect = padRef.current?.getBoundingClientRect();
+    if (!rect) return;
     e.preventDefault();
-    const pt = clientToSvg(e.clientX, e.clientY);
-    // Slingshot: pulling away shoots in opposite direction!
-    const pullX = drag.puckX - pt.x;
-    const pullY = drag.puckY - pt.y;
-    const dist = Math.hypot(pullX, pullY);
-    const power = Math.min(1, dist / MAX_PULL_VB);
-    const dx = dist > 1 ? pullX / dist : 0;
-    const dz = dist > 1 ? pullY / dist : 0;
 
-    setDrag({ ...drag, dx, dz, power });
-    emitAim(drag.puckId, dx, dz, power, false);
+    const curX = e.clientX - rect.left;
+    const curY = e.clientY - rect.top;
+    const rawDx = curX - drag.startX;
+    const rawDy = curY - drag.startY;
+    const dist = Math.hypot(rawDx, rawDy);
+    const clampedDist = Math.min(MAX_DRAG_PX, dist);
+    const power = clampedDist / MAX_DRAG_PX;
+
+    // Clamped visual pull offset inside pad
+    const scale = dist > 0.001 ? clampedDist / dist : 0;
+    const pullX = rawDx * scale;
+    const pullY = rawDy * scale;
+
+    // Slingshot shoots OPPOSITE to drag:
+    // Dragging DOWN (rawDy > 0) -> shoot UP (+uy)
+    // Dragging LEFT (rawDx < 0) -> shoot RIGHT (+ux)
+    const ux = dist > 2 ? -rawDx / dist : 0;
+    const uy = dist > 2 ? rawDy / dist : 1;
+
+    setDrag({
+      ...drag,
+      pullX,
+      pullY,
+      ux,
+      uy,
+      power,
+    });
+
+    if (power >= CANCEL_POWER) {
+      emitAim(activePuckId, ux, uy, power, false);
+    } else {
+      emitAim(activePuckId, 0, 1, 0, false);
+    }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!drag || pointerIdRef.current !== e.pointerId) return;
+  const handlePadUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (activePointerRef.current !== e.pointerId || !drag || !activePuckId) {
+      return;
+    }
     e.preventDefault();
-    pointerIdRef.current = null;
+    activePointerRef.current = null;
+    const finalDrag = drag;
+    setDrag(null);
 
-    if (drag.power >= 0.12) {
-      triggerHaptic(38);
+    if (finalDrag.power >= CANCEL_POWER) {
+      triggerHaptic(34);
       onInput({
         gameId: 'santai-soccer',
         action: 'flick',
-        puckId: drag.puckId,
-        dx: Number(drag.dx.toFixed(3)),
-        dz: Number(drag.dz.toFixed(3)),
-        power: Number(drag.power.toFixed(3)),
+        puckId: activePuckId,
+        ux: Number(finalDrag.ux.toFixed(4)),
+        uy: Number(finalDrag.uy.toFixed(4)),
+        power: Number(Math.min(1, finalDrag.power).toFixed(3)),
       });
     } else {
-      emitAim(drag.puckId, 0, 0, 0, true);
+      emitAim(activePuckId, 0, 1, 0, true);
     }
-    setDrag(null);
   };
 
-  return (
-    <div className="controller-surface flex-1 flex flex-col items-center justify-between p-3 gap-2.5 overflow-hidden max-w-2xl w-full mx-auto">
-      {/* Live Score Header */}
-      <div className="w-full flex items-center justify-between gap-2 text-xs font-extrabold">
-        <span className="neo-pill px-3 py-1 bg-white flex items-center gap-1.5 truncate">
-          <span
-            className="w-3 h-3 rounded-full border border-black shrink-0"
-            style={{ backgroundColor: phoneState.p1Color }}
-          />
-          <span className="truncate">{phoneState.p1Name}</span>
-          <span className="font-display text-base">{phoneState.p1Goals}</span>
-        </span>
-
-        <span className="neo-pill px-2.5 py-0.5 bg-[#FFD84D] text-[11px] shrink-0">
-          First to {phoneState.targetGoals}
-        </span>
-
-        <span className="neo-pill px-3 py-1 bg-white flex items-center gap-1.5 truncate">
-          <span className="font-display text-base">{phoneState.p2Goals}</span>
-          <span className="truncate">{phoneState.p2Name}</span>
-          <span
-            className="w-3 h-3 rounded-full border border-black shrink-0"
-            style={{ backgroundColor: phoneState.p2Color }}
-          />
-        </span>
-      </div>
-
-      {/* Turn Status Banner */}
-      <div
-        className={`w-full rounded-2xl border-[3px] border-[#141413] px-3.5 py-2 text-center shadow-[3px_3px_0_#141413] ${
-          isSpectator
-            ? 'bg-[#FFD84D]'
-            : phoneState.phase === 'goal'
-              ? 'bg-[#FF5D5D] text-white'
-              : canFlick
-                ? 'bg-[#B8F83B]'
-                : 'bg-white'
-        }`}
-      >
-        <div className="font-display text-base sm:text-lg font-bold leading-tight">
-          {isSpectator
-            ? `👀 Spectating · ${phoneState.activePlayerName}’s flick`
-            : phoneState.phase === 'goal'
-              ? phoneState.message || '⚽ GOAL!!'
-              : canFlick
-                ? `YOUR TURN! (${phoneState.turnSecondsLeft}s) · Shoot ${myTeam === 1 ? 'RIGHT →' : '← LEFT'}`
-                : phoneState.phase === 'rolling'
-                  ? '⚽ Watch the 3D stadium!'
-                  : `${phoneState.activePlayerName} is aiming...`}
-        </div>
-      </div>
-
-      {/* Interactive Top-Down Plato-Style Flick Pitch */}
-      <div className="w-full flex-1 flex items-center justify-center min-h-0">
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${VB_W} ${VB_H}`}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
-          className="w-full max-h-full aspect-[5/3] rounded-2xl border-[4px] border-[#141413] shadow-[5px_5px_0_#141413] bg-[#15803D] select-none touch-none"
-        >
-          {/* Pitch Stripes */}
-          {Array.from({ length: 8 }).map((_, idx) => (
-            <rect
-              key={idx}
-              x={PAD_X + (FIELD_W / 8) * idx}
-              y={PAD_Y}
-              width={FIELD_W / 8}
-              height={FIELD_H}
-              fill={idx % 2 === 0 ? '#16A34A' : '#15803D'}
-            />
-          ))}
-
-          {/* Outer Pitch Lines */}
-          <rect
-            x={PAD_X}
-            y={PAD_Y}
-            width={FIELD_W}
-            height={FIELD_H}
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="2.5"
-            rx="6"
-          />
-          <line
-            x1={VB_W / 2}
-            y1={PAD_Y}
-            x2={VB_W / 2}
-            y2={VB_H - PAD_Y}
-            stroke="#FFFFFF"
-            strokeWidth="2"
-            opacity="0.7"
-          />
-          <circle
-            cx={VB_W / 2}
-            cy={VB_H / 2}
-            r="28"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="2"
-            opacity="0.7"
-          />
-
-          {/* Left Goal (P1 defends) & Right Goal (P2 defends) */}
-          <rect
-            x={PAD_X - 16}
-            y={VB_H / 2 - 34}
-            width={16}
-            height={68}
-            fill="rgba(255,255,255,0.22)"
-            stroke={phoneState.p1Color}
-            strokeWidth="3.5"
-            rx="4"
-          />
-          <rect
-            x={VB_W - PAD_X}
-            y={VB_H / 2 - 34}
-            width={16}
-            height={68}
-            fill="rgba(255,255,255,0.22)"
-            stroke={phoneState.p2Color}
-            strokeWidth="3.5"
-            rx="4"
-          />
-
-          {/* Live Slingshot Aim Arrow */}
-          {drag && drag.power > 0.08 && (
-            <g>
-              {/* Pull-back rubber line */}
-              <line
-                x1={drag.puckX}
-                y1={drag.puckY}
-                x2={drag.puckX - drag.dx * drag.power * 52}
-                y2={drag.puckY - drag.dz * drag.power * 52}
-                stroke="#141413"
-                strokeWidth="3"
-                strokeDasharray="4 4"
-                opacity="0.65"
-              />
-              {/* Forward shoot arrow */}
-              <line
-                x1={drag.puckX}
-                y1={drag.puckY}
-                x2={drag.puckX + drag.dx * (22 + drag.power * 78)}
-                y2={drag.puckY + drag.dz * (22 + drag.power * 78)}
-                stroke={
-                  drag.power > 0.78
-                    ? '#FF5D5D'
-                    : drag.power > 0.42
-                      ? '#FFD84D'
-                      : '#B8F83B'
-                }
-                strokeWidth="6"
-                strokeLinecap="round"
-              />
-              <circle
-                cx={drag.puckX}
-                cy={drag.puckY}
-                r={16 + drag.power * 10}
-                fill="none"
-                stroke="#FFD84D"
-                strokeWidth="2.5"
-                strokeDasharray="5 4"
-              />
-            </g>
-          )}
-
-          {/* Render All 10 Pucks + Soccer Ball */}
-          {phoneState.entities.map((ent) => {
-            const pos = toSvgPos(ent.nx, ent.nz);
-            if (ent.team === 0) {
-              return (
-                <g key={ent.id}>
-                  <circle
-                    cx={pos.x}
-                    cy={pos.y}
-                    r="9.5"
-                    fill="#FFFFFF"
-                    stroke="#141413"
-                    strokeWidth="2.5"
-                  />
-                  <circle cx={pos.x} cy={pos.y} r="3.5" fill="#141413" />
-                </g>
-              );
-            }
-
-            const isMine = ent.team === myTeam;
-            const fill =
-              ent.team === 1 ? phoneState.p1Color : phoneState.p2Color;
-            const isDraggingThis = drag?.puckId === ent.id;
-
-            return (
-              <g key={ent.id}>
-                {canFlick && isMine && (
-                  <circle
-                    cx={pos.x}
-                    cy={pos.y}
-                    r={isDraggingThis ? 18 : 16.5}
-                    fill="none"
-                    stroke="#B8F83B"
-                    strokeWidth={isDraggingThis ? '3.5' : '2'}
-                    opacity={isDraggingThis ? 1 : 0.75}
-                  />
-                )}
-                <circle
-                  cx={pos.x}
-                  cy={pos.y}
-                  r="13"
-                  fill={fill}
-                  stroke="#141413"
-                  strokeWidth="2.8"
-                />
-                <circle
-                  cx={pos.x}
-                  cy={pos.y}
-                  r="8"
-                  fill="rgba(255,255,255,0.22)"
-                />
-                {ent.label && (
-                  <text
-                    x={pos.x}
-                    y={pos.y + 4}
-                    textAnchor="middle"
-                    fontSize="10"
-                    fontWeight="800"
-                    fill="#FFFFFF"
-                  >
-                    {ent.label}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-
-      {/* Bottom Hint OR Spectator Cheering Bar */}
-      {isSpectator ? (
-        <div className="w-full neo-card-sm p-2.5 bg-[#FFFDF5] shrink-0">
-          <div className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-600 mb-1.5 text-center">
-            Send Live Crowd Cheer to the 3D Stadium
+  // ─── Spectator Mode: Pure Cheer Pad (Zero Animated Pitch) ───────
+  if (isSpectator) {
+    return (
+      <div className="flex-1 flex flex-col justify-between p-4 gap-4 select-none">
+        {/* Live Match Scoreboard */}
+        <div className="neo-card bg-white p-4 text-center">
+          <div className="inline-flex items-center gap-1.5 neo-pill bg-[#FFD84D] text-[#141413] text-xs font-bold mb-3">
+            👀 SPECTATOR · FIRST TO {phoneState.targetGoals}
           </div>
-          <div className="grid grid-cols-6 gap-1.5">
+
+          <div className="flex items-center justify-center gap-3">
+            <div className="flex-1 text-right">
+              <div className="text-2xl leading-none mb-1">
+                {phoneState.p1Flag.emoji}
+              </div>
+              <div className="font-display font-bold text-sm truncate">
+                {phoneState.p1Name}
+              </div>
+            </div>
+
+            <div className="neo-card bg-[#141413] text-white px-4 py-2 font-display text-3xl font-extrabold tracking-wide">
+              {phoneState.p1Goals} – {phoneState.p2Goals}
+            </div>
+
+            <div className="flex-1 text-left">
+              <div className="text-2xl leading-none mb-1">
+                {phoneState.p2Flag.emoji}
+              </div>
+              <div className="font-display font-bold text-sm truncate">
+                {phoneState.p2Name}
+              </div>
+            </div>
+          </div>
+
+          <p className="text-xs font-bold text-neutral-600 mt-3">
+            {phoneState.phase === 'goal'
+              ? '⚽ GOAL SCORED! Watch the 3D stadium!'
+              : `${phoneState.activePlayerName}'s turn · Eyes on the TV!`}
+          </p>
+        </div>
+
+        {/* Big 6-Emoji Cheer Pad */}
+        <div className="neo-card bg-[#F4F3E8] p-4 flex-1 flex flex-col justify-center">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-600 text-center mb-3">
+            Tap to Cheer on the Big Screen
+          </div>
+          <div className="grid grid-cols-3 gap-3">
             {EMOJI_REACTIONS.map((emoji) => (
               <button
                 key={emoji}
-                type="button"
                 onClick={() => {
                   triggerHaptic(18);
                   onReact(emoji);
                 }}
-                className="h-10 rounded-xl border-2 border-[#141413] bg-white shadow-[2px_2px_0_#141413] active:translate-y-0.5 text-xl flex items-center justify-center cursor-pointer"
+                className="neo-btn bg-white py-5 text-4xl active:scale-95 transition-transform"
               >
                 {emoji}
               </button>
             ))}
           </div>
         </div>
-      ) : (
-        <div className="neo-pill px-4 py-1 bg-white text-xs shrink-0">
-          {drag && drag.power >= 0.12
-            ? `Power ${Math.round(drag.power * 100)}% — Release to flick!`
-            : canFlick
-              ? 'Touch any glowing puck, pull backward, and release!'
-              : 'Wait for balls & pucks to stop...'}
+      </div>
+    );
+  }
+
+  // ─── Active Player Pure Controller ──────────────────────────────
+  const powerPct = drag ? Math.round(drag.power * 100) : 0;
+  const isCancelling = drag !== null && drag.power < CANCEL_POWER;
+
+  return (
+    <div className="flex-1 flex flex-col p-3 gap-3 select-none overflow-hidden">
+      {/* Compact Flag Scoreboard & Turn Status */}
+      <div className="neo-card bg-white px-3 py-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-xl leading-none">{phoneState.p1Flag.emoji}</span>
+          <span className="font-display font-extrabold text-lg">
+            {phoneState.p1Goals} – {phoneState.p2Goals}
+          </span>
+          <span className="text-xl leading-none">{phoneState.p2Flag.emoji}</span>
+          <span className="text-[11px] font-bold text-neutral-500 hidden sm:inline">
+            First to {phoneState.targetGoals}
+          </span>
         </div>
-      )}
+
+        <div className="flex items-center gap-1.5">
+          <span className="neo-pill bg-[#F4F3E8] text-[#141413] text-[11px] font-bold py-0.5 px-2">
+            You: {myFlag.emoji} {myFlag.name}
+          </span>
+          {canControl && (
+            <span
+              className={`neo-pill text-xs font-extrabold py-0.5 px-2 ${
+                phoneState.turnSecondsLeft <= 5
+                  ? 'bg-[#FF5D5D] text-white animate-pulse'
+                  : 'bg-[#B8F83B] text-[#141413]'
+              }`}
+            >
+              {phoneState.turnSecondsLeft}s
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Puck Selector Strip (◀ #1–#6 ▶) */}
+      <div className="neo-card bg-white p-2.5">
+        <div className="flex items-center justify-between mb-2 px-0.5">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-600">
+            Select Puck (Watch TV)
+          </span>
+          {activePuck && (
+            <span className="text-xs font-extrabold text-[#141413]">
+              #{activePuck.num} · {activePuck.roleTag}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={!canControl}
+            onClick={() => cyclePuck(-1)}
+            aria-label="Previous puck"
+            className="neo-btn bg-[#F4F3E8] text-[#141413] p-2 disabled:opacity-40"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <div className="grid grid-cols-6 gap-1.5 flex-1">
+            {myPucks.map((pk) => {
+              const isSelected = pk.id === activePuckId;
+              return (
+                <button
+                  key={pk.id}
+                  type="button"
+                  disabled={!canControl}
+                  onClick={() => handleSelectPuck(pk.id)}
+                  className={`rounded-xl border-[2.5px] border-[#141413] py-1.5 flex flex-col items-center justify-center transition-all disabled:opacity-45 ${
+                    isSelected
+                      ? 'bg-[#B8F83B] text-[#141413] shadow-[2px_2px_0_#141413] -translate-y-0.5'
+                      : 'bg-[#F4F3E8] text-[#141413]'
+                  }`}
+                >
+                  <span className="font-display font-extrabold text-base leading-none">
+                    {pk.num}
+                  </span>
+                  <span className="text-[9px] font-extrabold opacity-75 mt-0.5">
+                    {pk.roleTag}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            disabled={!canControl}
+            onClick={() => cyclePuck(1)}
+            aria-label="Next puck"
+            className="neo-btn bg-[#F4F3E8] text-[#141413] p-2 disabled:opacity-40"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Pure Tactile Pull-Back Slingshot Pad */}
+      <div
+        ref={padRef}
+        onPointerDown={handlePadDown}
+        onPointerMove={handlePadMove}
+        onPointerUp={handlePadUp}
+        onPointerCancel={handlePadUp}
+        className={`relative flex-1 min-h-[220px] rounded-2xl border-[3px] border-[#141413] shadow-[4px_4px_0_#141413] overflow-hidden touch-none flex flex-col items-center justify-center transition-colors ${
+          canControl
+            ? 'bg-[#1D2D1E] text-white cursor-grab active:cursor-grabbing'
+            : 'bg-[#262624] text-white/75'
+        }`}
+      >
+        {/* Subtle decorative crosshair grid (controller feel, NOT a pitch) */}
+        <div
+          className="absolute inset-0 opacity-15 pointer-events-none"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle, #ffffff 1.5px, transparent 1.5px)',
+            backgroundSize: '24px 24px',
+          }}
+        />
+
+        {/* Shoot Direction Up Indicator */}
+        {canControl && (
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-none flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-widest text-[#B8F83B]/90">
+            <span>▲</span>
+            <span>Shoot Up Toward Goal</span>
+            <span>▲</span>
+          </div>
+        )}
+
+        {/* Active Slingshot Tactile Feedback */}
+        {canControl && drag ? (
+          <>
+            {/* Anchor ring & pulled thumb knob (pure controller gauge) */}
+            <div
+              className="absolute w-12 h-12 -ml-6 -mt-6 rounded-full border-2 border-dashed border-white/50 pointer-events-none"
+              style={{ left: drag.startX, top: drag.startY }}
+            />
+            <svg className="absolute inset-0 w-full h-full pointer-events-none">
+              <line
+                x1={drag.startX}
+                y1={drag.startY}
+                x2={drag.startX + drag.pullX}
+                y2={drag.startY + drag.pullY}
+                stroke={isCancelling ? '#94A3B8' : '#B8F83B'}
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+            </svg>
+            <div
+              className={`absolute w-14 h-14 -ml-7 -mt-7 rounded-full border-[3px] border-[#141413] flex items-center justify-center font-display font-extrabold text-sm pointer-events-none shadow-lg ${
+                isCancelling
+                  ? 'bg-neutral-300 text-[#141413]'
+                  : powerPct > 85
+                    ? 'bg-[#FFD84D] text-[#141413]'
+                    : 'bg-[#B8F83B] text-[#141413]'
+              }`}
+              style={{
+                left: drag.startX + drag.pullX,
+                top: drag.startY + drag.pullY,
+              }}
+            >
+              {isCancelling ? '✕' : `${powerPct}%`}
+            </div>
+
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 pointer-events-none neo-pill bg-black/75 text-white border-white/25 text-xs font-bold whitespace-nowrap">
+              {isCancelling
+                ? 'Release to cancel shot'
+                : `Power ${powerPct}% · Release to flick #${activePuck?.num ?? ''}!`}
+            </div>
+          </>
+        ) : canControl ? (
+          <div className="text-center px-6 pointer-events-none z-10">
+            <div className="w-20 h-20 mx-auto mb-3 rounded-full border-[3px] border-[#B8F83B] bg-[#B8F83B]/15 flex items-center justify-center text-3xl">
+              {myFlag.emoji}
+            </div>
+            <div className="font-display text-2xl font-extrabold text-[#B8F83B]">
+              PULL BACK & FLICK
+            </div>
+            <p className="text-xs font-semibold text-white/80 mt-1 max-w-[230px] mx-auto">
+              Touch anywhere here & drag backward while watching puck{' '}
+              <span className="text-[#FFD84D] font-extrabold">
+                #{activePuck?.num ?? 1}
+              </span>{' '}
+              on the TV!
+            </p>
+          </div>
+        ) : (
+          <div className="text-center px-6 pointer-events-none z-10">
+            <div className="text-4xl mb-2">
+              {phoneState.phase === 'goal'
+                ? '🎉'
+                : phoneState.phase === 'rolling'
+                  ? '⚽'
+                  : '⏳'}
+            </div>
+            <div className="font-display text-xl font-bold text-white">
+              {phoneState.phase === 'goal'
+                ? 'GOAL!'
+                : phoneState.phase === 'rolling'
+                  ? 'Watch the 3D Stadium!'
+                  : `${phoneState.activePlayerName}'s Turn`}
+            </div>
+            <p className="text-xs font-semibold text-white/70 mt-1">
+              {phoneState.phase === 'rolling'
+                ? 'Waiting for ball & pucks to stop...'
+                : 'Get ready for your next flick!'}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Quick Compact Emoji Cheer Row */}
+      <div className="flex items-center justify-between gap-1.5">
+        {EMOJI_REACTIONS.map((emoji) => (
+          <button
+            key={emoji}
+            type="button"
+            onClick={() => {
+              triggerHaptic(12);
+              onReact(emoji);
+            }}
+            className="flex-1 neo-btn bg-white py-1.5 text-lg active:scale-95"
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

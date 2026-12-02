@@ -270,29 +270,43 @@ export type SantaiPoolInput =
   | { gameId: 'santai-pool'; action: 'shoot'; angle: number; power: number }
   | { gameId: 'santai-pool'; action: 'place-cue'; nx: number; nz: number };
 
-export interface SoccerEntitySnapshot {
+export interface SoccerTeamFlag {
+  code: string;
+  name: string;
+  emoji: string;
+  accent: string;
+}
+
+export interface SoccerPuckOption {
   id: string;
-  team: 0 | 1 | 2;
-  nx: number;
-  nz: number;
-  label?: string;
+  num: number;
+  roleTag: string;
 }
 
 export type SantaiSoccerInput =
   | {
       gameId: 'santai-soccer';
+      action: 'select';
+      puckId: string;
+    }
+  | {
+      gameId: 'santai-soccer';
       action: 'aim';
       puckId: string;
-      dx: number;
-      dz: number;
+      /** Camera-relative shoot direction (ux: screen-right+, uy: screen-up+) */
+      ux: number;
+      uy: number;
+      /** 0..1 power ratio (0 clears aim guide) */
       power: number;
     }
   | {
       gameId: 'santai-soccer';
       action: 'flick';
       puckId: string;
-      dx: number;
-      dz: number;
+      /** Camera-relative shoot direction (ux: screen-right+, uy: screen-up+) */
+      ux: number;
+      uy: number;
+      /** 0..1 power ratio */
       power: number;
     };
 
@@ -480,13 +494,15 @@ export interface SantaiSoccerPhoneState {
   activePlayerName: string;
   p1Name: string;
   p2Name: string;
-  p1Color: string;
-  p2Color: string;
+  p1Flag: SoccerTeamFlag;
+  p2Flag: SoccerTeamFlag;
   p1Goals: number;
   p2Goals: number;
   targetGoals: number;
   turnSecondsLeft: number;
-  entities: SoccerEntitySnapshot[];
+  selectedPuckId: string | null;
+  myPucks: SoccerPuckOption[];
+  spectatorCount: number;
   message?: string;
   vibrate?: number;
 }

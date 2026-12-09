@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-jutaria',
+    category: 'party',
+    name: 'Santai Jutaria',
+    tagline: 'Classic 40-tile 3D Malaysian property board game in RM!',
+    description:
+      'Roll 3D dice across Malaysia from Alor Setar to KLCC Twin Towers! Buy streets, build houses & hotels, scoop Free Parking jackpots, and become the richest Jutawan from your phone wallet.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '15–30 min',
+    controllerType: 'jutaria-pad',
+    controllerLabel: 'Tycoon Wallet',
+    accentColor: '#FFC83D',
+    emoji: '🏙️',
+    rules: {
+      goal: 'Bankrupt your rivals or finish with the highest Net Worth in RM!',
+      howToPlay:
+        'Roll 3D dice from your phone, buy Malaysian properties & stations, complete color sets to build Houses & Hotels, and draw Chance & Community Chest cards.',
+      howToWin:
+        'Last Tycoon standing wins immediately—or richest Net Worth (Cash + Deeds + Houses/Hotels) after 30 rounds takes the crown!',
+    },
+  },
+  {
     id: 'santai-brawl',
     category: 'arena',
     name: 'Santai Brawl',

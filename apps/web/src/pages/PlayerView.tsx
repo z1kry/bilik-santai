@@ -23,6 +23,7 @@ import { DualTapController } from '../controllers/DualTapController';
 import { FamilyHandController } from '../controllers/FamilyHandController';
 import { FightPadController } from '../controllers/FightPadController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
+import { JutariaController } from '../controllers/JutariaController';
 import { PlayerPickerController } from '../controllers/PlayerPickerController';
 import { PoolCueController } from '../controllers/PoolCueController';
 import { QuizPadController } from '../controllers/QuizPadController';
@@ -281,6 +282,16 @@ export function PlayerView({
             onInput={onInput}
             onReact={onReact}
             onRequestLandscape={requestNativeLandscape}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-jutaria' && (
+          <JutariaController
+            phoneState={
+              phoneState?.gameId === 'santai-jutaria' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
           />
         )}
 

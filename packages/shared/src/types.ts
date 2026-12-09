@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-jutaria'
   | 'santai-brawl'
   | 'santai-fight'
   | 'santai-soccer'
@@ -33,7 +34,8 @@ export type ControllerType =
   | 'pool-cue'
   | 'soccer-flick'
   | 'fight-pad'
-  | 'brawl-pad';
+  | 'brawl-pad'
+  | 'jutaria-pad';
 
 export type AccessoryId =
   | 'none'
@@ -336,6 +338,88 @@ export interface SantaiBrawlInput {
   dodge?: boolean;
 }
 
+export type JutariaTileKind =
+  | 'go'
+  | 'property'
+  | 'station'
+  | 'utility'
+  | 'tax'
+  | 'chance'
+  | 'chest'
+  | 'jail'
+  | 'free-parking'
+  | 'go-to-jail';
+
+export type JutariaTurnPhase =
+  | 'await-roll'
+  | 'rolling'
+  | 'moving'
+  | 'buy-decision'
+  | 'debt-rescue'
+  | 'post-action'
+  | 'game-over';
+
+export interface JutariaDeedSummary {
+  tileId: number;
+  name: string;
+  kind: 'property' | 'station' | 'utility';
+  group: string;
+  groupColor: string;
+  price: number;
+  houses: number;
+  mortgaged: boolean;
+  houseCost: number;
+  currentRent: number;
+  canBuild: boolean;
+  canSellHouse: boolean;
+  canMortgage: boolean;
+  canUnmortgage: boolean;
+  hasMonopoly: boolean;
+}
+
+export interface JutariaOfferDeed {
+  tileId: number;
+  name: string;
+  kind: 'property' | 'station' | 'utility';
+  group: string;
+  groupColor: string;
+  price: number;
+  rentBase: number;
+  rentMonopoly?: number;
+  rentHouses?: [number, number, number, number, number];
+  houseCost: number;
+  ownedInGroup: number;
+  groupTotal: number;
+  canAfford: boolean;
+}
+
+export interface JutariaStandingEntry {
+  id: string;
+  name: string;
+  color: string;
+  cash: number;
+  netWorth: number;
+  deedCount: number;
+  tileName: string;
+  inJail: boolean;
+  bankrupt: boolean;
+  isActive: boolean;
+}
+
+export type SantaiJutariaInput =
+  | { gameId: 'santai-jutaria'; action: 'roll' }
+  | { gameId: 'santai-jutaria'; action: 'pay-bail' }
+  | { gameId: 'santai-jutaria'; action: 'use-jail-card' }
+  | { gameId: 'santai-jutaria'; action: 'buy' }
+  | { gameId: 'santai-jutaria'; action: 'pass' }
+  | { gameId: 'santai-jutaria'; action: 'build'; tileId: number }
+  | { gameId: 'santai-jutaria'; action: 'sell-house'; tileId: number }
+  | { gameId: 'santai-jutaria'; action: 'mortgage'; tileId: number }
+  | { gameId: 'santai-jutaria'; action: 'unmortgage'; tileId: number }
+  | { gameId: 'santai-jutaria'; action: 'pay-debt' }
+  | { gameId: 'santai-jutaria'; action: 'declare-bankrupt' }
+  | { gameId: 'santai-jutaria'; action: 'end-turn' };
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -350,7 +434,8 @@ export type PlayerInputPayload =
   | SantaiPoolInput
   | SantaiSoccerInput
   | SantaiFightInput
-  | SantaiBrawlInput;
+  | SantaiBrawlInput
+  | SantaiJutariaInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -572,6 +657,37 @@ export interface SantaiBrawlPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiJutariaPhoneState {
+  gameId: 'santai-jutaria';
+  role: 'player' | 'spectator';
+  phase: JutariaTurnPhase;
+  isMyTurn: boolean;
+  activePlayerId: string;
+  activePlayerName: string;
+  activePlayerColor: string;
+  roundNum: number;
+  maxRounds: number;
+  turnSecondsLeft: number;
+  freeParkingPot: number;
+  lastDice: [number, number] | null;
+  wasDoubles: boolean;
+  myCash: number;
+  myNetWorth: number;
+  myTileIndex: number;
+  myTileName: string;
+  myInJail: boolean;
+  myJailTurns: number;
+  myJailFreeCards: number;
+  myBankrupt: boolean;
+  debtAmount: number;
+  debtCreditorName?: string;
+  offerDeed?: JutariaOfferDeed | null;
+  myDeeds: JutariaDeedSummary[];
+  standings: JutariaStandingEntry[];
+  lastEvent: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -586,7 +702,8 @@ export type PhoneStateUpdate =
   | SantaiPoolPhoneState
   | SantaiSoccerPhoneState
   | SantaiFightPhoneState
-  | SantaiBrawlPhoneState;
+  | SantaiBrawlPhoneState
+  | SantaiJutariaPhoneState;
 
 export interface ReactionEvent {
   id: string;

@@ -233,7 +233,7 @@ func _spawn_hit_sparks(pos: Vector3, is_heavy: bool, is_blocked: bool) -> void:
 		sm.size = Vector3(sz, sz, sz)
 		m.mesh = sm
 		m.material_override = mat
-		m.global_position = pos
+		m.position = pos
 		add_child(m)
 		var vel := Vector3(randf_range(-6.5, 6.5), randf_range(1.5, 7.5), randf_range(-2.5, 2.5))
 		spark_nodes.append({"node": m, "vel": vel, "life": 0.34})

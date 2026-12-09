@@ -55,6 +55,27 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-brawl',
+    category: 'arena',
+    name: 'Santai Brawl',
+    tagline: 'Brawlhalla-style sky-island platform fighter for up to 8 players!',
+    description:
+      'Rack up Damage %, triple-jump & wall-recover, grab falling Swords, Hammers, Rocket Lances & Bombs, and blast up to 7 friends off the floating island in 3-Stock chaos!',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '3 Stocks',
+    controllerType: 'brawl-pad',
+    controllerLabel: 'Brawl Gamepad',
+    accentColor: '#00D4FF',
+    emoji: '⚔️',
+    rules: {
+      goal: 'Knock every rival off the floating sky island into the blast zone!',
+      howToPlay:
+        'Move with the stick, triple-jump & wall-jump to recover, tap Light/Heavy to smash, Up+Heavy for Recovery, and Dodge to evade or grab Weapon Drops!',
+      howToWin: 'Last brawler with remaining stocks (3 stocks each) wins!',
+    },
+  },
+  {
     id: 'santai-fight',
     category: 'arena',
     name: 'Santai Fight',

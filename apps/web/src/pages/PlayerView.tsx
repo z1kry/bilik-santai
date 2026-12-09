@@ -16,6 +16,7 @@ import {
 import { Avatar } from '../components/Avatar';
 import { CountdownOverlay } from '../components/CountdownOverlay';
 import { BluffHandController } from '../controllers/BluffHandController';
+import { BrawlPadController } from '../controllers/BrawlPadController';
 import { CardHandController } from '../controllers/CardHandController';
 import { ChessBoardController } from '../controllers/ChessBoardController';
 import { DualTapController } from '../controllers/DualTapController';
@@ -65,6 +66,7 @@ export function PlayerView({
       room.selectedGameId === 'bump-island' ||
       room.selectedGameId === 'coin-frenzy' ||
       room.selectedGameId === 'paint-riot' ||
+      room.selectedGameId === 'santai-brawl' ||
       isFightActivePlayer);
 
   const {
@@ -256,6 +258,18 @@ export function PlayerView({
           <CardHandController
             phoneState={phoneState?.gameId === 'santai-uno' ? phoneState : null}
             onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-brawl' && (
+          <BrawlPadController
+            phoneState={
+              phoneState?.gameId === 'santai-brawl' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
+            rotationDeg={rotationDeg}
+            onFirstInteract={requestNativeLandscape}
           />
         )}
 

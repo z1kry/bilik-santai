@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-words',
+    category: 'party',
+    name: 'Santai Words',
+    tagline: '3D 15×15 tabletop crossword duel — Bahasa Melayu & English modes!',
+    description:
+      'Play Malaysia’s classic 8-tile Bahasa Melayu word game or 7-tile English crossword on a 3D wooden board! Built-in EN/BM dictionary, 8s Rival Challenge bluffs, and smart zoom tile rack on your phone.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '10–20 min',
+    controllerType: 'word-rack',
+    controllerLabel: 'Tile Rack',
+    accentColor: '#FF7A1A',
+    emoji: '🔤',
+    rules: {
+      goal: 'Score the highest points by building interlocking words across premium 3D bonus squares!',
+      howToPlay:
+        'Tap a starting square on your phone grid (tap again to switch → / ↓), tap tiles from your private rack to spell, and hit PLAY! Unlisted words open an 8s Rival Challenge window.',
+      howToWin:
+        'Highest score when the tile bag empties (or everyone passes) wins! Clear your full rack in one turn for a +40 (BM) or +50 (EN) bonus.',
+    },
+  },
+  {
     id: 'santai-jutaria',
     category: 'party',
     name: 'Santai Jutaria',

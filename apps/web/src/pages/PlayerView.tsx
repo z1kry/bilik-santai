@@ -30,6 +30,7 @@ import { QuizPadController } from '../controllers/QuizPadController';
 import { ReactionButtonController } from '../controllers/ReactionButtonController';
 import { SlingshotController } from '../controllers/SlingshotController';
 import { TableSoccerController } from '../controllers/TableSoccerController';
+import { WordRackController } from '../controllers/WordRackController';
 import { triggerHaptic } from '../lib/sfx';
 import { useLandscapeMode } from '../lib/useLandscapeMode';
 
@@ -289,6 +290,16 @@ export function PlayerView({
           <JutariaController
             phoneState={
               phoneState?.gameId === 'santai-jutaria' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-words' && (
+          <WordRackController
+            phoneState={
+              phoneState?.gameId === 'santai-words' ? phoneState : null
             }
             onInput={onInput}
             onReact={onReact}

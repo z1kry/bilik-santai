@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-words'
   | 'santai-jutaria'
   | 'santai-brawl'
   | 'santai-fight'
@@ -35,7 +36,8 @@ export type ControllerType =
   | 'soccer-flick'
   | 'fight-pad'
   | 'brawl-pad'
-  | 'jutaria-pad';
+  | 'jutaria-pad'
+  | 'word-rack';
 
 export type AccessoryId =
   | 'none'
@@ -420,6 +422,53 @@ export type SantaiJutariaInput =
   | { gameId: 'santai-jutaria'; action: 'declare-bankrupt' }
   | { gameId: 'santai-jutaria'; action: 'end-turn' };
 
+export type WordsLangMode = 'bm' | 'en';
+
+export interface WordRackTile {
+  id: string;
+  letter: string; // 'A'-'Z' or '*' for blank wildcard
+  points: number;
+}
+
+export interface WordBoardCell {
+  letter: string; // 'A'-'Z'
+  points: number;
+  isBlank: boolean;
+  ownerColor: string;
+  isNew?: boolean;
+}
+
+export interface WordPlacementDraft {
+  row: number;
+  col: number;
+  tileId: string;
+  letter: string; // chosen A-Z if blank
+}
+
+export interface WordPlayerStanding {
+  id: string;
+  name: string;
+  color: string;
+  score: number;
+  rackCount: number;
+  isActive: boolean;
+}
+
+export interface WordChallengeBanner {
+  playerId: string;
+  playerName: string;
+  words: string[];
+  unlistedWords: string[];
+  points: number;
+  secondsLeft: number;
+}
+
+export type SantaiWordsInput =
+  | { gameId: 'santai-words'; action: 'play'; placements: WordPlacementDraft[] }
+  | { gameId: 'santai-words'; action: 'swap'; tileIds: string[] }
+  | { gameId: 'santai-words'; action: 'pass' }
+  | { gameId: 'santai-words'; action: 'challenge' };
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -435,7 +484,8 @@ export type PlayerInputPayload =
   | SantaiSoccerInput
   | SantaiFightInput
   | SantaiBrawlInput
-  | SantaiJutariaInput;
+  | SantaiJutariaInput
+  | SantaiWordsInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -688,6 +738,30 @@ export interface SantaiJutariaPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiWordsPhoneState {
+  gameId: 'santai-words';
+  role: 'player' | 'spectator';
+  langMode: WordsLangMode;
+  phase: 'playing' | 'challenge' | 'game-over';
+  isMyTurn: boolean;
+  activePlayerId: string;
+  activePlayerName: string;
+  activePlayerColor: string;
+  turnSecondsLeft: number;
+  bagCount: number;
+  rackLimit: number;
+  myRack: WordRackTile[];
+  myScore: number;
+  board: (WordBoardCell | null)[][];
+  standings: WordPlayerStanding[];
+  challenge: WordChallengeBanner | null;
+  canChallenge: boolean;
+  recentWords: { playerName: string; word: string; points: number }[];
+  lastEvent: string;
+  errorToast?: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -703,7 +777,8 @@ export type PhoneStateUpdate =
   | SantaiSoccerPhoneState
   | SantaiFightPhoneState
   | SantaiBrawlPhoneState
-  | SantaiJutariaPhoneState;
+  | SantaiJutariaPhoneState
+  | SantaiWordsPhoneState;
 
 export interface ReactionEvent {
   id: string;

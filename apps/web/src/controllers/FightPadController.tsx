@@ -58,7 +58,7 @@ export function FightPadController({
         <div className="neo-card p-6 bg-white">
           <div className="text-4xl mb-2">🥊</div>
           <div className="font-display text-2xl font-bold">
-            Loading Godot 3D Dojo...
+            Entering 3D Rooftop Dojo...
           </div>
           <p className="text-sm font-semibold text-slate-600 mt-1">
             Look up at the Host screen — your arcade fightpad will light up in a second!

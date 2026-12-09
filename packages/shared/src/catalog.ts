@@ -79,9 +79,9 @@ export const GAME_CATALOG: GameMeta[] = [
     id: 'santai-fight',
     category: 'arena',
     name: 'Santai Fight',
-    tagline: 'Godot 3D arcade fighting duel—Best of 3 KOs wins!',
+    tagline: '3D Three.js rooftop dojo fighting duel—Best of 3 KOs wins!',
     description:
-      'Step into a 3D rooftop dojo powered by Godot Engine! Turn your phone into a landscape arcade fightpad with Punch, Kick, Block, Jump & glowing Super moves while friends cheer live.',
+      'Step into a 60fps 3D rooftop cyber-dojo! Turn your phone into a landscape arcade fightpad with Punch, Kick, Block, Jump & glowing Super moves while friends cheer live.',
     minPlayers: 2,
     maxPlayers: 8,
     durationLabel: 'Best of 3',

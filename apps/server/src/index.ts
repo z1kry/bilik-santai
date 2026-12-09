@@ -4,6 +4,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 import cors from 'cors';
 import express from 'express';
 import { Server } from 'socket.io';
@@ -223,19 +224,20 @@ io.on('connection', (socket) => {
 // Serve built web frontend in production (single-origin deploy for Railway)
 const webDistDir = path.resolve(__dirname, '../../web/dist');
 if (fs.existsSync(webDistDir)) {
-  // Serve pre-compressed Godot WebAssembly (.wasm.gz) with zero CPU overhead
+  // Serve pre-compressed Godot WebAssembly (.wasm.gz) with gunzip fallback
   app.get('/games/santai-fight/:file', (req, res, next) => {
     const fileName = path.basename(req.params.file);
-    if (
-      fileName.endsWith('.wasm') &&
-      req.headers['accept-encoding']?.includes('gzip')
-    ) {
+    if (fileName.endsWith('.wasm')) {
       const gzPath = path.join(webDistDir, 'games/santai-fight', `${fileName}.gz`);
       if (fs.existsSync(gzPath)) {
-        res.setHeader('Content-Encoding', 'gzip');
         res.setHeader('Content-Type', 'application/wasm');
         res.setHeader('Cache-Control', 'public, max-age=604800');
-        res.sendFile(gzPath);
+        if (req.headers['accept-encoding']?.includes('gzip')) {
+          res.setHeader('Content-Encoding', 'gzip');
+          res.sendFile(gzPath);
+        } else {
+          fs.createReadStream(gzPath).pipe(zlib.createGunzip()).pipe(res);
+        }
         return;
       }
     }

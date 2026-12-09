@@ -67,6 +67,7 @@ interface FloatingToast {
   id: number;
   text: string;
   tone: 'good' | 'bad' | 'info';
+  expiresAt: number;
 }
 
 interface HudSnapshot {
@@ -584,7 +585,11 @@ export function SantaiJutariaHost({
 
     // ─── Rule Helpers ───────────────────────────────────────────────
     const addToast = (text: string, tone: 'good' | 'bad' | 'info' = 'info') => {
-      toasts = [...toasts.slice(-3), { id: toastSeq++, text, tone }];
+      const nowMs = performance.now();
+      toasts = [
+        ...toasts.filter((t) => t.expiresAt > nowMs).slice(-1),
+        { id: toastSeq++, text, tone, expiresAt: nowMs + 4200 },
+      ];
     };
 
     const hasMonopoly = (playerId: string, group: string): boolean => {
@@ -745,8 +750,8 @@ export function SantaiJutariaHost({
     const width = mount.clientWidth || 1280;
     const height = mount.clientHeight || 720;
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
-    const defaultCamPos = new THREE.Vector3(0, 15.2, 13.8);
-    const defaultLookAt = new THREE.Vector3(0, 0, 0.5);
+    const defaultCamPos = new THREE.Vector3(0, 16.4, 15.1);
+    const defaultLookAt = new THREE.Vector3(0, 0, 0.9);
     camera.position.copy(defaultCamPos);
     camera.lookAt(defaultLookAt);
 
@@ -982,6 +987,9 @@ export function SantaiJutariaHost({
       syncBoardVisuals();
       const activePlayer = tycoons[turnIndex] ?? tycoons[0];
       const standings = buildStandings();
+
+      const nowMs = performance.now();
+      toasts = toasts.filter((t) => t.expiresAt > nowMs);
 
       setHud({
         phase,
@@ -1985,78 +1993,81 @@ export function SantaiJutariaHost({
       className="relative w-full h-[100dvh] bg-[#0B132B] overflow-hidden select-none flex flex-col"
     >
       {/* Top Neo-Brutalist Scoreboard HUD */}
-      <div className="relative z-20 px-4 py-2.5 bg-[#0F172A]/95 border-b-[3px] border-[#00D4FF]/40 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="neo-pill bg-[#FFC83D] text-[#0F172A] px-3 py-1 text-xs font-extrabold shrink-0">
-            🏙️ Santai Jutaria · R{hud.roundNum}/{hud.maxRounds}
-          </span>
-          <span className="neo-pill bg-[#10B981] text-[#0F172A] px-2.5 py-1 text-xs font-extrabold shrink-0">
-            🅿️ Pot: {formatRM(hud.freeParkingPot)}
-          </span>
-          {hud.lastDice && (
-            <span className="neo-pill bg-white text-[#0F172A] px-2.5 py-1 text-xs font-extrabold shrink-0">
-              🎲 {hud.lastDice[0]} + {hud.lastDice[1]} = {hud.lastDice[0] + hud.lastDice[1]}
-              {hud.wasDoubles ? ' (2×!)' : ''}
+      <div className="relative z-20 px-3 py-2 bg-[#0F172A]/95 border-b-[3px] border-[#00D4FF]/40 flex flex-col gap-1.5 shrink-0">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+            <span className="neo-pill bg-[#FFC83D] text-[#0F172A] px-2.5 py-0.5 text-xs font-extrabold shrink-0">
+              🏙️ Santai Jutaria · R{hud.roundNum}/{hud.maxRounds}
             </span>
-          )}
-          {hud.spectatorCount > 0 && (
-            <span className="neo-pill bg-slate-800 text-white border-slate-500 px-2.5 py-1 text-xs font-bold shrink-0">
-              👀 {hud.spectatorCount} cheering
+            <span className="neo-pill bg-[#10B981] text-[#0F172A] px-2.5 py-0.5 text-xs font-extrabold shrink-0">
+              🅿️ {formatRM(hud.freeParkingPot)}
             </span>
-          )}
+            {hud.lastDice && (
+              <span className="neo-pill bg-white text-[#0F172A] px-2.5 py-0.5 text-xs font-extrabold shrink-0">
+                🎲 {hud.lastDice[0]}+{hud.lastDice[1]}={hud.lastDice[0] + hud.lastDice[1]}
+                {hud.wasDoubles ? ' (2×)' : ''}
+              </span>
+            )}
+            {hud.spectatorCount > 0 && (
+              <span className="neo-pill bg-slate-800 text-white border-slate-500 px-2 py-0.5 text-xs font-bold shrink-0">
+                👀 {hud.spectatorCount}
+              </span>
+            )}
+          </div>
+
+          {/* Host Controls */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => finishNowRef.current?.()}
+              className="neo-pill bg-[#FF7A1A] text-[#0F172A] px-2.5 py-0.5 text-xs font-extrabold cursor-pointer"
+              title="Finish now and rank players by Total Net Worth"
+            >
+              <Trophy className="w-3.5 h-3.5" />
+              Tally Winner
+            </button>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="neo-pill bg-slate-800 text-white border-slate-500 px-2 py-0.5 text-xs font-bold cursor-pointer"
+            >
+              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={onExitToLobby}
+              className="neo-pill bg-white text-[#0F172A] px-2.5 py-0.5 text-xs font-extrabold cursor-pointer"
+            >
+              Lobby
+            </button>
+          </div>
         </div>
 
-        {/* Live Tycoon Cash Chips */}
-        <div className="hidden lg:flex items-center gap-2 overflow-x-auto">
+        {/* Live Tycoon Cash Strip (Visible across all desktop/TV widths) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {hud.standings.map((p) => (
             <div
               key={p.id}
-              className={`px-2.5 py-1 rounded-xl border-2 flex items-center gap-2 text-xs font-extrabold transition ${
+              className={`px-2.5 py-0.5 rounded-lg border-2 flex items-center gap-1.5 text-[11px] font-extrabold shrink-0 transition ${
                 p.bankrupt
                   ? 'bg-slate-800/60 border-slate-700 text-slate-400 line-through'
                   : p.isActive
-                    ? 'bg-[#FFC83D] border-white text-[#0F172A] scale-105 shadow-[0_0_12px_rgba(255,200,61,0.6)]'
+                    ? 'bg-[#FFC83D] border-white text-[#0F172A] shadow-[0_0_10px_rgba(255,200,61,0.5)]'
                     : 'bg-slate-900 border-slate-600 text-white'
               }`}
             >
               <span
-                className="w-3 h-3 rounded-full border border-white shrink-0"
+                className="w-2.5 h-2.5 rounded-full border border-white shrink-0"
                 style={{ backgroundColor: p.color }}
               />
-              <span className="truncate max-w-[82px]">{p.name}</span>
+              <span className="truncate max-w-[78px]">{p.name}</span>
               <span className={p.isActive ? 'text-[#0F172A]' : 'text-[#00D4FF]'}>
                 {formatRM(p.cash)}
               </span>
+              <span className="opacity-70 text-[10px]">({p.deedCount})</span>
               {p.inJail && <span>⛓️</span>}
             </div>
           ))}
-        </div>
-
-        {/* Host Controls */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => finishNowRef.current?.()}
-            className="neo-pill bg-[#FF7A1A] text-[#0F172A] px-3 py-1 text-xs font-extrabold cursor-pointer"
-            title="Finish now and rank players by Total Net Worth"
-          >
-            <Trophy className="w-3.5 h-3.5" />
-            Tally Winner
-          </button>
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="neo-pill bg-slate-800 text-white border-slate-500 px-2.5 py-1 text-xs font-bold cursor-pointer"
-          >
-            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-          </button>
-          <button
-            type="button"
-            onClick={onExitToLobby}
-            className="neo-pill bg-white text-[#0F172A] px-2.5 py-1 text-xs font-extrabold cursor-pointer"
-          >
-            Lobby
-          </button>
         </div>
       </div>
 
@@ -2064,27 +2075,14 @@ export function SantaiJutariaHost({
       <div className="relative flex-1 min-h-0">
         <div ref={canvasWrapRef} className="w-full h-full" />
 
-        {/* Live Action Ticker Bottom-Left */}
-        <div className="pointer-events-none absolute bottom-4 left-4 z-10 max-w-md space-y-2">
-          <div className="neo-card-sm bg-[#0F172A]/90 border-[#00D4FF] text-white px-4 py-2.5 flex items-center gap-3">
-            <span
-              className="w-3.5 h-3.5 rounded-full border-2 border-white shrink-0"
-              style={{ backgroundColor: hud.activePlayerColor }}
-            />
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#FFC83D]">
-                {hud.activePlayerName} · {hud.turnSecondsLeft}s left
-              </div>
-              <div className="text-sm font-bold leading-snug">{hud.lastEvent}</div>
-            </div>
-          </div>
-
+        {/* Compact Live Action Ticker Bottom-Center */}
+        <div className="pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1.5 max-w-[92%]">
           {hud.toasts.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap justify-center gap-1.5">
               {hud.toasts.map((t) => (
                 <span
                   key={t.id}
-                  className={`neo-pill px-2.5 py-1 text-xs font-extrabold ${
+                  className={`neo-pill px-2.5 py-0.5 text-[11px] font-extrabold ${
                     t.tone === 'good'
                       ? 'bg-[#22C55E] text-[#0F172A]'
                       : t.tone === 'bad'
@@ -2097,6 +2095,18 @@ export function SantaiJutariaHost({
               ))}
             </div>
           )}
+
+          <div className="neo-pill bg-[#0F172A]/92 border-[#00D4FF] text-white px-3.5 py-1.5 flex items-center gap-2.5 text-xs font-bold shadow-lg">
+            <span
+              className="w-3 h-3 rounded-full border border-white shrink-0"
+              style={{ backgroundColor: hud.activePlayerColor }}
+            />
+            <span className="font-extrabold text-[#FFC83D] shrink-0">
+              {hud.activePlayerName} ({hud.turnSecondsLeft}s)
+            </span>
+            <span className="text-slate-400">·</span>
+            <span className="truncate max-w-[460px]">{hud.lastEvent}</span>
+          </div>
         </div>
 
         {/* Dramatic Chance / Community Chest Card Reveal Overlay */}

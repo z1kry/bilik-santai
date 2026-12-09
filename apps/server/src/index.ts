@@ -223,7 +223,34 @@ io.on('connection', (socket) => {
 // Serve built web frontend in production (single-origin deploy for Railway)
 const webDistDir = path.resolve(__dirname, '../../web/dist');
 if (fs.existsSync(webDistDir)) {
-  app.use(express.static(webDistDir));
+  // Serve pre-compressed Godot WebAssembly (.wasm.gz) with zero CPU overhead
+  app.get('/games/santai-fight/:file', (req, res, next) => {
+    const fileName = path.basename(req.params.file);
+    if (
+      fileName.endsWith('.wasm') &&
+      req.headers['accept-encoding']?.includes('gzip')
+    ) {
+      const gzPath = path.join(webDistDir, 'games/santai-fight', `${fileName}.gz`);
+      if (fs.existsSync(gzPath)) {
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Content-Type', 'application/wasm');
+        res.setHeader('Cache-Control', 'public, max-age=604800');
+        res.sendFile(gzPath);
+        return;
+      }
+    }
+    next();
+  });
+
+  app.use(
+    express.static(webDistDir, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.wasm') || filePath.endsWith('.pck')) {
+          res.setHeader('Cache-Control', 'public, max-age=604800');
+        }
+      },
+    }),
+  );
   app.get('/{*splat}', (_req, res) => {
     res.sendFile(path.join(webDistDir, 'index.html'));
   });

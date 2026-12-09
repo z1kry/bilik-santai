@@ -55,6 +55,27 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-fight',
+    category: 'arena',
+    name: 'Santai Fight',
+    tagline: 'Godot 3D arcade fighting duel—Best of 3 KOs wins!',
+    description:
+      'Step into a 3D rooftop dojo powered by Godot Engine! Turn your phone into a landscape arcade fightpad with Punch, Kick, Block, Jump & glowing Super moves while friends cheer live.',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: 'Best of 3',
+    controllerType: 'fight-pad',
+    controllerLabel: 'Arcade Fightpad',
+    accentColor: '#FF7A1A',
+    emoji: '🥊',
+    rules: {
+      goal: 'Knock out your rival in a Best-of-3 3D arcade showdown!',
+      howToPlay:
+        'Use Left/Right & Jump to space, tap Punch & Kick to combo, hold Block for a shield, and hit ⚡ SUPER at 100%!',
+      howToWin: 'First fighter to win 2 rounds takes the match trophy!',
+    },
+  },
+  {
     id: 'santai-soccer',
     category: 'sports',
     name: 'Santai Soccer',

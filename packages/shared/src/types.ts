@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-fight'
   | 'santai-soccer'
   | 'santai-pool'
   | 'happy-family'
@@ -29,7 +30,8 @@ export type ControllerType =
   | 'bluff-hand'
   | 'family-hand'
   | 'pool-cue'
-  | 'soccer-flick';
+  | 'soccer-flick'
+  | 'fight-pad';
 
 export type AccessoryId =
   | 'none'
@@ -310,6 +312,16 @@ export type SantaiSoccerInput =
       power: number;
     };
 
+export interface SantaiFightInput {
+  gameId: 'santai-fight';
+  moveX: number;
+  block: boolean;
+  jump?: boolean;
+  punch?: boolean;
+  kick?: boolean;
+  special?: boolean;
+}
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -322,7 +334,8 @@ export type PlayerInputPayload =
   | SantaiBsInput
   | HappyFamilyInput
   | SantaiPoolInput
-  | SantaiSoccerInput;
+  | SantaiSoccerInput
+  | SantaiFightInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -508,6 +521,26 @@ export interface SantaiSoccerPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiFightPhoneState {
+  gameId: 'santai-fight';
+  role: 'p1' | 'p2' | 'spectator';
+  p1Name: string;
+  p2Name: string;
+  p1Color: string;
+  p2Color: string;
+  p1Hp: number;
+  p2Hp: number;
+  p1Super: number;
+  p2Super: number;
+  p1Wins: number;
+  p2Wins: number;
+  roundNum: number;
+  timer: number;
+  phase: 'intro' | 'fighting' | 'round_over' | 'match_over';
+  banner: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -520,7 +553,8 @@ export type PhoneStateUpdate =
   | SantaiBsPhoneState
   | HappyFamilyPhoneState
   | SantaiPoolPhoneState
-  | SantaiSoccerPhoneState;
+  | SantaiSoccerPhoneState
+  | SantaiFightPhoneState;
 
 export interface ReactionEvent {
   id: string;

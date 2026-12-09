@@ -20,6 +20,7 @@ import { CardHandController } from '../controllers/CardHandController';
 import { ChessBoardController } from '../controllers/ChessBoardController';
 import { DualTapController } from '../controllers/DualTapController';
 import { FamilyHandController } from '../controllers/FamilyHandController';
+import { FightPadController } from '../controllers/FightPadController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
 import { PlayerPickerController } from '../controllers/PlayerPickerController';
 import { PoolCueController } from '../controllers/PoolCueController';
@@ -54,12 +55,17 @@ export function PlayerView({
   const me = room.players.find((p) => p.id === playerId);
   const selectedGame = GAMES_BY_ID[room.selectedGameId];
 
+  const isFightActivePlayer =
+    room.selectedGameId === 'santai-fight' &&
+    room.players.findIndex((p) => p.id === playerId) < 2;
+
   const isJoystickGame =
     room.phase === 'playing' &&
     (room.selectedGameId === 'hexa-fall' ||
       room.selectedGameId === 'bump-island' ||
       room.selectedGameId === 'coin-frenzy' ||
-      room.selectedGameId === 'paint-riot');
+      room.selectedGameId === 'paint-riot' ||
+      isFightActivePlayer);
 
   const {
     isCssRotated,
@@ -250,6 +256,17 @@ export function PlayerView({
           <CardHandController
             phoneState={phoneState?.gameId === 'santai-uno' ? phoneState : null}
             onInput={onInput}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-fight' && (
+          <FightPadController
+            phoneState={
+              phoneState?.gameId === 'santai-fight' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
+            onRequestLandscape={requestNativeLandscape}
           />
         )}
 

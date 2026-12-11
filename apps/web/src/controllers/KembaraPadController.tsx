@@ -4,6 +4,7 @@ import {
   type EmojiReaction,
   type KembaraConsumableId,
   type KembaraHeroId,
+  type KembaraRole,
   type MasaKembaraInput,
   type MasaKembaraPhoneState,
 } from '@bilik-santai/shared';
@@ -21,27 +22,64 @@ interface KembaraPadControllerProps {
 interface HeroCardSpec {
   id: KembaraHeroId;
   name: string;
+  role: KembaraRole;
   roleLabel: string;
-  weapon: string;
+  starterWeapon: string;
+  starterIcon: string;
   accent: string;
   perk: string;
 }
+
+const WEAPON_LADDER_BY_ROLE: Record<KembaraRole, { lv: number; name: string; icon: string }[]> = {
+  swordsman: [
+    { lv: 1, name: 'Basic Keris', icon: 'weapon_swordsman_1' },
+    { lv: 2, name: 'Iron Keris', icon: 'weapon_swordsman_2' },
+    { lv: 3, name: 'Engraved Keris', icon: 'weapon_swordsman_3' },
+    { lv: 4, name: 'Golden Keris', icon: 'weapon_swordsman_4' },
+    { lv: 5, name: 'Divine Keris', icon: 'weapon_swordsman_5' },
+  ],
+  mage: [
+    { lv: 1, name: 'Basic Spells', icon: 'weapon_mage_1' },
+    { lv: 2, name: 'Apprentice Tome', icon: 'weapon_mage_2' },
+    { lv: 3, name: 'Mystic Book', icon: 'weapon_mage_3' },
+    { lv: 4, name: 'Runed Grimoire', icon: 'weapon_mage_4' },
+    { lv: 5, name: 'Ornate Grimoire', icon: 'weapon_mage_5' },
+  ],
+  tank: [
+    { lv: 1, name: 'Poor Shield', icon: 'weapon_tank_1' },
+    { lv: 2, name: 'Reinforced Shield', icon: 'weapon_tank_2' },
+    { lv: 3, name: 'Brass Crest Shield', icon: 'weapon_tank_3' },
+    { lv: 4, name: 'Guardian Shield', icon: 'weapon_tank_4' },
+    { lv: 5, name: 'Bless Shield', icon: 'weapon_tank_5' },
+  ],
+  support: [
+    { lv: 1, name: 'Heal Staff', icon: 'weapon_support_1' },
+    { lv: 2, name: 'Bamboo Staff', icon: 'weapon_support_2' },
+    { lv: 3, name: 'Brass Staff', icon: 'weapon_support_3' },
+    { lv: 4, name: 'Gemmed Staff', icon: 'weapon_support_4' },
+    { lv: 5, name: 'Holy Staff', icon: 'weapon_support_5' },
+  ],
+};
 
 const HERO_OPTIONS_BY_SLOT: Record<'p1' | 'p2' | 'p3', HeroCardSpec[]> = {
   p1: [
     {
       id: 'hang_tuah',
       name: 'Hang Tuah',
+      role: 'swordsman',
       roleLabel: 'Swordsman',
-      weapon: 'Divine Keris',
+      starterWeapon: 'Basic Keris',
+      starterIcon: 'weapon_swordsman_1',
       accent: '#F59E0B',
       perk: 'Balanced Silat slash & Naga Finisher',
     },
     {
       id: 'merong',
       name: 'Merong Mahawangsa',
+      role: 'swordsman',
       roleLabel: 'Swordsman',
-      weapon: 'Divine Keris',
+      starterWeapon: 'Basic Keris',
+      starterIcon: 'weapon_swordsman_1',
       accent: '#EF4444',
       perk: 'High royal strike damage & Naga Finisher',
     },
@@ -50,16 +88,20 @@ const HERO_OPTIONS_BY_SLOT: Record<'p1' | 'p2' | 'p3', HeroCardSpec[]> = {
     {
       id: 'ledang',
       name: 'Puteri Gunung Ledang',
+      role: 'mage',
       roleLabel: 'Mage',
-      weapon: 'Grimoire',
+      starterWeapon: 'Basic Spells',
+      starterIcon: 'weapon_mage_1',
       accent: '#A855F7',
       perk: 'Mystic burst bolts & arcane fan',
     },
     {
       id: 'ulek_mayang',
       name: 'Ulek Mayang',
+      role: 'mage',
       roleLabel: 'Mage',
-      weapon: 'Grimoire',
+      starterWeapon: 'Basic Spells',
+      starterIcon: 'weapon_mage_1',
       accent: '#06B6D4',
       perk: 'Swift sea spirit spells & high agility',
     },
@@ -68,32 +110,40 @@ const HERO_OPTIONS_BY_SLOT: Record<'p1' | 'p2' | 'p3', HeroCardSpec[]> = {
     {
       id: 'hang_lekir',
       name: 'Hang Lekir',
+      role: 'tank',
       roleLabel: 'Tank',
-      weapon: 'Bless Shield',
+      starterWeapon: 'Poor Shield',
+      starterIcon: 'weapon_tank_1',
       accent: '#22C55E',
-      perk: 'High HP + 20% Shield Auto-Dodge',
+      perk: 'High HP + 22% Shield Auto-Dodge',
     },
     {
       id: 'hang_lekiu',
       name: 'Hang Lekiu',
+      role: 'tank',
       roleLabel: 'Tank',
-      weapon: 'Bless Shield',
+      starterWeapon: 'Poor Shield',
+      starterIcon: 'weapon_tank_1',
       accent: '#10B981',
       perk: 'Heavy vanguard stun & party barrier',
     },
     {
       id: 'mahsuri',
       name: 'Mahsuri',
+      role: 'support',
       roleLabel: 'Support',
-      weapon: 'Holy Staff',
+      starterWeapon: 'Heal Staff',
+      starterIcon: 'weapon_support_1',
       accent: '#EC4899',
       perk: 'Team Rapid Heal & Holy Sanctuary',
     },
     {
       id: 'hang_kasturi',
       name: 'Hang Kasturi',
+      role: 'support',
       roleLabel: 'Support',
-      weapon: 'Holy Staff',
+      starterWeapon: 'Heal Staff',
+      starterIcon: 'weapon_support_1',
       accent: '#84CC16',
       perk: 'Herbalist protector & steady healing',
     },
@@ -103,35 +153,35 @@ const HERO_OPTIONS_BY_SLOT: Record<'p1' | 'p2' | 'p3', HeroCardSpec[]> = {
 const MERCHANT_CATALOG: {
   id: KembaraConsumableId;
   name: string;
-  emoji: string;
+  icon: string;
   cost: number;
   desc: string;
 }[] = [
   {
     id: 'enchanted_fruit',
     name: 'Enchanted Fruit',
-    emoji: '🍎',
+    icon: 'item_enchanted_fruit',
     cost: 80,
-    desc: '+65 HP heal',
+    desc: '+70 HP recovery',
   },
   {
     id: 'geliga',
-    name: 'Geliga Stone',
-    emoji: '🔮',
+    name: 'Geliga',
+    icon: 'item_geliga',
     cost: 100,
-    desc: 'Reset Skill CDs + Full MP',
+    desc: 'Reset Skill CDs + MP',
   },
   {
     id: 'elves_mushroom',
     name: 'Elves Mushroom',
-    emoji: '🍄',
+    icon: 'item_elves_mushroom',
     cost: 100,
-    desc: 'Team Shield + 30 HP',
+    desc: 'Party Shield + 35 HP',
   },
   {
     id: 'dragon_heart',
     name: 'Dragon Heart',
-    emoji: '❤️‍🔥',
+    icon: 'item_dragon_heart',
     cost: 250,
     desc: '+1 Extra Life',
   },
@@ -143,24 +193,9 @@ const DUNGEON_WINGS: {
   emoji: string;
   bonus: string;
 }[] = [
-  {
-    id: 'buragas',
-    name: 'Buragas Wing',
-    emoji: '👹',
-    bonus: 'Swordsman ATK+',
-  },
-  {
-    id: 'pontianak',
-    name: 'Pontianak Wing',
-    emoji: '👻',
-    bonus: 'Tank/Support HP+',
-  },
-  {
-    id: 'bunian',
-    name: 'Orang Bunian Wing',
-    emoji: '🧚',
-    bonus: 'Mage Spell+',
-  },
+  { id: 'buragas', name: 'Buragas Room', emoji: '🐗', bonus: 'Swordsman ATK+' },
+  { id: 'pontianak', name: 'Pontianak Room', emoji: '👻', bonus: 'Tank/Support HP+' },
+  { id: 'bunian', name: 'Orang Bunian Room', emoji: '🧚', bonus: 'Mage Spell+' },
 ];
 
 const STICK_MAX_RADIUS = 50;
@@ -258,17 +293,16 @@ export function KembaraPadController({
     emitMove(false);
   };
 
-  // Loading state before Godot sends first sync
   if (!phoneState) {
     return (
       <div className="flex-1 flex items-center justify-center p-4 bg-[#FEF3C7]">
         <div className="neo-card bg-[#FFFBEB] border-[#451A03] text-[#451A03] p-5 max-w-sm w-full text-center">
           <div className="text-4xl mb-2">🧭</div>
           <div className="font-display text-xl font-extrabold">
-            Entering Masa Kembara...
+            Entering Masa Kembara Open World...
           </div>
           <p className="text-xs font-bold text-[#78350F] mt-1">
-            Look at the Host TV while Godot 4.3 loads Kampung Town Hub!
+            Look at the Host TV while Godot 4.3 loads the Malaysian Overworld!
           </p>
         </div>
       </div>
@@ -334,7 +368,7 @@ export function KembaraPadController({
     );
   }
 
-  // Chapter 1 Hero Selection Screen (Role-Gated per Excel Spec)
+  // Chapter 1 Hero Selection Screen (Role-Gated + Starter Lv.1 Weapon Preview!)
   if (phoneState.uiMode === 'hero-select') {
     const slotKey = phoneState.slotRole;
     const options = HERO_OPTIONS_BY_SLOT[slotKey] || HERO_OPTIONS_BY_SLOT.p1;
@@ -392,14 +426,22 @@ export function KembaraPadController({
                     heroId: hero.id,
                   });
                 }}
-                className="neo-card-sm bg-[#FFFBEB] hover:bg-white border-[#451A03] p-2.5 flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer active:translate-y-0.5 transition-transform"
+                className="neo-card-sm bg-[#FFFBEB] hover:bg-white border-[#451A03] p-2.5 flex flex-col items-center justify-center text-center gap-1 cursor-pointer active:translate-y-0.5 transition-transform"
               >
-                <img
-                  src={`/kembara-portraits/${hero.id}.png`}
-                  alt={hero.name}
-                  className="w-16 h-16 rounded-lg border-[3px] border-[#451A03] bg-[#FDE68A]"
-                  style={{ imageRendering: 'pixelated' }}
-                />
+                <div className="flex items-end gap-1.5">
+                  <img
+                    src={`/kembara-portraits/${hero.id}.png`}
+                    alt={hero.name}
+                    className="w-16 h-16 rounded-lg border-[3px] border-[#451A03] bg-[#FDE68A]"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                  <img
+                    src={`/kembara-items/${hero.starterIcon}.png`}
+                    alt={hero.starterWeapon}
+                    className="w-9 h-9 rounded-md border-2 border-[#451A03] bg-[#FEF3C7] p-0.5"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                </div>
                 <div className="font-display text-sm font-extrabold leading-tight">
                   {hero.name}
                 </div>
@@ -407,7 +449,7 @@ export function KembaraPadController({
                   className="px-2 py-0.5 rounded-full text-[10px] font-black text-white border border-[#0F172A]"
                   style={{ backgroundColor: hero.accent }}
                 >
-                  {hero.roleLabel} · {hero.weapon}
+                  {hero.roleLabel} · Lv.1 {hero.starterWeapon}
                 </span>
                 <div className="text-[10px] font-semibold text-[#78350F] leading-tight">
                   {hero.perk}
@@ -420,7 +462,7 @@ export function KembaraPadController({
     );
   }
 
-  // Interactive Town / Dungeon / Quiz Overlays
+  // Guild Hall Overlay
   if (phoneState.uiMode === 'guild') {
     const canAcceptQuest =
       phoneState.chapter === 4 ||
@@ -473,7 +515,7 @@ export function KembaraPadController({
                 Recruit Hang Jebat
               </div>
               <span className="neo-pill bg-[#22C55E] text-white px-2 py-0.5 text-[10px] font-black">
-                Tank · Bless Shield
+                Tank · Shield
               </span>
             </button>
 
@@ -499,7 +541,7 @@ export function KembaraPadController({
                 Recruit Hang Nadim
               </div>
               <span className="neo-pill bg-[#EC4899] text-white px-2 py-0.5 text-[10px] font-black">
-                Support · Holy Staff
+                Support · Staff
               </span>
             </button>
           </div>
@@ -514,19 +556,35 @@ export function KembaraPadController({
             }}
             className="neo-btn bg-[#FFC83D] text-[#0F172A] py-3 px-4 font-display text-base font-extrabold cursor-pointer"
           >
-            📜 Accept Chapter {phoneState.chapter} Quest & Depart!
+            📜 Accept Chapter {phoneState.chapter} Quest & Set Waypoint!
           </button>
         )}
       </div>
     );
   }
 
+  // Merchant Stall Overlay (Exact Extracted Item Icons!)
   if (phoneState.uiMode === 'merchant') {
     return (
       <div className="flex-1 flex flex-col p-3 gap-2 bg-[#FEF3C7] text-[#451A03] overflow-y-auto">
         <div className="neo-card-sm bg-[#FFFBEB] border-[#451A03] px-3 py-1.5 flex items-center justify-between">
-          <div className="font-display text-sm font-extrabold">
-            🛍️ Merchant Stall · 🪙 {phoneState.gold} G
+          <div className="flex items-center gap-2 font-display text-sm font-extrabold">
+            <img
+              src="/kembara-portraits/puteri_saadong.png"
+              alt="Puteri Saadong"
+              className="w-7 h-7 rounded border-2 border-[#451A03]"
+              style={{ imageRendering: 'pixelated' }}
+            />
+            <span>Puteri Saadong Stall</span>
+            <span className="inline-flex items-center gap-1 neo-pill bg-[#FFC83D] text-[#0F172A] px-2 py-0.5 text-xs font-black">
+              <img
+                src="/kembara-items/drop_coin.png"
+                alt="Gold"
+                className="w-4 h-4"
+                style={{ imageRendering: 'pixelated' }}
+              />
+              {phoneState.gold} G
+            </span>
           </div>
           <div className="flex items-center gap-1.5">
             {phoneState.chapter === 5 && (
@@ -571,13 +629,18 @@ export function KembaraPadController({
                     itemId: item.id,
                   });
                 }}
-                className={`neo-card-sm border-[#451A03] p-2.5 flex flex-col items-center justify-center text-center gap-1 ${
+                className={`neo-card-sm border-[#451A03] p-2 flex flex-col items-center justify-center text-center gap-1 ${
                   affordable
                     ? 'bg-[#FFFBEB] hover:bg-white cursor-pointer'
                     : 'bg-amber-100/60 opacity-55 cursor-not-allowed'
                 }`}
               >
-                <div className="text-2xl">{item.emoji}</div>
+                <img
+                  src={`/kembara-items/${item.icon}.png`}
+                  alt={item.name}
+                  className="w-12 h-12"
+                  style={{ imageRendering: 'pixelated' }}
+                />
                 <div className="font-display text-xs font-extrabold">
                   {item.name}
                 </div>
@@ -585,7 +648,7 @@ export function KembaraPadController({
                   {item.desc}
                 </div>
                 <span className="neo-pill bg-[#FFC83D] text-[#0F172A] px-2 py-0.5 text-[10px] font-black mt-0.5">
-                  Buy {item.cost} G {item.id !== 'dragon_heart' ? `(Own ${owned})` : ''}
+                  Buy {item.cost} G {item.id !== 'dragon_heart' ? `(×${owned})` : ''}
                 </span>
               </button>
             );
@@ -595,7 +658,10 @@ export function KembaraPadController({
     );
   }
 
+  // Blacksmith Forge Overlay (Visual Lv.1 → Lv.5 Weapon Upgrade Ladder!)
   if (phoneState.uiMode === 'blacksmith') {
+    const role: KembaraRole = phoneState.heroRole || 'swordsman';
+    const ladder = WEAPON_LADDER_BY_ROLE[role];
     const nextLv = phoneState.weaponLevel + 1;
     const isMax = phoneState.weaponLevel >= 5;
     const gemCost = phoneState.weaponLevel;
@@ -604,58 +670,97 @@ export function KembaraPadController({
       !isMax && phoneState.gems >= gemCost && phoneState.gold >= goldCost;
 
     return (
-      <div className="flex-1 flex flex-col p-3 gap-2.5 bg-[#FEF3C7] text-[#451A03]">
-        <div className="neo-card-sm bg-[#FFFBEB] border-[#451A03] px-3 py-1.5 flex items-center justify-between">
-          <div className="font-display text-sm font-extrabold">
-            ⚒️ Awang Sulung Blacksmith Forge
+      <div className="flex-1 flex flex-col p-2.5 gap-2 bg-[#FEF3C7] text-[#451A03] overflow-hidden">
+        <div className="neo-card-sm bg-[#FFFBEB] border-[#451A03] px-3 py-1 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2 font-display text-sm font-extrabold">
+            <img
+              src="/kembara-portraits/awang_sulung.png"
+              alt="Awang Sulung"
+              className="w-7 h-7 rounded border-2 border-[#451A03]"
+              style={{ imageRendering: 'pixelated' }}
+            />
+            <span>Awang Sulung Forge (Lv.1 → Lv.5)</span>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(14);
-              sendAction({ gameId: 'masa-kembara', action: 'close-menu' });
-            }}
-            className="neo-pill bg-white text-[#0F172A] px-3 py-1 text-xs font-extrabold cursor-pointer"
-          >
-            Skip / Close
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-xs font-black">
+              <img src="/kembara-items/drop_coin.png" alt="Gold" className="w-4 h-4" style={{ imageRendering: 'pixelated' }} />
+              {phoneState.gold}G
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-black">
+              <img src="/kembara-items/drop_gem.png" alt="Gems" className="w-4 h-4" style={{ imageRendering: 'pixelated' }} />
+              {phoneState.gems}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(14);
+                sendAction({ gameId: 'masa-kembara', action: 'close-menu' });
+              }}
+              className="neo-pill bg-white text-[#0F172A] px-2.5 py-0.5 text-xs font-extrabold cursor-pointer"
+            >
+              Skip / Close
+            </button>
+          </div>
         </div>
 
-        <div className="flex-1 neo-card bg-[#FFFBEB] border-[#451A03] p-4 flex items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-black uppercase text-[#B45309]">
-              Equipped Weapon
-            </div>
-            <div className="font-display text-2xl font-extrabold">
-              {phoneState.weaponName} Lv.{phoneState.weaponLevel}
-            </div>
-            <div className="text-xs font-bold text-[#78350F] mt-1">
-              Your Wallet: 🪙 {phoneState.gold} G · 💎 {phoneState.gems} Dungeon Gems
-            </div>
-          </div>
-
-          <button
-            type="button"
-            disabled={!canForge}
-            onClick={() => {
-              triggerHaptic(30);
-              sendAction({ gameId: 'masa-kembara', action: 'upgrade-weapon' });
-            }}
-            className={`neo-btn px-5 py-3 font-display text-sm font-extrabold ${
-              canForge
-                ? 'bg-[#FF7A1A] text-white cursor-pointer'
-                : 'bg-slate-200 text-slate-500 cursor-not-allowed'
-            }`}
-          >
-            {isMax
-              ? '✨ MAX LEVEL (Lv.5)'
-              : `🔨 Forge Lv.${nextLv} (${gemCost}💎 + ${goldCost}G)`}
-          </button>
+        {/* Visual 5-Tier Weapon Progression Ladder */}
+        <div className="grid grid-cols-5 gap-1.5 flex-1 items-center">
+          {ladder.map((tier) => {
+            const current = tier.lv === phoneState.weaponLevel;
+            const unlocked = tier.lv <= phoneState.weaponLevel;
+            const isNext = tier.lv === nextLv;
+            return (
+              <div
+                key={tier.lv}
+                className={`h-full rounded-xl border-[2.5px] p-1.5 flex flex-col items-center justify-center text-center gap-1 ${
+                  current
+                    ? 'bg-[#FEF08A] border-[#B45309] shadow-[2px_2px_0_#451A03]'
+                    : isNext
+                      ? 'bg-white border-[#FF7A1A]'
+                      : unlocked
+                        ? 'bg-[#FFFBEB] border-[#451A03]'
+                        : 'bg-amber-100/50 border-[#451A03]/40 opacity-65'
+                }`}
+              >
+                <span className="text-[10px] font-black uppercase">
+                  Lv.{tier.lv} {current ? '★' : ''}
+                </span>
+                <img
+                  src={`/kembara-items/${tier.icon}.png`}
+                  alt={tier.name}
+                  className="w-11 h-11"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+                <div className="text-[10px] font-extrabold leading-tight">
+                  {tier.name}
+                </div>
+              </div>
+            );
+          })}
         </div>
+
+        <button
+          type="button"
+          disabled={!canForge}
+          onClick={() => {
+            triggerHaptic(30);
+            sendAction({ gameId: 'masa-kembara', action: 'upgrade-weapon' });
+          }}
+          className={`neo-btn py-2 px-4 font-display text-sm font-extrabold shrink-0 ${
+            canForge
+              ? 'bg-[#FF7A1A] text-white cursor-pointer'
+              : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+          }`}
+        >
+          {isMax
+            ? `✨ MAX LEGENDARY: ${phoneState.weaponName} (Lv.5)`
+            : `🔨 Forge Lv.${nextLv} ${phoneState.nextWeaponName || ''} (${gemCost} Upgrade Gems + ${goldCost} G)`}
+        </button>
       </div>
     );
   }
 
+  // Batu Belah Wing Select Overlay
   if (phoneState.uiMode === 'dungeon-select') {
     const clears = phoneState.dungeonClears || {
       buragas: 0,
@@ -666,7 +771,7 @@ export function KembaraPadController({
       <div className="flex-1 flex flex-col p-3 gap-2 bg-[#FEF3C7] text-[#451A03] overflow-y-auto">
         <div className="neo-card-sm bg-[#FFFBEB] border-[#451A03] px-3 py-1.5 flex items-center justify-between gap-2">
           <div className="font-display text-sm font-extrabold">
-            🌀 Batu Belah Training Dungeon (Max 2 clears/wing)
+            🌀 Batu Belah Training Chambers (Max 2 clears/wing)
           </div>
           <div className="flex items-center gap-1">
             {(['easy', 'medium', 'hard'] as const).map((d) => (
@@ -720,11 +825,9 @@ export function KembaraPadController({
               >
                 <div className="text-2xl">{w.emoji}</div>
                 <div className="font-display text-xs font-extrabold">{w.name}</div>
-                <div className="text-[10px] font-bold text-[#B45309]">
-                  {w.bonus}
-                </div>
+                <div className="text-[10px] font-bold text-[#B45309]">{w.bonus}</div>
                 <span className="neo-pill bg-[#00D4FF] text-[#0F172A] px-2 py-0.5 text-[10px] font-black">
-                  {maxed ? 'CLEARED 2/2' : `Enter (${c}/2)`}
+                  {maxed ? 'CLEARED 2/2' : `Challenge (${c}/2)`}
                 </span>
               </button>
             );
@@ -734,16 +837,25 @@ export function KembaraPadController({
     );
   }
 
+  // Chapter 7 Pak Pandir Quiz Pad
   if (phoneState.uiMode === 'quiz' && phoneState.quiz) {
     const q = phoneState.quiz;
     return (
       <div className="flex-1 flex flex-col p-3 gap-2 bg-[#FEF3C7] text-[#451A03]">
-        <div className="neo-card-sm bg-[#FFFBEB] border-[#451A03] px-3 py-2">
-          <div className="text-[10px] font-black uppercase text-[#B45309]">
-            🧩 Chapter 7 · Pak Pandir Quiz Stage {q.stage}/3 ({q.category})
-          </div>
-          <div className="font-display text-sm sm:text-base font-extrabold mt-0.5">
-            {q.question}
+        <div className="neo-card-sm bg-[#FFFBEB] border-[#451A03] px-3 py-2 flex items-center gap-2.5">
+          <img
+            src="/kembara-portraits/pak_pandir.png"
+            alt="Pak Pandir"
+            className="w-11 h-11 rounded-lg border-2 border-[#451A03] shrink-0"
+            style={{ imageRendering: 'pixelated' }}
+          />
+          <div>
+            <div className="text-[10px] font-black uppercase text-[#B45309]">
+              🧩 Chapter 7 · Pak Pandir Quiz Stage {q.stage}/3 ({q.category})
+            </div>
+            <div className="font-display text-sm font-extrabold mt-0.5">
+              {q.question}
+            </div>
           </div>
         </div>
 
@@ -770,7 +882,7 @@ export function KembaraPadController({
     );
   }
 
-  // Main Landscape 2.5D Exploration & Combat Controller
+  // Main Landscape Open-World Exploration & Combat Controller
   const hpPct = Math.max(
     0,
     Math.round((phoneState.hp / Math.max(1, phoneState.maxHp)) * 100),
@@ -779,12 +891,13 @@ export function KembaraPadController({
   const s3Ready = phoneState.skillsUnlocked && phoneState.skill3CdRatio >= 0.99;
   const isNagaFinisher =
     Boolean(phoneState.nagaFinisherReady) && phoneState.heroRole === 'swordsman';
+  const weaponIcon = phoneState.weaponIconKey || 'weapon_swordsman_1';
 
   return (
     <div className="flex-1 flex flex-col p-2 gap-1.5 select-none controller-surface overflow-hidden bg-[#FEF3C7] text-[#451A03]">
-      {/* Compact Stardew Top RPG Status Bar */}
-      <div className="neo-card-sm bg-[#FFFBEB] border-[#451A03] px-2.5 py-1 flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* Compact Stardew Top RPG Status & Open-World Compass Strip */}
+      <div className="neo-card-sm bg-[#FFFBEB] border-[#451A03] px-2 py-1 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0">
           {phoneState.heroId && (
             <img
               src={`/kembara-portraits/${phoneState.heroId}.png`}
@@ -798,7 +911,7 @@ export function KembaraPadController({
               {phoneState.heroName} · {phoneState.weaponName} Lv.{phoneState.weaponLevel}
             </div>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <div className="w-20 h-2.5 rounded-full border border-[#451A03] bg-amber-100 overflow-hidden">
+              <div className="w-16 h-2.5 rounded-full border border-[#451A03] bg-amber-100 overflow-hidden">
                 <div
                   className="h-full transition-all duration-100"
                   style={{
@@ -817,32 +930,46 @@ export function KembaraPadController({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-black">
+        <div className="flex items-center gap-1 shrink-0 text-[10px] font-black">
           {phoneState.nagaTimerSec ? (
             <span className="neo-pill bg-rose-500 text-white px-2 py-0.5">
-              🐉 Survive {phoneState.nagaTimerSec}s
+              🐉 {phoneState.nagaTimerSec}s
             </span>
           ) : phoneState.bossName ? (
             <span className="neo-pill bg-rose-600 text-white px-2 py-0.5">
-              👹 {phoneState.bossName} {phoneState.bossHpPct}%
+              👹 {phoneState.bossHpPct}%
             </span>
           ) : (
             <span className="neo-pill bg-[#FDE68A] text-[#451A03] px-2 py-0.5 hidden sm:inline">
-              Ch.{phoneState.chapter} · {phoneState.locationName}
+              🧭 {phoneState.questCompass || phoneState.locationName}
             </span>
           )}
-          <span className="neo-pill bg-[#FFC83D] text-[#0F172A] px-2 py-0.5">
-            🪙 {phoneState.gold}G
+          <span className="inline-flex items-center gap-0.5 neo-pill bg-[#FFC83D] text-[#0F172A] px-1.5 py-0.5">
+            <img src="/kembara-items/drop_coin.png" alt="G" className="w-3.5 h-3.5" style={{ imageRendering: 'pixelated' }} />
+            {phoneState.gold}
           </span>
-          <span className="neo-pill bg-[#00D4FF] text-[#0F172A] px-2 py-0.5">
-            💎 {phoneState.gems}
+          <span className="inline-flex items-center gap-0.5 neo-pill bg-[#C084FC] text-[#0F172A] px-1.5 py-0.5">
+            <img src="/kembara-items/drop_gem.png" alt="Gem" className="w-3.5 h-3.5" style={{ imageRendering: 'pixelated' }} />
+            {phoneState.gems}
           </span>
+          {phoneState.canFastTravel && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(18);
+                sendAction({ gameId: 'masa-kembara', action: 'fast-travel' });
+              }}
+              className="neo-pill bg-[#22C55E] text-white px-2 py-0.5 cursor-pointer"
+              title="Fast travel back to Kampung Town Hub"
+            >
+              🏡 Hub
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Main Landscape Split: Left Stardew Stick + Right Combat/Interact Deck */}
+      {/* Main Landscape Split: Left Stardew Stick + Consumables | Right Combat & Interact Deck */}
       <div className="flex-1 grid grid-cols-12 gap-2 min-h-0 items-center">
-        {/* Left Thumb: 360° Stardew Movement Stick */}
         <div className="col-span-5 h-full flex flex-col items-center justify-center gap-1.5">
           <div
             ref={padRef}
@@ -881,15 +1008,15 @@ export function KembaraPadController({
             </div>
           </div>
 
-          {/* Quick-Use Consumables Row */}
+          {/* Quick-Use Consumables Row with REAL Extracted Pixel Icons! */}
           <div className="flex items-center gap-1.5">
             {(
               [
-                ['enchanted_fruit', '🍎'],
-                ['geliga', '🔮'],
-                ['elves_mushroom', '🍄'],
+                ['enchanted_fruit', 'item_enchanted_fruit'],
+                ['geliga', 'item_geliga'],
+                ['elves_mushroom', 'item_elves_mushroom'],
               ] as [KembaraConsumableId, string][]
-            ).map(([iid, emoji]) => {
+            ).map(([iid, icon]) => {
               const qty = phoneState.items[iid] ?? 0;
               return (
                 <button
@@ -904,22 +1031,27 @@ export function KembaraPadController({
                       itemId: iid,
                     });
                   }}
-                  className={`px-2 py-0.5 rounded-lg border-2 border-[#451A03] text-[11px] font-black ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg border-2 border-[#451A03] text-[11px] font-black ${
                     qty > 0
                       ? 'bg-[#FFFBEB] cursor-pointer active:scale-95'
                       : 'bg-amber-100/50 opacity-45 cursor-not-allowed'
                   }`}
                 >
-                  {emoji}×{qty}
+                  <img
+                    src={`/kembara-items/${icon}.png`}
+                    alt={iid}
+                    className="w-5 h-5"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                  ×{qty}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Right Thumb: Contextual Interact + Attack / Skills / Dodge */}
+        {/* Right Thumb: Contextual Interact + Weapon Attack / Skills / Dodge */}
         <div className="col-span-7 h-full flex flex-col justify-center gap-2 pr-1">
-          {/* Contextual Kampung NPC / Portal Interact Button */}
           {(phoneState.interactLabel || phoneState.uiMode === 'dialogue') && (
             <button
               type="button"
@@ -939,7 +1071,6 @@ export function KembaraPadController({
             </button>
           )}
 
-          {/* Primary Attack & Dodge Row */}
           <div className="grid grid-cols-5 gap-2">
             <button
               type="button"
@@ -948,13 +1079,19 @@ export function KembaraPadController({
                 triggerHaptic(24);
                 sendAction({ gameId: 'masa-kembara', action: 'attack' });
               }}
-              className={`col-span-3 neo-btn py-4 font-display text-lg font-extrabold cursor-pointer ${
+              className={`col-span-3 neo-btn py-3 px-2 font-display text-base font-extrabold cursor-pointer flex items-center justify-center gap-2 ${
                 isNagaFinisher
                   ? 'bg-[#FFC83D] text-[#0F172A] animate-pulse'
                   : 'bg-[#EF4444] text-white'
               }`}
             >
-              {isNagaFinisher ? '⚔️ FINISH NAGA!' : '⚔️ ATTACK'}
+              <img
+                src={`/kembara-items/${weaponIcon}.png`}
+                alt={phoneState.weaponName}
+                className="w-8 h-8 rounded bg-white/20 p-0.5"
+                style={{ imageRendering: 'pixelated' }}
+              />
+              <span>{isNagaFinisher ? 'FINISH NAGA!' : 'ATTACK'}</span>
             </button>
 
             <button
@@ -965,7 +1102,7 @@ export function KembaraPadController({
                 triggerHaptic(18);
                 sendAction({ gameId: 'masa-kembara', action: 'dodge' });
               }}
-              className={`col-span-2 neo-btn py-4 font-display text-sm font-extrabold ${
+              className={`col-span-2 neo-btn py-3 font-display text-sm font-extrabold ${
                 phoneState.dodgeReady
                   ? 'bg-[#00D4FF] text-[#0F172A] cursor-pointer'
                   : 'bg-slate-200 text-slate-500 cursor-not-allowed'
@@ -975,7 +1112,6 @@ export function KembaraPadController({
             </button>
           </div>
 
-          {/* Skills 2 & 3 Row (Unlock in Chapter 3 Batu Belah Dungeon!) */}
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"

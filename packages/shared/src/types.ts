@@ -536,7 +536,7 @@ export type MasaKembaraInput =
     }
   | {
       gameId: 'masa-kembara';
-      action: 'attack' | 'skill2' | 'skill3' | 'dodge' | 'interact' | 'advance-dialogue';
+      action: 'attack' | 'skill2' | 'skill3' | 'dodge' | 'interact' | 'advance-dialogue' | 'fast-travel';
     }
   | {
       gameId: 'masa-kembara';
@@ -920,6 +920,12 @@ export interface MasaKembaraPhoneState {
   heroRole: KembaraRole | null;
   weaponName: string;
   weaponLevel: number;
+  weaponIconKey?: string;
+  nextWeaponName?: string;
+  nextWeaponIconKey?: string;
+  worldZone?: 'overworld' | 'batu_belah';
+  questCompass?: string;
+  canFastTravel?: boolean;
   hp: number;
   maxHp: number;
   mp: number;

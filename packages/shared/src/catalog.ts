@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'masa-kembara',
+    category: 'arena',
+    name: 'Masa Kembara',
+    tagline: 'Godot 2.5D Stardew-style 10-chapter Malaysian folklore RPG!',
+    description:
+      'Play solo, duo, or trio with NPC companions across 10 legendary Malaysian chapters! Explore Kampung Hub, forge Divine Keris & Grimoires, battle Si Tanggang, Nenek Kebayan, Raja Bersiong & Naga Tasik Chini, and enter the Infinite Dungeon!',
+    minPlayers: 1,
+    maxPlayers: 8,
+    durationLabel: '30+ min',
+    controllerType: 'kembara-pad',
+    controllerLabel: 'Kembara RPG Pad',
+    accentColor: '#FFC83D',
+    emoji: '🧭',
+    rules: {
+      goal: 'Conquer all 10 chapters of Nusantara folklore—from Kampung Hub to Naga Tasik Chini, Ragnarok & Infinite Dungeon!',
+      howToPlay:
+        'P1 leads as Swordsman, P2 as Mage, P3 as Tank/Support (NPC companions fill empty slots at Guild Hall!). Use your phone to move, fight, forge Lv 5 weapons, buy potions & solve Pak Pandir’s quizzes.',
+      howToWin:
+        'Survive through Chapter 9 Ragnarok and climb as deep as possible in Chapter 10’s Infinite Dungeon before party lives run out!',
+    },
+  },
+  {
     id: 'santai-quest',
     category: 'arena',
     name: 'Santai Quest',

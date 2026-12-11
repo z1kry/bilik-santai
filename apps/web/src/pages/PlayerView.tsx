@@ -24,6 +24,7 @@ import { FamilyHandController } from '../controllers/FamilyHandController';
 import { FightPadController } from '../controllers/FightPadController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
 import { JutariaController } from '../controllers/JutariaController';
+import { KembaraPadController } from '../controllers/KembaraPadController';
 import { PlayerPickerController } from '../controllers/PlayerPickerController';
 import { PoolCueController } from '../controllers/PoolCueController';
 import { QuestPadController } from '../controllers/QuestPadController';
@@ -63,6 +64,10 @@ export function PlayerView({
     room.selectedGameId === 'santai-fight' &&
     room.players.findIndex((p) => p.id === playerId) < 2;
 
+  const isKembaraActivePlayer =
+    room.selectedGameId === 'masa-kembara' &&
+    room.players.findIndex((p) => p.id === playerId) < 3;
+
   const isJoystickGame =
     room.phase === 'playing' &&
     (room.selectedGameId === 'hexa-fall' ||
@@ -71,7 +76,8 @@ export function PlayerView({
       room.selectedGameId === 'paint-riot' ||
       room.selectedGameId === 'santai-brawl' ||
       room.selectedGameId === 'santai-quest' ||
-      isFightActivePlayer);
+      isFightActivePlayer ||
+      isKembaraActivePlayer);
 
   const {
     isCssRotated,
@@ -312,6 +318,18 @@ export function PlayerView({
           <QuestPadController
             phoneState={
               phoneState?.gameId === 'santai-quest' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
+            rotationDeg={rotationDeg}
+            onFirstInteract={requestNativeLandscape}
+          />
+        )}
+
+        {room.selectedGameId === 'masa-kembara' && (
+          <KembaraPadController
+            phoneState={
+              phoneState?.gameId === 'masa-kembara' ? phoneState : null
             }
             onInput={onInput}
             onReact={onReact}

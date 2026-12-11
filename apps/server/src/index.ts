@@ -4,6 +4,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 import cors from 'cors';
 import express from 'express';
 import { Server } from 'socket.io';
@@ -223,7 +224,35 @@ io.on('connection', (socket) => {
 // Serve built web frontend in production (single-origin deploy for Railway)
 const webDistDir = path.resolve(__dirname, '../../web/dist');
 if (fs.existsSync(webDistDir)) {
-  app.use(express.static(webDistDir));
+  // Serve pre-compressed Godot WebAssembly (.wasm.gz) with gunzip fallback
+  app.get('/games/masa-kembara/:file', (req, res, next) => {
+    const fileName = path.basename(req.params.file);
+    if (fileName.endsWith('.wasm')) {
+      const gzPath = path.join(webDistDir, 'games/masa-kembara', `${fileName}.gz`);
+      if (fs.existsSync(gzPath)) {
+        res.setHeader('Content-Type', 'application/wasm');
+        res.setHeader('Cache-Control', 'public, max-age=604800');
+        if (req.headers['accept-encoding']?.includes('gzip')) {
+          res.setHeader('Content-Encoding', 'gzip');
+          res.sendFile(gzPath);
+        } else {
+          fs.createReadStream(gzPath).pipe(zlib.createGunzip()).pipe(res);
+        }
+        return;
+      }
+    }
+    next();
+  });
+
+  app.use(
+    express.static(webDistDir, {
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.wasm') || filePath.endsWith('.pck')) {
+          res.setHeader('Cache-Control', 'public, max-age=604800');
+        }
+      },
+    }),
+  );
   app.get('/{*splat}', (_req, res) => {
     res.sendFile(path.join(webDistDir, 'index.html'));
   });

@@ -1,4 +1,5 @@
 export type GameId =
+  | 'masa-kembara'
   | 'santai-quest'
   | 'santai-words'
   | 'santai-jutaria'
@@ -39,7 +40,8 @@ export type ControllerType =
   | 'brawl-pad'
   | 'jutaria-pad'
   | 'word-rack'
-  | 'quest-pad';
+  | 'quest-pad'
+  | 'kembara-pad';
 
 export type AccessoryId =
   | 'none'
@@ -493,6 +495,100 @@ export interface SantaiQuestInput {
   selectClass?: QuestHeroClass;
 }
 
+export type KembaraRole = 'swordsman' | 'mage' | 'tank' | 'support';
+
+export type KembaraHeroId =
+  | 'hang_tuah'
+  | 'merong'
+  | 'ledang'
+  | 'ulek_mayang'
+  | 'hang_lekir'
+  | 'hang_lekiu'
+  | 'mahsuri'
+  | 'hang_kasturi'
+  | 'mayang_selida'
+  | 'hang_jebat'
+  | 'hang_nadim';
+
+export type KembaraConsumableId =
+  | 'enchanted_fruit'
+  | 'geliga'
+  | 'elves_mushroom'
+  | 'dragon_heart';
+
+export type KembaraUiMode =
+  | 'hero-select'
+  | 'explore'
+  | 'guild'
+  | 'merchant'
+  | 'blacksmith'
+  | 'dungeon-select'
+  | 'quiz'
+  | 'dialogue'
+  | 'gameover';
+
+export type MasaKembaraInput =
+  | {
+      gameId: 'masa-kembara';
+      action: 'move';
+      moveX: number;
+      moveY: number;
+    }
+  | {
+      gameId: 'masa-kembara';
+      action: 'attack' | 'skill2' | 'skill3' | 'dodge' | 'interact' | 'advance-dialogue';
+    }
+  | {
+      gameId: 'masa-kembara';
+      action: 'select-hero';
+      heroId: KembaraHeroId;
+    }
+  | {
+      gameId: 'masa-kembara';
+      action: 'hire-companion';
+      heroId: 'hang_jebat' | 'hang_nadim';
+    }
+  | {
+      gameId: 'masa-kembara';
+      action: 'buy-item';
+      itemId: KembaraConsumableId;
+    }
+  | {
+      gameId: 'masa-kembara';
+      action: 'use-item';
+      itemId: KembaraConsumableId;
+    }
+  | {
+      gameId: 'masa-kembara';
+      action: 'upgrade-weapon';
+    }
+  | {
+      gameId: 'masa-kembara';
+      action: 'enter-dungeon';
+      wing: 'buragas' | 'pontianak' | 'bunian';
+      difficulty: 'easy' | 'medium' | 'hard';
+    }
+  | {
+      gameId: 'masa-kembara';
+      action: 'accept-quest';
+    }
+  | {
+      gameId: 'masa-kembara';
+      action: 'close-menu';
+    }
+  | {
+      gameId: 'masa-kembara';
+      action: 'quiz-answer';
+      choiceIndex: number;
+    };
+
+export interface KembaraQuizPrompt {
+  stage: number;
+  category: 'Math' | 'History' | 'Knowledge';
+  question: string;
+  choices: string[];
+}
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -510,7 +606,8 @@ export type PlayerInputPayload =
   | SantaiBrawlInput
   | SantaiJutariaInput
   | SantaiWordsInput
-  | SantaiQuestInput;
+  | SantaiQuestInput
+  | MasaKembaraInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -810,6 +907,56 @@ export interface SantaiQuestPhoneState {
   vibrate?: number;
 }
 
+export interface MasaKembaraPhoneState {
+  gameId: 'masa-kembara';
+  slotRole: 'p1' | 'p2' | 'p3' | 'spectator';
+  chapter: number;
+  chapterTitle: string;
+  locationName: string;
+  objectiveText: string;
+  uiMode: KembaraUiMode;
+  heroId: KembaraHeroId | null;
+  heroName: string;
+  heroRole: KembaraRole | null;
+  weaponName: string;
+  weaponLevel: number;
+  hp: number;
+  maxHp: number;
+  mp: number;
+  maxMp: number;
+  lives: number;
+  gold: number;
+  gems: number;
+  level: number;
+  skillsUnlocked: boolean;
+  skill2CdRatio: number;
+  skill3CdRatio: number;
+  dodgeReady: boolean;
+  items: Record<KembaraConsumableId, number>;
+  interactLabel?: string;
+  dialogueSpeaker?: string;
+  dialogueText?: string;
+  needCompanionChoice?: boolean;
+  dungeonClears?: { buragas: number; pontianak: number; bunian: number };
+  quiz?: KembaraQuizPrompt | null;
+  bossName?: string;
+  bossHpPct?: number;
+  nagaTimerSec?: number;
+  nagaFinisherReady?: boolean;
+  infiniteFloor?: number;
+  score: number;
+  partySummary: {
+    name: string;
+    heroName: string;
+    role: KembaraRole;
+    hp: number;
+    maxHp: number;
+    lives: number;
+    isNpc: boolean;
+  }[];
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -827,7 +974,8 @@ export type PhoneStateUpdate =
   | SantaiBrawlPhoneState
   | SantaiJutariaPhoneState
   | SantaiWordsPhoneState
-  | SantaiQuestPhoneState;
+  | SantaiQuestPhoneState
+  | MasaKembaraPhoneState;
 
 export interface ReactionEvent {
   id: string;

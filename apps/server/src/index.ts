@@ -247,8 +247,10 @@ if (fs.existsSync(webDistDir)) {
   app.use(
     express.static(webDistDir, {
       setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.wasm') || filePath.endsWith('.pck')) {
+        if (filePath.endsWith('.wasm')) {
           res.setHeader('Cache-Control', 'public, max-age=604800');
+        } else if (filePath.endsWith('.pck') || filePath.endsWith('/games/masa-kembara/index.html') || filePath.endsWith('\\games\\masa-kembara\\index.html')) {
+          res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
         }
       },
     }),

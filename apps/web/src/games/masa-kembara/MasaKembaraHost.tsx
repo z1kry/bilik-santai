@@ -158,7 +158,7 @@ export function MasaKembaraHost({
       {/* Godot 4.3 2.5D HTML5 WebAssembly Canvas */}
       <iframe
         ref={iframeRef}
-        src="/games/masa-kembara/index.html"
+        src="/games/masa-kembara/index.html?v=2"
         title="Masa Kembara — Godot 4.3 2.5D RPG"
         className="w-full h-full border-0 block bg-[#0F172A]"
         allow="autoplay; fullscreen"

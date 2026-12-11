@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-quest',
+    category: 'arena',
+    name: 'Santai Quest',
+    tagline: '4-Chapter 3D Malaysian folklore co-op adventure for 2–8 heroes!',
+    description:
+      'Team up across Kampung Santai, Taman Negara, Kota Melaka & Tasik Chini! Pick from 4 Nusantara Hero Classes, revive friends, battle Harimau Jadian & Naga Tasik Chini, and compete for Pendekar Agung MVP!',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '15–20 min',
+    controllerType: 'quest-pad',
+    controllerLabel: 'Hero Action Pad',
+    accentColor: '#10B981',
+    emoji: '🗡️',
+    rules: {
+      goal: 'Clear all 4 Malaysian realms together and slay Naga Tasik Chini while earning MVP points!',
+      howToPlay:
+        'Pick your Hero Class on your phone. Move with the joystick, tap ATTACK, DODGE crimson danger zones, trigger SPECIAL skills, and stand inside golden rings to revive downed friends!',
+      howToWin:
+        'Share 3 Team Continues to finish the quest! Earn MVP points for Relics, Boss Damage & Revives to claim the Pendekar Agung crown.',
+    },
+  },
+  {
     id: 'santai-words',
     category: 'party',
     name: 'Santai Words',

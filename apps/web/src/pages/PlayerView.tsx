@@ -26,6 +26,7 @@ import { JoystickDashController } from '../controllers/JoystickDashController';
 import { JutariaController } from '../controllers/JutariaController';
 import { PlayerPickerController } from '../controllers/PlayerPickerController';
 import { PoolCueController } from '../controllers/PoolCueController';
+import { QuestPadController } from '../controllers/QuestPadController';
 import { QuizPadController } from '../controllers/QuizPadController';
 import { ReactionButtonController } from '../controllers/ReactionButtonController';
 import { SlingshotController } from '../controllers/SlingshotController';
@@ -69,6 +70,7 @@ export function PlayerView({
       room.selectedGameId === 'coin-frenzy' ||
       room.selectedGameId === 'paint-riot' ||
       room.selectedGameId === 'santai-brawl' ||
+      room.selectedGameId === 'santai-quest' ||
       isFightActivePlayer);
 
   const {
@@ -303,6 +305,18 @@ export function PlayerView({
             }
             onInput={onInput}
             onReact={onReact}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-quest' && (
+          <QuestPadController
+            phoneState={
+              phoneState?.gameId === 'santai-quest' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
+            rotationDeg={rotationDeg}
+            onFirstInteract={requestNativeLandscape}
           />
         )}
 

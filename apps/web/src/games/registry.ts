@@ -63,9 +63,15 @@ const SantaiWordsHost = lazy(() =>
     default: m.SantaiWordsHost,
   })),
 );
+const SantaiQuestHost = lazy(() =>
+  import('./santai-quest/SantaiQuestHost').then((m) => ({
+    default: m.SantaiQuestHost,
+  })),
+);
 
 export const HOST_GAME_COMPONENTS: Record<GameId, ComponentType<HostGameProps>> =
   {
+    'santai-quest': SantaiQuestHost,
     'santai-words': SantaiWordsHost,
     'santai-jutaria': SantaiJutariaHost,
     'santai-brawl': SantaiBrawlHost,

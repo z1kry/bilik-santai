@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-quest'
   | 'santai-words'
   | 'santai-jutaria'
   | 'santai-brawl'
@@ -37,7 +38,8 @@ export type ControllerType =
   | 'fight-pad'
   | 'brawl-pad'
   | 'jutaria-pad'
-  | 'word-rack';
+  | 'word-rack'
+  | 'quest-pad';
 
 export type AccessoryId =
   | 'none'
@@ -469,6 +471,28 @@ export type SantaiWordsInput =
   | { gameId: 'santai-words'; action: 'pass' }
   | { gameId: 'santai-words'; action: 'challenge' };
 
+export type QuestHeroClass = 'keris' | 'sumpit' | 'perisai' | 'wau';
+
+export type QuestStagePhase =
+  | 'intro'
+  | 'relics'
+  | 'shrine'
+  | 'campfire'
+  | 'boss'
+  | 'chapter-clear'
+  | 'victory'
+  | 'defeat';
+
+export interface SantaiQuestInput {
+  gameId: 'santai-quest';
+  moveX: number;
+  moveY: number;
+  attack?: boolean;
+  dodge?: boolean;
+  special?: boolean;
+  selectClass?: QuestHeroClass;
+}
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -485,7 +509,8 @@ export type PlayerInputPayload =
   | SantaiFightInput
   | SantaiBrawlInput
   | SantaiJutariaInput
-  | SantaiWordsInput;
+  | SantaiWordsInput
+  | SantaiQuestInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -762,6 +787,29 @@ export interface SantaiWordsPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiQuestPhoneState {
+  gameId: 'santai-quest';
+  chapterIndex: number; // 0..3
+  chapterName: string;
+  phase: QuestStagePhase;
+  objectiveText: string;
+  heroClass: QuestHeroClass;
+  hp: number;
+  maxHp: number;
+  downed: boolean;
+  reviveProgress: number; // 0..1
+  specialReadyRatio: number; // 0..1
+  dodgeReady: boolean;
+  shielded: boolean;
+  mvpScore: number;
+  continuesLeft: number;
+  canSwitchClass: boolean;
+  bossName?: string;
+  bossHpPct?: number;
+  banner?: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -778,7 +826,8 @@ export type PhoneStateUpdate =
   | SantaiFightPhoneState
   | SantaiBrawlPhoneState
   | SantaiJutariaPhoneState
-  | SantaiWordsPhoneState;
+  | SantaiWordsPhoneState
+  | SantaiQuestPhoneState;
 
 export interface ReactionEvent {
   id: string;

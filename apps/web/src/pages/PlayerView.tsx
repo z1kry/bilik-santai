@@ -30,6 +30,7 @@ import { PoolCueController } from '../controllers/PoolCueController';
 import { QuestPadController } from '../controllers/QuestPadController';
 import { QuizPadController } from '../controllers/QuizPadController';
 import { ReactionButtonController } from '../controllers/ReactionButtonController';
+import { SenjaPadController } from '../controllers/SenjaPadController';
 import { SlingshotController } from '../controllers/SlingshotController';
 import { TableSoccerController } from '../controllers/TableSoccerController';
 import { WordRackController } from '../controllers/WordRackController';
@@ -76,6 +77,7 @@ export function PlayerView({
       room.selectedGameId === 'paint-riot' ||
       room.selectedGameId === 'santai-brawl' ||
       room.selectedGameId === 'santai-quest' ||
+      room.selectedGameId === 'senja' ||
       isFightActivePlayer ||
       isKembaraActivePlayer);
 
@@ -331,6 +333,16 @@ export function PlayerView({
             phoneState={
               phoneState?.gameId === 'masa-kembara' ? phoneState : null
             }
+            onInput={onInput}
+            onReact={onReact}
+            rotationDeg={rotationDeg}
+            onFirstInteract={requestNativeLandscape}
+          />
+        )}
+
+        {room.selectedGameId === 'senja' && (
+          <SenjaPadController
+            phoneState={phoneState?.gameId === 'senja' ? phoneState : null}
             onInput={onInput}
             onReact={onReact}
             rotationDeg={rotationDeg}

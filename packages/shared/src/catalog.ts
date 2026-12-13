@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'senja',
+    category: 'arena',
+    name: 'SENJA',
+    tagline: 'Monochrome Malaysian folklore dusk puzzle-platformer',
+    description:
+      'A Limbo-inspired 2D silhouette journey through waktu senja across 5 eerie Malaysian realms — rubber estates, mangrove swamps, abandoned Kapal Korek, flooded colonial shophouses, and the Wayang Kulit shadow realm. Play Solo or Pass-the-Torch!',
+    minPlayers: 1,
+    maxPlayers: 8,
+    durationLabel: '15–25 min',
+    controllerType: 'senja-pad',
+    controllerLabel: 'Senja Shadow Pad',
+    accentColor: '#1E293B',
+    emoji: '🏮',
+    rules: {
+      goal: 'Guide the young child in baju & sarung through all 5 monochrome acts of waktu senja to reunite with the missing younger sibling at dawn (Subuh).',
+      howToPlay:
+        'Move left/right, Jump over traps, Hold Crouch/Hide behind cover when Hantu Galah approaches, Hold Grab/Interact to drag crates, pole the sampan & flip levers, and press Pelita (F) to drop or retrieve your lantern.',
+      howToWin:
+        'Reach the younger sibling past The Dalang in Act 5 to witness Ending: Subuh. In multiplayer, every death passes the torch smoothly to the next friend!',
+    },
+  },
+  {
     id: 'masa-kembara',
     category: 'arena',
     name: 'Masa Kembara',

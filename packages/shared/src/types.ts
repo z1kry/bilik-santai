@@ -1,4 +1,5 @@
 export type GameId =
+  | 'senja'
   | 'masa-kembara'
   | 'santai-quest'
   | 'santai-words'
@@ -41,7 +42,8 @@ export type ControllerType =
   | 'jutaria-pad'
   | 'word-rack'
   | 'quest-pad'
-  | 'kembara-pad';
+  | 'kembara-pad'
+  | 'senja-pad';
 
 export type AccessoryId =
   | 'none'
@@ -589,6 +591,16 @@ export interface KembaraQuizPrompt {
   choices: string[];
 }
 
+export interface SenjaInput {
+  gameId: 'senja';
+  moveX: number; // -1..1
+  jump?: boolean;
+  jumpPressed?: boolean;
+  crouch?: boolean;
+  interact?: boolean;
+  pelitaToggle?: boolean;
+}
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -607,7 +619,8 @@ export type PlayerInputPayload =
   | SantaiJutariaInput
   | SantaiWordsInput
   | SantaiQuestInput
-  | MasaKembaraInput;
+  | MasaKembaraInput
+  | SenjaInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -963,6 +976,25 @@ export interface MasaKembaraPhoneState {
   vibrate?: number;
 }
 
+export interface SenjaPhoneState {
+  gameId: 'senja';
+  isActiveHolder: boolean;
+  holderName: string;
+  nextHolderName: string;
+  actNumber: number; // 1..5, 6=Subuh
+  actTitle: string;
+  actSubtitle: string;
+  deaths: number;
+  pelitaCarried: boolean;
+  isHiding: boolean;
+  inWater: boolean;
+  breathRatio: number; // 0..1
+  interactHint: string;
+  threatLevel: number; // 0..1
+  completed: boolean;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -981,7 +1013,8 @@ export type PhoneStateUpdate =
   | SantaiJutariaPhoneState
   | SantaiWordsPhoneState
   | SantaiQuestPhoneState
-  | MasaKembaraPhoneState;
+  | MasaKembaraPhoneState
+  | SenjaPhoneState;
 
 export interface ReactionEvent {
   id: string;

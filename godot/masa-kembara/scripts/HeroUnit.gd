@@ -184,8 +184,10 @@ func _refresh_visuals() -> void:
 		action_sprite.texture = load(act_path)
 
 	_refresh_weapon_sprite()
-	var tag := "[NPC] " if is_npc else ""
-	name_label.text = "%s%s (%s)" % [tag, player_name, hero_name]
+	if is_npc:
+		name_label.text = "[NPC] %s" % hero_name
+	else:
+		name_label.text = "%s (%s)" % [player_name, hero_name]
 
 func _refresh_weapon_sprite() -> void:
 	var w_path := "res://assets/items/%s.png" % weapon_icon_key

@@ -401,8 +401,8 @@ export class BingoCage3D {
       const z = THREE.MathUtils.lerp(0.6, 2.55, ease);
       const bob = t >= 1 ? Math.sin(this.elapsed * 2.6) * 0.06 : 0;
       this.spotlightBall.position.set(0, y + bob, z);
-      // Present front printed number cleanly toward camera!
-      const targetRotY = -Math.PI / 2 + Math.sin(this.elapsed * 1.3) * 0.34;
+      // Present front printed number cleanly dead-center toward camera!
+      const targetRotY = Math.sin(this.elapsed * 1.3) * 0.24;
       this.spotlightBall.rotation.y =
         t < 1 ? THREE.MathUtils.lerp(-Math.PI * 2.5, targetRotY, ease) : targetRotY;
       this.spotlightBall.rotation.x = t < 1 ? (1 - ease) * 3.0 : 0.08;

@@ -557,11 +557,11 @@ export function SantaiBingoHost({
                 <div className="text-[10px] font-black uppercase tracking-widest text-[#FDE68A]">
                   Current Ball ({calledList.length}/75)
                 </div>
-                <div className="flex items-center gap-1 mt-1">
+                <div className="flex items-center gap-1 mt-1 flex-wrap">
                   {recentBalls.map((b) => (
                     <span
                       key={b}
-                      className="px-1.5 py-0.5 rounded-full text-[11px] font-black text-white border border-white/40"
+                      className="px-2 py-0.5 rounded-full text-[11px] font-black text-white border border-white/40 whitespace-nowrap"
                       style={{ backgroundColor: getBallColor(b) }}
                     >
                       {formatBall(b)}
@@ -734,7 +734,7 @@ export function SantaiBingoHost({
                 ROOM {room.code}
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="flex flex-wrap gap-2">
               {boards.map((b) => {
                 const ev = evaluateCard(
                   b.card,
@@ -749,7 +749,7 @@ export function SantaiBingoHost({
                 return (
                   <div
                     key={b.playerId}
-                    className={`rounded-xl px-2.5 py-1.5 border-2 flex items-center gap-2 ${
+                    className={`rounded-xl px-3 py-1.5 border-2 flex items-center gap-2 min-w-[155px] overflow-hidden ${
                       ev.neededToWin === 1
                         ? 'bg-amber-950/70 border-[#F59E0B] animate-pulse'
                         : lockedSec > 0
@@ -762,7 +762,7 @@ export function SantaiBingoHost({
                       <div className="text-xs font-extrabold truncate">
                         {b.name} {b.isBot ? '🤖' : ''}
                       </div>
-                      <div className="text-[10px] font-bold text-slate-300 flex items-center gap-1.5">
+                      <div className="text-[10px] font-bold text-slate-300 flex items-center gap-1.5 whitespace-nowrap">
                         <span>{ev.daubedCount}/24</span>
                         {lockedSec > 0 ? (
                           <span className="text-rose-400 font-black">

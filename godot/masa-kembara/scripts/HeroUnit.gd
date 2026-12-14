@@ -185,15 +185,25 @@ func _ready() -> void:
 
 	_refresh_visuals()
 
+const HERO_ACTION_POSE := {
+	"hang_tuah": "action_swordsman",
+	"ledang": "action_mage",
+	"hang_lekir": "action_tank",
+	"mahsuri": "action_support",
+}
+
 func _refresh_visuals() -> void:
 	var spec: Dictionary = GameData.HEROES.get(hero_id, GameData.HEROES["hang_tuah"])
 	var sp_path := "res://assets/sprites/%s.png" % str(spec["sprite"])
 	if ResourceLoader.exists(sp_path):
 		sprite.texture = load(sp_path)
 
-	var act_path := "res://assets/sprites/action_%s.png" % role
-	if ResourceLoader.exists(act_path):
-		action_sprite.texture = load(act_path)
+	# Only use a dedicated action pose when it actually depicts THIS hero (prevents Nadim morphing into Mahsuri!)
+	action_sprite.texture = null
+	if HERO_ACTION_POSE.has(hero_id):
+		var act_path := "res://assets/sprites/%s.png" % str(HERO_ACTION_POSE[hero_id])
+		if ResourceLoader.exists(act_path):
+			action_sprite.texture = load(act_path)
 
 	_refresh_weapon_sprite()
 	if is_npc:
@@ -274,15 +284,18 @@ func tick_unit(delta: float, world_bounds: Rect2) -> void:
 	if respawn_timer > 0.0:
 		respawn_timer -= delta
 		modulate.a = 0.35
+		hp_fill.size.x = 0.0
 		if respawn_timer <= 0.0 and not dead_permanently:
 			hp = max_hp
 			mp = max_mp
 			shield_timer = 2.5
 			modulate.a = 1.0
+			hp_fill.size.x = 46.0
 		return
 
 	if dead_permanently:
 		modulate = Color(0.5, 0.5, 0.5, 0.4)
+		hp_fill.size.x = 0.0
 		return
 
 	# Passive HP & MP Regen (Support & Tank always regen slowly from start!)
@@ -342,13 +355,16 @@ func tick_unit(delta: float, world_bounds: Rect2) -> void:
 	# Position & swing exact Lv.1-5 Weapon Sprite!
 	var side_x := -22.0 if facing_vec.x < -0.15 else 22.0
 	weapon_sprite.flip_h = side_x < 0.0
+	var has_builtin_prop := hero_id in ["hang_nadim", "hang_kasturi", "hang_lekiu", "mayang_selida"]
 	if weapon_swing_timer > 0.0:
+		weapon_sprite.visible = true
 		var prog := 1.0 - (weapon_swing_timer / 0.24)
 		var swing_ang := facing_vec.angle() - 1.0 + prog * 2.2
 		weapon_sprite.position = Vector2(0, -26) + Vector2(cos(swing_ang), sin(swing_ang)) * 34.0
 		weapon_sprite.rotation = swing_ang + 0.65
 		weapon_sprite.scale = Vector2(0.76, 0.76)
 	else:
+		weapon_sprite.visible = (not has_builtin_prop) or (weapon_level >= 2)
 		weapon_sprite.position = Vector2(side_x, -26.0 + sin(walk_phase) * 2.0)
 		weapon_sprite.rotation = -0.25 if side_x < 0.0 else 0.25
 		weapon_sprite.scale = Vector2(0.52, 0.52)

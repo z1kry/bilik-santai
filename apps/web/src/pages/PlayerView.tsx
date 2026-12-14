@@ -27,6 +27,7 @@ import { FightPadController } from '../controllers/FightPadController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
 import { JutariaController } from '../controllers/JutariaController';
 import { KembaraPadController } from '../controllers/KembaraPadController';
+import { PianoTilesController } from '../controllers/PianoTilesController';
 import { PlayerPickerController } from '../controllers/PlayerPickerController';
 import { PoolCueController } from '../controllers/PoolCueController';
 import { QuestPadController } from '../controllers/QuestPadController';
@@ -366,6 +367,16 @@ export function PlayerView({
           <DonkeyHandController
             phoneState={
               phoneState?.gameId === 'santai-donkey' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-piano' && (
+          <PianoTilesController
+            phoneState={
+              phoneState?.gameId === 'santai-piano' ? phoneState : null
             }
             onInput={onInput}
             onReact={onReact}

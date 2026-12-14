@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-piano'
   | 'santai-donkey'
   | 'santai-bingo'
   | 'senja'
@@ -47,7 +48,8 @@ export type ControllerType =
   | 'kembara-pad'
   | 'senja-pad'
   | 'bingo-card'
-  | 'donkey-hand';
+  | 'donkey-hand'
+  | 'piano-tiles';
 
 export type AccessoryId =
   | 'none'
@@ -635,6 +637,35 @@ export type SantaiDonkeyInput =
   | { gameId: 'santai-donkey'; action: 'nudge'; cardId: string | null }
   | { gameId: 'santai-donkey'; action: 'slam-pair' };
 
+export type PianoDifficulty = 'easy' | 'normal' | 'hard' | 'expert';
+
+export interface PianoChartNote {
+  id: number;
+  lane: 0 | 1 | 2 | 3;
+  timeMs: number;
+  durationMs: number;
+  midiNote: number;
+}
+
+export type PianoJudgement = 'perfect' | 'great' | 'good' | 'miss';
+
+export interface SantaiPianoInput {
+  gameId: 'santai-piano';
+  action: 'progress';
+  trackRunId: string;
+  score: number;
+  combo: number;
+  maxCombo: number;
+  stars: number;
+  accuracyPct: number;
+  perfects: number;
+  misses: number;
+  lastJudgement?: PianoJudgement;
+  lastLane?: 0 | 1 | 2 | 3;
+  fever: boolean;
+  finished?: boolean;
+}
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -656,7 +687,8 @@ export type PlayerInputPayload =
   | MasaKembaraInput
   | SenjaInput
   | SantaiBingoInput
-  | SantaiDonkeyInput;
+  | SantaiDonkeyInput
+  | SantaiPianoInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -1080,6 +1112,29 @@ export interface SantaiDonkeyPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiPianoPhoneState {
+  gameId: 'santai-piano';
+  phase: 'setup' | 'countdown' | 'playing' | 'track-summary' | 'finished';
+  trackRunId: string;
+  trackIndex: number;
+  totalTracks: number;
+  trackTitle: string;
+  trackArtist: string;
+  difficulty: PianoDifficulty;
+  bpm: number;
+  durationMs: number;
+  scrollWindowMs: number;
+  startInMs: number;
+  notes?: PianoChartNote[];
+  priorScore: number;
+  rank: number;
+  totalPlayers: number;
+  leaderName: string;
+  leaderScore: number;
+  playlistPreview: string[];
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -1101,7 +1156,8 @@ export type PhoneStateUpdate =
   | MasaKembaraPhoneState
   | SenjaPhoneState
   | SantaiBingoPhoneState
-  | SantaiDonkeyPhoneState;
+  | SantaiDonkeyPhoneState
+  | SantaiPianoPhoneState;
 
 export interface ReactionEvent {
   id: string;

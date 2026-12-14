@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-piano',
+    category: 'party',
+    name: 'Santai Piano',
+    tagline: '3D Neon Concert Piano Tiles + Custom MP3 & MIDI Playlist Studio',
+    description:
+      'Tap falling black tiles, hold glowing sustain ribbons, and nail double-thumb chords on your phone while a Three.js 3D Neon Grand Piano Stage lights up the TV! Play 6 built-in classics & Malaysian favorites — or upload your own .MP3/.WAV/.MID songs to build custom party playlists!',
+    minPlayers: 1,
+    maxPlayers: 8,
+    durationLabel: '2–5 min',
+    controllerType: 'piano-tiles',
+    controllerLabel: 'Piano Tiles',
+    accentColor: '#6366F1',
+    emoji: '🎹',
+    rules: {
+      goal: 'Hit every falling black tile & glowing hold tile in rhythm to rack up the highest Score-Attack concert score across the playlist!',
+      howToPlay:
+        'Host builds a setlist from built-in songs (like Rasa Sayang, Chan Mali Chan, Für Elise & Canon in D) or uploads custom .MP3/.WAV/.MID songs. On your phone, tap the 4 lanes in time with the TV music — hold long tiles until they fill, and strike paired chords together on Hard/Expert!',
+      howToWin:
+        'Everyone plays the full setlist with zero elimination — mistakes reset your streak multiplier, while chaining 50+ hits ignites ×4 FEVER! Highest cumulative score wins the concert!',
+    },
+  },
+  {
     id: 'santai-donkey',
     category: 'party',
     name: 'Santai Donkey',

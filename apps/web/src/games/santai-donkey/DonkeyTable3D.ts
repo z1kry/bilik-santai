@@ -413,12 +413,12 @@ export class DonkeyTable3D {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       this.targetCamAngle = pAngle - diff * 0.18;
-      this.targetCamRadius = 10.6;
-      this.targetCamHeight = 7.2;
-      this.targetLookAt.set(0, 0.3, 0);
+      this.targetCamRadius = 11.4;
+      this.targetCamHeight = 7.7;
+      this.targetLookAt.set(0, 0.25, 0);
     } else {
-      this.targetCamRadius = 11.2;
-      this.targetCamHeight = 7.8;
+      this.targetCamRadius = 11.8;
+      this.targetCamHeight = 8.0;
       this.targetLookAt.set(0, 0.25, 0);
     }
 
@@ -725,16 +725,17 @@ export class DonkeyTable3D {
       const proj = new THREE.Vector3();
       for (const seat of state.seats) {
         const angle = this.seatAngles.get(seat.playerId) ?? 0;
+        // Anchor seat badges cleanly outside the walnut table rim so 3D cards & hover pointer are 100% unobstructed
         proj.set(
-          Math.cos(angle) * (SEAT_RADIUS + 0.95),
-          1.35,
-          Math.sin(angle) * (SEAT_RADIUS + 0.95),
+          Math.cos(angle) * (TABLE_RADIUS + 0.95),
+          0.15,
+          Math.sin(angle) * (TABLE_RADIUS + 0.95),
         );
         proj.project(this.camera);
         anchors.push({
           playerId: seat.playerId,
-          x: Math.max(0.08, Math.min(0.92, (proj.x + 1) * 0.5)),
-          y: Math.max(0.14, Math.min(0.88, (1 - proj.y) * 0.5)),
+          x: Math.max(0.09, Math.min(0.91, (proj.x + 1) * 0.5)),
+          y: Math.max(0.15, Math.min(0.92, (1 - proj.y) * 0.5)),
         });
       }
       this.onAnchors(anchors);

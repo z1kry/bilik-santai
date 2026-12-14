@@ -211,7 +211,7 @@ export function DonkeyHandController({
 
         {/* Victim's Interactive Face-Down Fan */}
         <div className="flex-1 flex flex-col items-center justify-center my-2">
-          <div className="text-xs font-bold text-amber-100/85 mb-2 text-center">
+          <div className="text-xs font-bold text-amber-100/85 mb-5 text-center">
             Slide or tap a card to aim live on TV — then tap{' '}
             <span className="text-[#FACC15] font-extrabold">PICK!</span>
           </div>
@@ -220,7 +220,7 @@ export function DonkeyHandController({
             ref={fanContainerRef}
             onPointerMove={handleFanPointerMove}
             onPointerDown={handleFanPointerMove}
-            className="relative w-full max-w-md h-48 flex items-end justify-center touch-none px-2"
+            className="relative w-full max-w-md h-44 pt-6 flex items-end justify-center touch-none px-2"
           >
             {Array.from({ length: count }).map((_, i) => {
               const isAimed = i === hovered;
@@ -249,9 +249,9 @@ export function DonkeyHandController({
                   }}
                   className={`relative w-20 h-28 sm:w-24 sm:h-36 rounded-xl transition-all duration-150 cursor-pointer shrink-0 ${
                     isAimed
-                      ? '-translate-y-8 scale-110 ring-4 ring-[#FACC15] shadow-[0_14px_24px_rgba(250,204,21,0.45)]'
+                      ? '-translate-y-4 scale-105 ring-4 ring-[#FACC15] shadow-[0_14px_24px_rgba(250,204,21,0.45)]'
                       : isBaited
-                        ? '-translate-y-5 rotate-2 ring-2 ring-orange-400 animate-pulse'
+                        ? '-translate-y-2.5 rotate-2 ring-2 ring-orange-400 animate-pulse'
                         : 'translate-y-0 opacity-95'
                   }`}
                 >

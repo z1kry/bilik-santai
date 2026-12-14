@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-bingo',
+    category: 'party',
+    name: 'Santai Bingo',
+    tagline: '3D Brass Cage 75-Ball Bingo with live voice caller',
+    description:
+      'Watch the gleaming Three.js 3D Brass Bingo Cage tumble and pop numbered B-I-N-G-O balls onto the TV Master Board while everyone daubs their unique 5×5 phone card and races to shout BINGO first!',
+    minPlayers: 1,
+    maxPlayers: 8,
+    durationLabel: '3–6 min',
+    controllerType: 'bingo-card',
+    controllerLabel: 'Bingo Card',
+    accentColor: '#F59E0B',
+    emoji: '🎱',
+    rules: {
+      goal: 'Be the first player to complete the target Bingo pattern (Quick Line, Double Line, or Full House) on your 5×5 phone card!',
+      howToPlay:
+        'Listen to the Voice Caller & watch the 3D Brass Cage on TV. Tap matching called numbers on your phone card to stamp them with your ink dauber (fast daubs earn bonus points!).',
+      howToWin:
+        'Once your stamped squares complete the winning pattern, smash "SHOUT BINGO!" — watch out: calling a False Bingo buzzes and locks your phone for 6 seconds!',
+    },
+  },
+  {
     id: 'senja',
     category: 'arena',
     name: 'SENJA',

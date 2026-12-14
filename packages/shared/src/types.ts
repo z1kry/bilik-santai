@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-bingo'
   | 'senja'
   | 'masa-kembara'
   | 'santai-quest'
@@ -43,7 +44,8 @@ export type ControllerType =
   | 'word-rack'
   | 'quest-pad'
   | 'kembara-pad'
-  | 'senja-pad';
+  | 'senja-pad'
+  | 'bingo-card';
 
 export type AccessoryId =
   | 'none'
@@ -601,6 +603,13 @@ export interface SenjaInput {
   pelitaToggle?: boolean;
 }
 
+export type BingoPattern = 'single-line' | 'double-line' | 'full-house';
+export type BingoColumnLetter = 'B' | 'I' | 'N' | 'G' | 'O';
+
+export type SantaiBingoInput =
+  | { gameId: 'santai-bingo'; action: 'daub'; row: number; col: number }
+  | { gameId: 'santai-bingo'; action: 'claim-bingo' };
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -620,7 +629,8 @@ export type PlayerInputPayload =
   | SantaiWordsInput
   | SantaiQuestInput
   | MasaKembaraInput
-  | SenjaInput;
+  | SenjaInput
+  | SantaiBingoInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -995,6 +1005,27 @@ export interface SenjaPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiBingoPhoneState {
+  gameId: 'santai-bingo';
+  card: (number | null)[][]; // 5x5 grid; [2][2] is null (FREE)
+  daubed: boolean[][]; // 5x5 stamped state
+  calledCount: number;
+  currentBall: number | null;
+  recentBalls: number[];
+  pattern: BingoPattern;
+  autoDaub: boolean;
+  paused: boolean;
+  lockoutSecondsLeft: number;
+  canShoutBingo: boolean;
+  oneAway: boolean;
+  myScore: number;
+  daubColor: string;
+  winningCells?: [number, number][];
+  winnerName?: string | null;
+  toast?: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -1014,7 +1045,8 @@ export type PhoneStateUpdate =
   | SantaiWordsPhoneState
   | SantaiQuestPhoneState
   | MasaKembaraPhoneState
-  | SenjaPhoneState;
+  | SenjaPhoneState
+  | SantaiBingoPhoneState;
 
 export interface ReactionEvent {
   id: string;

@@ -15,6 +15,7 @@ import {
 } from '@bilik-santai/shared';
 import { Avatar } from '../components/Avatar';
 import { CountdownOverlay } from '../components/CountdownOverlay';
+import { BingoCardController } from '../controllers/BingoCardController';
 import { BluffHandController } from '../controllers/BluffHandController';
 import { BrawlPadController } from '../controllers/BrawlPadController';
 import { CardHandController } from '../controllers/CardHandController';
@@ -347,6 +348,16 @@ export function PlayerView({
             onReact={onReact}
             rotationDeg={rotationDeg}
             onFirstInteract={requestNativeLandscape}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-bingo' && (
+          <BingoCardController
+            phoneState={
+              phoneState?.gameId === 'santai-bingo' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
           />
         )}
 

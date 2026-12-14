@@ -35,7 +35,7 @@ const WEAPONS := {
 
 const HEROES := {
 	"hang_tuah": {
-		"name": "Hang Tuah", "role": "swordsman",
+		"name": "Tuah", "role": "swordsman",
 		"hp": 145, "mp": 60, "atk": 24, "speed": 265.0,
 		"portrait": "hang_tuah", "sprite": "hang_tuah"
 	},
@@ -60,17 +60,17 @@ const HEROES := {
 		"portrait": "mayang_selida", "sprite": "mayang_selida"
 	},
 	"hang_lekir": {
-		"name": "Hang Lekir", "role": "tank",
+		"name": "Lekir", "role": "tank",
 		"hp": 215, "mp": 70, "atk": 19, "speed": 245.0,
 		"portrait": "hang_lekir", "sprite": "hang_lekir"
 	},
 	"hang_lekiu": {
-		"name": "Hang Lekiu", "role": "tank",
+		"name": "Lekiu", "role": "tank",
 		"hp": 225, "mp": 70, "atk": 18, "speed": 240.0,
 		"portrait": "hang_lekiu", "sprite": "hang_lekiu"
 	},
 	"hang_jebat": {
-		"name": "Hang Jebat", "role": "tank",
+		"name": "Jebat", "role": "tank",
 		"hp": 205, "mp": 70, "atk": 22, "speed": 255.0,
 		"portrait": "hang_jebat", "sprite": "hang_jebat"
 	},
@@ -80,12 +80,12 @@ const HEROES := {
 		"portrait": "mahsuri", "sprite": "mahsuri"
 	},
 	"hang_kasturi": {
-		"name": "Hang Kasturi", "role": "support",
+		"name": "Kasturi", "role": "support",
 		"hp": 145, "mp": 105, "atk": 19, "speed": 258.0,
 		"portrait": "hang_kasturi", "sprite": "hang_kasturi"
 	},
 	"hang_nadim": {
-		"name": "Hang Nadim", "role": "support",
+		"name": "Nadim", "role": "support",
 		"hp": 130, "mp": 115, "atk": 18, "speed": 268.0,
 		"portrait": "hang_nadim", "sprite": "hang_nadim"
 	},
@@ -94,19 +94,19 @@ const HEROES := {
 const ITEMS := {
 	"enchanted_fruit": {
 		"name": "Enchanted Fruit", "cost": 80, "icon": "item_enchanted_fruit",
-		"desc": "Restores 70 HP immediately"
+		"desc": "Party +70 HP recovery"
 	},
 	"geliga": {
 		"name": "Geliga", "cost": 100, "icon": "item_geliga",
-		"desc": "Resets skill cooldowns & restores MP"
+		"desc": "Party Skill CD reset + MP"
 	},
 	"elves_mushroom": {
 		"name": "Elves Mushroom", "cost": 100, "icon": "item_elves_mushroom",
-		"desc": "Grants party Shield + 35 HP heal"
+		"desc": "Party Shield + 35 HP heal"
 	},
 	"dragon_heart": {
 		"name": "Dragon Heart", "cost": 250, "icon": "item_dragon_heart",
-		"desc": "Adds +1 Extra Life immediately"
+		"desc": "Party +1 Extra Life"
 	},
 }
 
@@ -172,8 +172,8 @@ const PAK_PANDIR_QUIZZES := [
 	},
 	{
 		"stage": 2, "category": "History",
-		"question": "Which legendary Malacca warrior wielded the mythical Keris Taming Sari alongside Hang Jebat, Kasturi, Lekir, and Lekiu?",
-		"choices": ["Si Tanggang", "Hang Tuah", "Raja Bersiong", "Pak Pandir"],
+		"question": "Which legendary Malacca warrior wielded the mythical Keris Taming Sari alongside Jebat, Kasturi, Lekir, and Lekiu?",
+		"choices": ["Si Tanggang", "Tuah", "Raja Bersiong", "Pak Pandir"],
 		"answer": 1
 	},
 	{

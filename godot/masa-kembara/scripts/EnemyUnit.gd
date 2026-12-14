@@ -52,6 +52,14 @@ func setup(eid: String, k: String, title: String, max_h: float, dmg: float, spd:
 
 func _ready() -> void:
 	home_pos = position
+	collision_layer = 4
+	collision_mask = 1
+	var col_shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 18.0 if is_boss else 13.0
+	col_shape.shape = circle
+	add_child(col_shape)
+
 	var sc := 1.68 if is_boss else 1.15
 	if kind == "naga":
 		sc = 2.1
@@ -163,7 +171,7 @@ func tick_enemy(delta: float, target: HeroUnit, world_bounds: Rect2) -> void:
 
 	var desired := move_dir * spd + knock_vel
 	velocity = velocity.lerp(desired, clampf(delta * 10.0, 0.0, 1.0))
-	position += velocity * delta
+	move_and_slide()
 	position.x = clampf(position.x, world_bounds.position.x, world_bounds.end.x)
 	position.y = clampf(position.y, world_bounds.position.y, world_bounds.end.y)
 

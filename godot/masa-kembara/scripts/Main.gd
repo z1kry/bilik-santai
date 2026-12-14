@@ -3,35 +3,41 @@ extends Node2D
 const OVERWORLD_SIZE := Vector2(3840.0, 2160.0)
 const OVERWORLD_BOUNDS := Rect2(70.0, 120.0, 3700.0, 1960.0)
 const DUNGEON_SIZE := Vector2(1920.0, 1080.0)
-const DUNGEON_BOUNDS := Rect2(120.0, 160.0, 1680.0, 820.0)
+const DUNGEON_BOUNDS := Rect2(108.0, 200.0, 1700.0, 770.0)
+const VILLAGE_SAFE_RECT := Rect2(0.0, 0.0, 1340.0, 760.0)
 
-# Kampung Town Hub Landmark Positions (NW of 3840x2160 Overworld)
+# Kampung Town Hub Landmark Positions (NW of 3840x2160 Overworld — Peaceful Safe Zone!)
 const HUB_SPAWN_POS := Vector2(815.0, 500.0)
 const HUB_GUILD_POS := Vector2(840.0, 325.0)
-const HUB_SULTAN_POS := Vector2(705.0, 455.0)
-const HUB_MERCHANT_POS := Vector2(955.0, 425.0)
+const HUB_MAHMUD_POS := Vector2(705.0, 455.0)
+const HUB_MERCHANT_POS := Vector2(955.0, 445.0)
 const HUB_BLACKSMITH_POS := Vector2(1145.0, 555.0)
 
-# Open World Landmark Anchors
-const OW_BATU_BELAH_POS := Vector2(1820.0, 415.0)
-const OW_HARBOUR_POS := Vector2(3040.0, 470.0)
-const OW_MISTY_WOODS_POS := Vector2(1980.0, 1060.0)
-const OW_ISTANA_POS := Vector2(3260.0, 1060.0)
-const OW_PUZZLE_GLADE_POS := Vector2(590.0, 1740.0)
-const OW_TASIK_CHINI_POS := Vector2(1960.0, 1740.0)
-const OW_RAGNAROK_POS := Vector2(3220.0, 1750.0)
+# Open World Landmark Anchors (all verified cleanly outside colliders!)
+const OW_TRAINING_POS := Vector2(1540.0, 505.0)
+const OW_BATU_BELAH_POS := Vector2(1820.0, 440.0)
+const OW_HARBOUR_POS := Vector2(2940.0, 480.0)
+const OW_MISTY_WOODS_POS := Vector2(1980.0, 1100.0)
+const OW_ISTANA_POS := Vector2(3120.0, 1120.0)
+const OW_PUZZLE_GLADE_POS := Vector2(590.0, 1415.0)
+const OW_TASIK_CHINI_POS := Vector2(1960.0, 1465.0)
+const OW_RAGNAROK_POS := Vector2(3040.0, 1740.0)
 
 # Batu Belah 4-Chamber Interior Anchors (1920x1080)
 const DG_EXIT_POS := Vector2(185.0, 315.0)
 const DG_BURAGAS_POS := Vector2(490.0, 315.0)
-const DG_PONTIANAK_POS := Vector2(1420.0, 315.0)
-const DG_BUNIAN_POS := Vector2(465.0, 820.0)
+const DG_PONTIANAK_POS := Vector2(1390.0, 345.0)
+const DG_BUNIAN_POS := Vector2(450.0, 810.0)
 const DG_INFINITE_DOOR_POS := Vector2(1610.0, 785.0)
 
 var bridge: WebBridge
 var camera: Camera2D
 var backdrop: Sprite2D
+var maze_visual_layer: Node2D
+var collider_layer: Node2D
 var fx_layer: Node2D
+var path_line: Line2D
+var path_dots: Array[ColorRect] = []
 var ysort_world: Node2D
 
 var npc_nodes: Array[Node2D] = []
@@ -46,7 +52,7 @@ var projectiles: Array[Dictionary] = []
 var danger_zones: Array[Dictionary] = []
 var spectator_ids: Array[String] = []
 
-var world_zone: String = "overworld" # "overworld" or "batu_belah"
+var world_zone: String = "overworld" # "overworld", "batu_belah", or "pak_pandir_maze"
 var current_region_id: String = "kampung_hub"
 var current_region_name: String = "Kampung Town Hub"
 var chapter: int = 1
@@ -55,7 +61,7 @@ var quest_accepted: bool = false
 var objective_text: String = "Select your Malaysian Heroes on your phone!"
 var ui_mode: String = "hero-select"
 
-var active_dialogue_speaker: String = "Sultan Mahmud Shah"
+var active_dialogue_speaker: String = "Mahmud Shah"
 var active_dialogue_portrait: String = "sultan_mahmud"
 var active_dialogue_text: String = "Welcome to Masa Kembara! Choose your Malaysian hero on your phone to begin."
 
@@ -74,6 +80,16 @@ var sync_acc: float = 0.0
 var game_finished: bool = false
 var selected_heroes_map: Dictionary = {}
 var pulse_t: float = 0.0
+
+# New v3 Timers & Maze State
+var swordsman_combat_timer: float = 0.0
+var dungeon_exit_timer: float = 0.0
+var pending_summon: Dictionary = {} # {"timer": float, "label": String, "key": String}
+var maze_spawn_pos: Vector2 = Vector2(224.0, 594.0)
+var maze_exit_pos: Vector2 = Vector2(1056.0, 178.0)
+var maze_center_pos: Vector2 = Vector2(640.0, 386.0)
+var maze_bounds: Rect2 = Rect2(140.0, 100.0, 1000.0, 560.0)
+var maze_quiz_triggered: bool = false
 
 # HUD Nodes
 var hud_layer: CanvasLayer
@@ -112,8 +128,30 @@ func _ready() -> void:
 	backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(backdrop)
 
+	maze_visual_layer = Node2D.new()
+	add_child(maze_visual_layer)
+
+	collider_layer = Node2D.new()
+	add_child(collider_layer)
+
 	fx_layer = Node2D.new()
 	add_child(fx_layer)
+
+	path_line = Line2D.new()
+	path_line.width = 6.0
+	path_line.default_color = Color(1.0, 0.88, 0.25, 0.72)
+	path_line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	path_line.end_cap_mode = Line2D.LINE_CAP_ROUND
+	path_line.joint_mode = Line2D.LINE_JOINT_ROUND
+	fx_layer.add_child(path_line)
+
+	for i in range(18):
+		var dot := ColorRect.new()
+		dot.color = Color(1.0, 0.94, 0.35, 0.95)
+		dot.size = Vector2(10, 10)
+		dot.visible = false
+		fx_layer.add_child(dot)
+		path_dots.append(dot)
 
 	ysort_world = Node2D.new()
 	ysort_world.y_sort_enabled = true
@@ -133,6 +171,8 @@ func _ready() -> void:
 		_init_room([{"id": "local_1", "name": "Zikry", "isBot": false}])
 
 func _active_bounds() -> Rect2:
+	if world_zone == "pak_pandir_maze":
+		return maze_bounds
 	return OVERWORLD_BOUNDS if world_zone == "overworld" else DUNGEON_BOUNDS
 
 # ─── Warm Stardew Wooden HUD, Live Mini-Map & Weapon/Item Hotbar ────────
@@ -375,6 +415,12 @@ func _show_region_banner(title: String, rec_lv: int) -> void:
 
 # ─── Seamless Overworld & Batu Belah 4-Chamber Dungeon Builders ─────────
 func _clear_zone_entities() -> void:
+	dungeon_exit_timer = 0.0
+	pending_summon.clear()
+	for c in collider_layer.get_children():
+		c.queue_free()
+	for mv in maze_visual_layer.get_children():
+		mv.queue_free()
 	for n in npc_nodes:
 		n.queue_free()
 	npc_nodes.clear()
@@ -400,9 +446,13 @@ func _clear_zone_entities() -> void:
 func _enter_overworld(spawn_pos: Vector2) -> void:
 	_clear_zone_entities()
 	world_zone = "overworld"
+	backdrop.visible = true
 	if ResourceLoader.exists("res://assets/maps/overworld.jpg"):
 		backdrop.texture = load("res://assets/maps/overworld.jpg")
 	backdrop.scale = Vector2(2.0, 2.0)
+
+	# Build solid physical obstacle colliders (buildings, trees, river/bridges, lakes, fences, cliffs, ocean!)
+	WorldColliders.build_overworld_colliders(collider_layer)
 
 	camera.limit_left = 0
 	camera.limit_top = 0
@@ -411,63 +461,68 @@ func _enter_overworld(spawn_pos: Vector2) -> void:
 	minimap_panel.visible = true
 
 	for i in range(heroes.size()):
-		heroes[i].position = spawn_pos + Vector2((i - 1) * 52.0, 18.0 * i)
+		heroes[i].position = spawn_pos + Vector2((i - 1) * 34.0, 14.0 * i)
 	camera.position = spawn_pos
 
-	# Spawn Authentic Town Hub NPCs (Real Extracted 4-Dir Sprites!)
+	# Spawn Authentic Town Hub NPCs (no "Sultan" or "Hang" titles + solid foot colliders!)
 	_spawn_npc("che_siti", "Guild: Che Siti Wan Kembang", HUB_GUILD_POS)
-	_spawn_npc("sultan_mahmud", "Sultan Mahmud Shah", HUB_SULTAN_POS)
+	_spawn_npc("sultan_mahmud", "Mahmud Shah", HUB_MAHMUD_POS)
 	_spawn_npc("puteri_saadong", "Merchant: Puteri Saadong", HUB_MERCHANT_POS)
 	_spawn_npc("awang_sulung", "Blacksmith: Awang Sulung", HUB_BLACKSMITH_POS)
-	_spawn_npc("pak_pandir", "Pak Pandir (Quiz Glade)", OW_PUZZLE_GLADE_POS)
+	_spawn_npc("pak_pandir", "Pak Pandir (Maze Gate)", OW_PUZZLE_GLADE_POS + Vector2(56, 0))
 
-	# Spawn Open World Landmarks & Drop Chests across all 8 regions!
+	# Spawn Open World Landmarks & Auto-Open Drop Chests on verified walkable spots!
 	_spawn_beacon(OW_BATU_BELAH_POS, "Batu Belah Cavern", Color(0.75, 0.35, 1.0))
+	_spawn_beacon(OW_PUZZLE_GLADE_POS, "Ch.7 Stone Maze Arch", Color(0.25, 0.95, 0.65))
 	_spawn_beacon(HUB_GUILD_POS + Vector2(0, 28), "Guild Hall", Color(1.0, 0.85, 0.25))
 	_spawn_beacon(HUB_MERCHANT_POS + Vector2(0, 28), "Merchant Stall", Color(0.25, 0.92, 0.55))
 	_spawn_beacon(HUB_BLACKSMITH_POS + Vector2(0, 28), "Blacksmith Forge", Color(1.0, 0.52, 0.18))
 
 	var chest_spots := [
-		Vector2(540.0, 960.0),    # Sawah Padi
-		Vector2(1580.0, 480.0),   # Batu Belah Bridge
-		Vector2(2880.0, 390.0),   # Cursed Harbour Beach
-		Vector2(2260.0, 1020.0),  # Misty Bamboo Woods
-		Vector2(3020.0, 1140.0),  # Istana Bersiong Steps
-		Vector2(340.0, 1520.0),   # Puzzle Glade Corner
-		Vector2(2180.0, 1660.0),  # Tasik Chini Pier
-		Vector2(3420.0, 1880.0),  # Ragnarok Jungle Banyan
+		Vector2(1020.0, 860.0),   # Village South Stairs Overlook
+		Vector2(1580.0, 480.0),   # Batu Belah Trail
+		Vector2(2860.0, 390.0),   # Cursed Harbour Beach
+		Vector2(2180.0, 1080.0),  # Misty Bamboo Woods Clearing
+		Vector2(3020.0, 1140.0),  # Istana Bersiong Courtyard
+		Vector2(1220.0, 1490.0),  # Puzzle Glade Road
+		Vector2(2490.0, 1660.0),  # Tasik Chini East Road
+		Vector2(3460.0, 1840.0),  # Ragnarok Jungle Clearing
 	]
 	for idx in range(chest_spots.size()):
 		_spawn_drop_chest(chest_spots[idx], idx + 1)
 
-	# Populate Soft-Guided Roaming Regional Monsters so the Open World feels alive!
+	# Populate Soft-Guided Roaming Regional Monsters (strictly outside Kampung Village!)
 	_spawn_roaming_overworld_mobs()
 	_detect_current_region(true)
 
 func _spawn_roaming_overworld_mobs() -> void:
 	# Batu Belah Ridge (Lv.2)
-	_spawn_enemy("buragas", "Wild Buragas", Vector2(1680, 560), 75.0, 9.0, 102.0, false, true, "batu_belah_ext")
-	_spawn_enemy("buragas", "Wild Buragas", Vector2(2040, 520), 75.0, 9.0, 102.0, false, true, "batu_belah_ext")
+	_spawn_enemy("buragas", "Wild Buragas", Vector2(1680, 520), 75.0, 9.0, 102.0, false, true, "batu_belah_ext")
+	_spawn_enemy("buragas", "Wild Buragas", Vector2(1970, 500), 75.0, 9.0, 102.0, false, true, "batu_belah_ext")
 	# Cursed Harbour (Lv.4)
-	_spawn_enemy("pirate", "Harbour Pirate", Vector2(2920, 470), 115.0, 13.0, 118.0, false, true, "cursed_harbour")
-	_spawn_enemy("pirate", "Ranked Pirate", Vector2(3190, 540), 130.0, 15.0, 122.0, false, true, "cursed_harbour")
+	_spawn_enemy("pirate", "Harbour Pirate", Vector2(2820, 470), 115.0, 13.0, 118.0, false, true, "cursed_harbour")
+	_spawn_enemy("pirate", "Ranked Pirate", Vector2(3040, 540), 130.0, 15.0, 122.0, false, true, "cursed_harbour")
 	# Misty Bamboo Woods (Lv.5)
-	_spawn_enemy("penanggal", "Misty Penanggal", Vector2(1820, 1020), 135.0, 15.0, 132.0, false, true, "misty_woods")
-	_spawn_enemy("orang_minyak", "Orang Minyak", Vector2(2160, 1100), 155.0, 16.0, 138.0, false, true, "misty_woods")
+	_spawn_enemy("penanggal", "Misty Penanggal", Vector2(1870, 1060), 135.0, 15.0, 132.0, false, true, "misty_woods")
+	_spawn_enemy("orang_minyak", "Orang Minyak", Vector2(2140, 1120), 155.0, 16.0, 138.0, false, true, "misty_woods")
 	# Istana Bersiong (Lv.6)
-	_spawn_enemy("guard", "Possessed Guard", Vector2(3080, 1020), 170.0, 18.0, 124.0, false, true, "istana_bersiong")
-	_spawn_enemy("vampire", "Castle Vampire", Vector2(3420, 1080), 185.0, 19.0, 138.0, false, true, "istana_bersiong")
+	_spawn_enemy("guard", "Possessed Guard", Vector2(3020, 1090), 170.0, 18.0, 124.0, false, true, "istana_bersiong")
+	_spawn_enemy("vampire", "Castle Vampire", Vector2(3260, 1130), 185.0, 19.0, 138.0, false, true, "istana_bersiong")
 	# Berserk Ragnarok Jungle (Lv.9)
-	_spawn_enemy("pak_belang", "Jungle Pak Belang", Vector2(3140, 1680), 250.0, 22.0, 148.0, false, true, "ragnarok_jungle")
+	_spawn_enemy("pak_belang", "Jungle Pak Belang", Vector2(3020, 1780), 250.0, 22.0, 148.0, false, true, "ragnarok_jungle")
 
 func _enter_batu_belah_dungeon() -> void:
 	_clear_zone_entities()
 	world_zone = "batu_belah"
 	current_region_id = "batu_belah_dungeon"
 	current_region_name = "Batu Belah 4-Chamber Dungeon"
+	backdrop.visible = true
 	if ResourceLoader.exists("res://assets/maps/batu_belah_dungeon.jpg"):
 		backdrop.texture = load("res://assets/maps/batu_belah_dungeon.jpg")
 	backdrop.scale = Vector2(1.2, 1.2)
+
+	# Solid Dungeon Stone Wall & Void Colliders (cannot cross walls!)
+	WorldColliders.build_dungeon_colliders(collider_layer)
 
 	camera.limit_left = 0
 	camera.limit_top = 0
@@ -476,7 +531,7 @@ func _enter_batu_belah_dungeon() -> void:
 	minimap_panel.visible = false
 
 	for i in range(heroes.size()):
-		heroes[i].position = DG_EXIT_POS + Vector2(60.0 + i * 36.0, 10.0)
+		heroes[i].position = DG_EXIT_POS + Vector2(56.0 + i * 32.0, 10.0)
 	camera.position = DG_BURAGAS_POS
 
 	# Exit Portal back to Open World
@@ -491,22 +546,57 @@ func _enter_batu_belah_dungeon() -> void:
 	_spawn_beacon(DG_PONTIANAK_POS, "Stage 2: Pontianak Wing", Color(0.55, 0.85, 1.0))
 	_spawn_beacon(DG_BUNIAN_POS, "Stage 3: Orang Bunian Wing", Color(0.25, 1.0, 0.85))
 
-	_spawn_drop_chest(Vector2(640, 390), 101)
-	_spawn_drop_chest(Vector2(1520, 400), 102)
+	_spawn_drop_chest(Vector2(620, 390), 101)
+	_spawn_drop_chest(Vector2(1460, 410), 102)
 	_spawn_drop_chest(Vector2(340, 880), 103)
 
-	# Populate Chamber Guardians inside their exact rooms!
+	# Populate Chamber Guardians inside their exact walkable rooms!
 	if int(dungeon_clears["buragas"]) < 2:
-		_spawn_enemy("buragas", "Dungeon Buragas", Vector2(540, 270), 95.0, 11.0, 108.0, false, true, "dg_buragas")
+		_spawn_enemy("buragas", "Dungeon Buragas", Vector2(540, 290), 95.0, 11.0, 108.0, false, true, "dg_buragas")
 		_spawn_enemy("buragas", "Dungeon Buragas", Vector2(440, 370), 95.0, 11.0, 108.0, false, true, "dg_buragas")
 	if int(dungeon_clears["pontianak"]) < 2:
-		_spawn_enemy("pontianak", "Dungeon Pontianak", Vector2(1460, 290), 120.0, 14.0, 128.0, false, true, "dg_pontianak")
-		_spawn_enemy("pontianak", "Dungeon Pontianak", Vector2(1340, 360), 120.0, 14.0, 128.0, false, true, "dg_pontianak")
+		_spawn_enemy("pontianak", "Dungeon Pontianak", Vector2(1420, 290), 120.0, 14.0, 128.0, false, true, "dg_pontianak")
+		_spawn_enemy("pontianak", "Dungeon Pontianak", Vector2(1330, 370), 120.0, 14.0, 128.0, false, true, "dg_pontianak")
 	if int(dungeon_clears["bunian"]) < 2:
 		_spawn_enemy("bunian", "Orang Bunian", Vector2(465, 790), 110.0, 13.0, 132.0, false, true, "dg_bunian")
 		_spawn_enemy("bunian", "Orang Bunian", Vector2(560, 860), 110.0, 13.0, 132.0, false, true, "dg_bunian")
 
 	_show_region_banner("Batu Belah Batu Bertangkup Dungeon", 3)
+	_sync_phones()
+
+func _enter_pak_pandir_maze() -> void:
+	_clear_zone_entities()
+	world_zone = "pak_pandir_maze"
+	current_region_id = "pak_pandir_maze"
+	current_region_name = "Pak Pandir's Stone Maze (Eagle-Eye View)"
+	backdrop.visible = false
+	minimap_panel.visible = false
+	maze_quiz_triggered = false
+
+	var mdata := WorldColliders.build_pak_pandir_maze(collider_layer, maze_visual_layer)
+	maze_spawn_pos = mdata["spawn"]
+	maze_exit_pos = mdata["exit"]
+	maze_center_pos = mdata["center"]
+	maze_bounds = mdata["bounds"]
+
+	camera.limit_left = -200
+	camera.limit_top = -200
+	camera.limit_right = 1480
+	camera.limit_bottom = 920
+	camera.position = maze_center_pos
+	camera.zoom = Vector2(0.95, 0.95)
+
+	for i in range(heroes.size()):
+		heroes[i].position = maze_spawn_pos + Vector2((i - 1) * 18.0, 8.0)
+
+	_spawn_beacon(maze_spawn_pos, "Maze Entrance", Color(0.35, 0.85, 1.0))
+	_spawn_beacon(maze_exit_pos, "Pak Pandir Shrine", Color(1.0, 0.85, 0.25))
+	_spawn_npc("pak_pandir", "Pak Pandir (Answer Quiz!)", maze_exit_pos + Vector2(0, -18))
+
+	objective_text = "Ch.7 Eagle-Eye Maze: Navigate the hedge maze to reach Pak Pandir!"
+	_show_region_banner("Pak Pandir's Maze — Eagle-Eye View", 7)
+	_show_dialogue("Pak Pandir", "pak_pandir", "Hehe! Find your way through my hedge maze from above! Reach me at the golden shrine to unlock my 3 riddles!")
+	ui_mode = "dialogue"
 	_sync_phones()
 
 func _spawn_npc(sprite_key: String, title: String, pos: Vector2) -> void:
@@ -546,6 +636,8 @@ func _spawn_npc(sprite_key: String, title: String, pos: Vector2) -> void:
 
 	ysort_world.add_child(n)
 	npc_nodes.append(n)
+	# Solid foot collider so players cannot walk through NPC characters!
+	WorldColliders.add_circle(collider_layer, pos, 14.0)
 
 func _spawn_beacon(pos: Vector2, caption: String, col: Color) -> void:
 	var n := Node2D.new()
@@ -673,7 +765,7 @@ func _init_room(players: Array) -> void:
 	quest_accepted = false
 	ui_mode = "hero-select"
 	objective_text = "Chapter 1: Select your Hero on your phone (P1 Swordsman compulsory)!"
-	_show_dialogue("Sultan Mahmud Shah", "sultan_mahmud", "Welcome to Masa Kembara! Choose your Malaysian hero on your phone to begin your open-world journey.")
+	_show_dialogue("Mahmud Shah", "sultan_mahmud", "Welcome to Masa Kembara! Choose your Malaysian hero on your phone to begin your open-world journey.")
 	_check_hero_selection_complete()
 	_sync_phones()
 
@@ -724,11 +816,17 @@ func _handle_player_input(player_id: String, inp: Dictionary) -> void:
 			if party_gold >= cost:
 				party_gold -= cost
 				if iid == "dragon_heart":
-					hero.lives += 1
-					_show_toast("%s gained +1 Extra Life from Dragon Heart!" % hero.player_name)
+					for ally in heroes:
+						ally.lives += 1
+						if ally.dead_permanently:
+							ally.dead_permanently = false
+							ally.hp = ally.max_hp
+							ally.mp = ally.max_mp
+							ally.modulate = Color(1, 1, 1, 1)
+					_show_toast("Dragon Heart shared! Every hero gained +1 Extra Life!")
 				else:
 					hero.items[iid] = int(hero.items.get(iid, 0)) + 1
-					_show_toast("%s bought %s!" % [hero.player_name, GameData.ITEMS[iid]["name"]])
+					_show_toast("%s bought %s (Shared Party Effect)!" % [hero.player_name, GameData.ITEMS[iid]["name"]])
 				_sync_phones()
 		return
 
@@ -797,10 +895,10 @@ func _check_hero_selection_complete() -> void:
 			return
 	ui_mode = "explore"
 	sub_stage = 1
-	objective_text = "Ch.1 Training: Defeat the 3 Training Buragas in Kampung Town Square!"
-	_show_dialogue("Sultan Mahmud Shah", "sultan_mahmud", "Splendid choices! Test your starter weapons on these 3 Training Buragas right here in Kampung Square!")
+	objective_text = "Ch.1 Training: Follow the blinking path east outside the village & defeat 3 Training Buragas!"
+	_show_dialogue("Mahmud Shah", "sultan_mahmud", "Kampung Village is strictly peaceful! Follow the blinking golden path east outside the village gate to test your weapons on 3 Training Buragas!")
 	for i in range(3):
-		_spawn_enemy("buragas", "Training Buragas", HUB_SPAWN_POS + Vector2(-110.0 + i * 110.0, 125.0), 52.0, 6.0, 90.0, false, false, "ch1_training")
+		_spawn_enemy("buragas", "Training Buragas", OW_TRAINING_POS + Vector2(-70.0 + i * 70.0, 20.0 * (i - 1)), 52.0, 6.0, 90.0, false, false, "ch1_training")
 
 func _complete_companion_hire(pick_id: String) -> void:
 	if heroes.size() == 1:
@@ -828,8 +926,8 @@ func _check_ch2_completion() -> void:
 		return
 	if ch2_visited["guild"] and ch2_visited["merchant"] and ch2_visited["blacksmith"] and heroes.size() >= 3:
 		chapter = 3
-		objective_text = "Ch.3: Walk east to Batu Belah Cavern (Purple Cave) & train inside!"
-		_show_dialogue("Sultan Mahmud Shah", "sultan_mahmud", "Excellent! Follow the golden marker east to the Batu Belah Cavern to unlock Skills 2 & 3 and gather Upgrade Gems!")
+		objective_text = "Ch.3: Follow the blinking path east to Batu Belah Cavern & train inside!"
+		_show_dialogue("Mahmud Shah", "sultan_mahmud", "Excellent! Follow the blinking golden path east to the Batu Belah Cavern to unlock Skills 1 & 2 and gather Upgrade Gems!")
 
 func _try_interact(hero: HeroUnit) -> void:
 	# First check any nearby unopened Drop Chest!
@@ -874,26 +972,30 @@ func _try_interact(hero: HeroUnit) -> void:
 			ui_mode = "blacksmith"
 			_show_dialogue("Awang Sulung", "awang_sulung", "Bring me Upgrade Gems & Gold! I can forge your starter weapon all the way from Lv.1 to Lv.5!")
 			_sync_phones()
-		elif pos.distance_to(HUB_SULTAN_POS) < 110.0:
+		elif pos.distance_to(HUB_MAHMUD_POS) < 110.0:
 			if chapter == 6:
 				ui_mode = "guild"
-				_show_dialogue("Sultan Mahmud Shah", "sultan_mahmud", "False King Raja Bersiong occupies the volcanic Old Castle to the east! Accept to reclaim my throne!")
+				_show_dialogue("Mahmud Shah", "sultan_mahmud", "False King Raja Bersiong occupies the volcanic Old Castle to the east! Accept to reclaim our land!")
 			else:
-				_show_dialogue("Sultan Mahmud Shah", "sultan_mahmud", "Explore the open world freely, hero! Check the golden marker on your top-right mini-map for your active quest.")
+				_show_dialogue("Mahmud Shah", "sultan_mahmud", "Explore the open world freely, hero! Follow the blinking golden path and remember to cross rivers using the wooden bridges!")
 				ui_mode = "dialogue"
 			_sync_phones()
 		elif pos.distance_to(OW_BATU_BELAH_POS) < 120.0:
 			_enter_batu_belah_dungeon()
-		elif pos.distance_to(OW_PUZZLE_GLADE_POS) < 125.0:
+		elif pos.distance_to(OW_PUZZLE_GLADE_POS) < 135.0:
 			if chapter == 7:
-				quiz_index = 0
-				ui_mode = "quiz"
-				_show_dialogue("Pak Pandir", "pak_pandir", "Aha! Answer my 3 Malaysian folklore riddles to earn safe passage to Tasik Chini!")
-				_sync_phones()
+				_enter_pak_pandir_maze()
 			else:
-				_show_dialogue("Pak Pandir", "pak_pandir", "Hehe, enjoying my stone maze? Return here in Chapter 7 for my famous 3-stage Quiz Challenge!")
+				_show_dialogue("Pak Pandir", "pak_pandir", "Hehe, admiring my stone maze? Return here in Chapter 7 to run my Eagle-Eye Maze & 3-stage Quiz Challenge!")
 				ui_mode = "dialogue"
 				_sync_phones()
+	elif world_zone == "pak_pandir_maze":
+		if pos.distance_to(maze_exit_pos) < 115.0:
+			quiz_index = 0
+			ui_mode = "quiz"
+			maze_quiz_triggered = true
+			_show_dialogue("Pak Pandir", "pak_pandir", "Aha! You beat my hedge maze! Now answer my 3 Malaysian folklore riddles to unlock Tasik Chini!")
+			_sync_phones()
 	else:
 		# Inside Batu Belah 4-Chamber Dungeon
 		if pos.distance_to(DG_EXIT_POS) < 120.0:
@@ -909,7 +1011,7 @@ func _try_interact(hero: HeroUnit) -> void:
 				_sync_phones()
 		elif pos.distance_to(DG_BURAGAS_POS) < 120.0 or pos.distance_to(DG_PONTIANAK_POS) < 120.0 or pos.distance_to(DG_BUNIAN_POS) < 120.0:
 			ui_mode = "dungeon-select"
-			_show_dialogue("Batu Belah Altar", "sultan_mahmud", "Pick a Training Wing & Difficulty (max 2 clears per wing) to earn Upgrade Gems and unlock Skills 2 & 3!")
+			_show_dialogue("Batu Belah Altar", "sultan_mahmud", "Pick a Training Wing & Difficulty (max 2 clears per wing) to earn Upgrade Gems and unlock Skills 1 & 2!")
 			_sync_phones()
 
 func _total_dungeon_clears() -> int:
@@ -974,21 +1076,19 @@ func _trigger_openworld_chapter_encounter(reg_id: String) -> void:
 		_spawn_enemy("vampire", "Castle Vampire", OW_ISTANA_POS + Vector2(80, 20), 185.0, 19.0, 138.0, false, false, "story")
 	elif chapter == 8 and reg_id == "tasik_chini":
 		sub_stage = 1
-		objective_text = "Ch.8 BOSS: Survive Naga Tasik Chini for 120s, then Swordsman finishes it!"
-		_show_dialogue("Naga Tasik Chini", "sultan_mahmud", "The Ancient Dragon rises from the Lotus Lake! Survive its wrath until it tires, then strike with your Keris!")
-		var naga := _spawn_enemy("naga", "Naga Tasik Chini", OW_TASIK_CHINI_POS, 540.0, 24.0, 118.0, true, false, "story")
+		objective_text = "Ch.8 BOSS: Survive Naga Tasik Chini (2x Power!) for 120s, then Swordsman finishes it!"
+		_show_dialogue("Naga Tasik Chini", "sultan_mahmud", "The Ancient Dragon rises from the Lotus Lake with DOUBLE HP & DOUBLE wrath! Survive until it tires, then strike with your Keris!")
+		var naga := _spawn_enemy("naga", "Naga Tasik Chini", OW_TASIK_CHINI_POS, 1080.0, 48.0, 118.0, true, false, "story")
 		naga.naga_mode = true
 		naga.naga_sustain_left = 120.0
 	elif chapter == 9 and reg_id == "ragnarok_jungle":
 		sub_stage = 1
-		objective_text = "Ch.9 RAGNAROK: Slay all 3 Apex Beasts (each targets a class role)!"
-		_show_toast("BERSERK RAGNAROK! Match your class against the 3 Apex Beasts!")
-		var b1 := _spawn_enemy("sang_kelembai", "Sang Kelembai (Swordsman)", OW_RAGNAROK_POS + Vector2(-110, -40), 340.0, 22.0, 118.0, true, false, "story")
+		objective_text = "Ch.9 RAGNAROK (Summon 1/3): Defeat Sang Kelembai & Jungle Pack!"
+		_show_toast("BERSERK RAGNAROK — SUMMON 1/3 BEGINS!")
+		var b1 := _spawn_enemy("sang_kelembai", "Sang Kelembai (Wave 1)", OW_RAGNAROK_POS + Vector2(-80, -30), 340.0, 22.0, 118.0, true, false, "story")
 		b1.target_role_lock = "swordsman"
-		var b2 := _spawn_enemy("pak_belang", "Pak Belang (Mage)", OW_RAGNAROK_POS + Vector2(110, -40), 310.0, 23.0, 146.0, true, false, "story")
-		b2.target_role_lock = "mage"
-		var b3 := _spawn_enemy("bujang_senang", "Bujang Senang (Tank/Supp)", OW_RAGNAROK_POS + Vector2(0, 75), 370.0, 21.0, 126.0, true, false, "story")
-		b3.target_role_lock = "tank"
+		_spawn_enemy("buragas", "Jungle Buragas", OW_RAGNAROK_POS + Vector2(95, -45), 150.0, 16.0, 118.0, false, false, "story")
+		_spawn_enemy("buragas", "Jungle Buragas", OW_RAGNAROK_POS + Vector2(60, 75), 150.0, 16.0, 118.0, false, false, "story")
 
 func _start_infinite_floor_wave() -> void:
 	infinite_floor = maxi(1, infinite_floor)
@@ -1017,8 +1117,10 @@ func _handle_quiz_answer(choice_idx: int) -> void:
 			ui_mode = "explore"
 			_hide_dialogue()
 			chapter = 8
-			objective_text = "Ch.8: Walk east to Tasik Chini Lotus Lake to face Naga Tasik Chini!"
-			_show_dialogue("Pak Pandir", "pak_pandir", "Brilliant minds! March east to the Lotus Lake of Tasik Chini — Naga Tasik Chini awaits!")
+			if world_zone == "pak_pandir_maze":
+				_enter_overworld(Vector2(1250.0, 1490.0))
+			objective_text = "Ch.8: Follow the blinking path east to Tasik Chini Lotus Lake to face Naga Tasik Chini!"
+			_show_dialogue("Pak Pandir", "pak_pandir", "Brilliant minds! March east along the blinking path to Tasik Chini — Naga Tasik Chini awaits with double power!")
 	else:
 		for h in heroes:
 			h.take_damage(18.0)
@@ -1046,7 +1148,13 @@ func _spawn_enemy(kind: String, title: String, pos: Vector2, max_h: float, dmg: 
 func _perform_hero_attack(hero: HeroUnit) -> void:
 	if hero.dead_permanently or hero.respawn_timer > 0.0 or hero.atk_cd > 0.0:
 		return
-	hero.atk_cd = 0.34
+	# NPC Mage basic attack CD is strictly 4.0 seconds!
+	if hero.is_npc and hero.role == "mage":
+		hero.atk_cd = 4.0
+	else:
+		hero.atk_cd = 0.34
+	if hero.role == "swordsman":
+		swordsman_combat_timer = 6.5
 	var dmg := hero.get_effective_atk()
 	hero.trigger_slash_visual(Color(1.0, 0.90, 0.35), false)
 
@@ -1073,6 +1181,9 @@ func _perform_hero_skill(hero: HeroUnit, slot: int) -> void:
 		return
 	if slot == 3 and hero.skill3_cd > 0.0:
 		return
+
+	if hero.role == "swordsman":
+		swordsman_combat_timer = 6.5
 
 	if slot == 2:
 		hero.skill2_cd = hero.get_skill2_max_cd()
@@ -1123,19 +1234,26 @@ func _use_consumable(hero: HeroUnit, iid: String) -> void:
 	if count <= 0:
 		return
 	hero.items[iid] = count - 1
+	# ALL consumed item effects are shared across EVERY living party hero!
 	if iid == "enchanted_fruit":
-		hero.heal_amount(70.0)
-		_spawn_floating_text(hero.position + Vector2(0, -52), "+70 HP!", Color(0.35, 1.0, 0.45))
+		for ally in heroes:
+			ally.heal_amount(70.0)
+		_spawn_floating_text(hero.position + Vector2(0, -52), "Party +70 HP!", Color(0.35, 1.0, 0.45))
+		_show_toast("%s shared Enchanted Fruit! Everyone recovered +70 HP!" % hero.player_name)
 	elif iid == "geliga":
-		hero.skill2_cd = 0.0
-		hero.skill3_cd = 0.0
-		hero.mp = hero.max_mp
-		_spawn_floating_text(hero.position + Vector2(0, -52), "Cooldowns Reset!", Color(0.35, 0.9, 1.0))
+		for ally in heroes:
+			if not ally.dead_permanently:
+				ally.skill2_cd = 0.0
+				ally.skill3_cd = 0.0
+				ally.mp = ally.max_mp
+		_spawn_floating_text(hero.position + Vector2(0, -52), "Party Cooldowns Reset!", Color(0.35, 0.9, 1.0))
+		_show_toast("%s shared Geliga! All party skills & MP reset!" % hero.player_name)
 	elif iid == "elves_mushroom":
 		for ally in heroes:
 			ally.shield_timer = 6.0
 			ally.heal_amount(35.0)
-		_spawn_floating_text(hero.position + Vector2(0, -52), "Party Shield!", Color(0.75, 1.0, 0.45))
+		_spawn_floating_text(hero.position + Vector2(0, -52), "Party Shield +35 HP!", Color(0.75, 1.0, 0.45))
+		_show_toast("%s shared Elves Mushroom! Full Party Shield + 35 HP!" % hero.player_name)
 	_sync_phones()
 
 func _aim_dir_for_hero(hero: HeroUnit) -> Vector2:
@@ -1207,7 +1325,7 @@ func _apply_hit_to_enemy(e: EnemyUnit, dmg: float, hero: HeroUnit, knock: Vector
 		enemies.erase(e)
 		e.queue_free()
 
-		# Unlock Skills 2 & 3 when clearing any Batu Belah Dungeon chamber room!
+		# Unlock Skills 1 & 2 when clearing any Batu Belah Dungeon chamber room!
 		if world_zone == "batu_belah" and reg in ["dg_buragas", "dg_pontianak", "dg_bunian"]:
 			var left_in_room := 0
 			for rem in enemies:
@@ -1219,79 +1337,122 @@ func _apply_hit_to_enemy(e: EnemyUnit, dmg: float, hero: HeroUnit, knock: Vector
 				for h in heroes:
 					h.skills_unlocked = true
 					h.gems += 1
-				_show_toast("%s Room Cleared! Skills 2 & 3 UNLOCKED + Upgrade Gem!" % wkey.capitalize())
+				_show_toast("%s Room Cleared! Skills 1 & 2 UNLOCKED + Upgrade Gem!" % wkey.capitalize())
 				if chapter == 3:
 					chapter = 4
-					objective_text = "Ch.4: Forge Lv.2+ weapons at Kampung Blacksmith, then march NE to Cursed Harbour!"
+					objective_text = "Ch.4: Forge Lv.2+ weapons at Kampung Blacksmith, then follow path NE to Cursed Harbour!"
+				if enemies.size() == 0 and chapter < 10:
+					dungeon_exit_timer = 5.0
 				_sync_phones()
 		elif not was_roaming and not _has_story_enemies():
 			_on_story_stage_cleared()
+
+func _schedule_delayed_summon(key: String, label: String, delay_sec: float = 3.0) -> void:
+	pending_summon = {"key": key, "label": label, "timer": delay_sec}
+	_show_toast("%s in %ds..." % [label, int(ceilf(delay_sec))], delay_sec + 0.5)
+
+func _execute_pending_summon(key: String) -> void:
+	if key == "ch4_boss":
+		sub_stage = 2
+		objective_text = "Ch.4 BOSS: Defeat Boss Si Tanggang on Cursed Harbour!"
+		_show_toast("Boss Si Tanggang has arrived!")
+		_spawn_enemy("si_tanggang", "Boss Si Tanggang", OW_HARBOUR_POS + Vector2(60, -25), 350.0, 20.0, 122.0, true, false, "story")
+	elif key == "ch5_boss":
+		sub_stage = 2
+		objective_text = "Ch.5 BOSS: Defeat Boss Nenek Kebayan in Misty Woods!"
+		_show_toast("Boss Nenek Kebayan emerges from the mist!")
+		_spawn_enemy("nenek_kebayan", "Boss Nenek Kebayan", OW_MISTY_WOODS_POS, 400.0, 21.0, 118.0, true, false, "story")
+	elif key == "ch6_boss":
+		sub_stage = 2
+		objective_text = "Ch.6 BOSS: Defeat False King Raja Bersiong!"
+		_show_toast("False King Raja Bersiong descends upon the courtyard!")
+		_spawn_enemy("raja_bersiong", "Boss Raja Bersiong", OW_ISTANA_POS, 470.0, 23.0, 128.0, true, false, "story")
+	elif key == "ch9_wave2":
+		sub_stage = 2
+		objective_text = "Ch.9 RAGNAROK (Summon 2/3 — Harder!): Slay Enraged Pak Belang & Shadow Beasts!"
+		_show_toast("SUMMON 2/3! Enraged Pak Belang & Shadow Beasts arrive!")
+		var b2 := _spawn_enemy("pak_belang", "Enraged Pak Belang (Wave 2)", OW_RAGNAROK_POS + Vector2(70, -40), 495.0, 30.0, 146.0, true, false, "story")
+		b2.target_role_lock = "mage"
+		_spawn_enemy("orang_minyak", "Shadow Minyak", OW_RAGNAROK_POS + Vector2(-95, 25), 235.0, 22.0, 140.0, false, false, "story")
+		_spawn_enemy("vampire", "Blood Vampire", OW_RAGNAROK_POS + Vector2(20, 90), 245.0, 23.0, 138.0, false, false, "story")
+	elif key == "ch9_wave3":
+		sub_stage = 3
+		objective_text = "Ch.9 RAGNAROK (Summon 3/3 — HARDEST!): Slay Berserk Bujang Senang & Apex Beasts!"
+		_show_toast("FINAL SUMMON 3/3! Berserk Bujang Senang & Apex Beasts awaken!")
+		var b3 := _spawn_enemy("bujang_senang", "Berserk Bujang Senang (Wave 3)", OW_RAGNAROK_POS, 680.0, 38.0, 132.0, true, false, "story")
+		b3.target_role_lock = "tank"
+		_spawn_enemy("pak_belang", "Apex Pak Belang", OW_RAGNAROK_POS + Vector2(-115, -45), 340.0, 28.0, 148.0, false, false, "story")
+		_spawn_enemy("sang_kelembai", "Apex Sang Kelembai", OW_RAGNAROK_POS + Vector2(115, 55), 360.0, 29.0, 126.0, false, false, "story")
+	_sync_phones()
 
 func _on_story_stage_cleared() -> void:
 	if chapter == 1:
 		chapter = 2
 		sub_stage = 0
 		_hide_dialogue()
-		objective_text = "Ch.2: Visit Guild Hall, Merchant & Blacksmith in Kampung Town Hub!"
-		_show_dialogue("Sultan Mahmud Shah", "sultan_mahmud", "Well fought! Collect the Gold & EXP orbs, then visit the Guild Hall (recruit companions), Merchant, and Blacksmith!")
+		objective_text = "Ch.2: Return to Kampung Village & visit Guild Hall, Merchant & Blacksmith!"
+		_show_dialogue("Mahmud Shah", "sultan_mahmud", "Well fought! Collect the Gold & EXP orbs, then follow the blinking path back into Kampung Village to visit Guild Hall, Merchant, and Blacksmith!")
 	elif chapter == 3:
 		dungeon_clears[current_dungeon_wing] = mini(2, int(dungeon_clears[current_dungeon_wing]) + 1)
 		for h in heroes:
 			h.skills_unlocked = true
 			h.gems += 2
 		chapter = 4
-		objective_text = "Ch.4: Forge weapons at Awang Sulung, then visit Guild or march NE to Cursed Harbour!"
-		_show_toast("Batu Belah Wing Cleared! Skills 2 & 3 Unlocked +2 Gems!")
+		objective_text = "Ch.4: Forge weapons at Awang Sulung, then follow path NE to Cursed Harbour!"
+		if world_zone == "batu_belah":
+			dungeon_exit_timer = 5.0
+			_show_toast("Wing Cleared! Skills 1 & 2 Unlocked! Auto-exiting dungeon in 5s...")
+		else:
+			_show_toast("Batu Belah Wing Cleared! Skills 1 & 2 Unlocked +2 Gems!")
 	elif chapter == 4:
 		if sub_stage == 1:
-			sub_stage = 2
-			objective_text = "Ch.4 BOSS: Defeat Boss Si Tanggang on Cursed Harbour!"
-			_spawn_enemy("si_tanggang", "Boss Si Tanggang", OW_HARBOUR_POS + Vector2(60, -25), 350.0, 20.0, 122.0, true, false, "story")
+			_schedule_delayed_summon("ch4_boss", "Boss Si Tanggang approaches", 3.0)
 		else:
 			for h in heroes:
 				if h.role == "swordsman":
 					h.bonus_crit = true
 			chapter = 5
-			objective_text = "Ch.5: March to Misty Bamboo Woods (Center) to face Nenek Kebayan!"
+			objective_text = "Ch.5: Follow the blinking path across the bridge to Misty Bamboo Woods!"
 			_show_toast("Si Tanggang Defeated! Swordsman unlocked CRITICAL SLASH! Onward to Misty Woods!")
 	elif chapter == 5:
 		if sub_stage == 1:
-			sub_stage = 2
-			objective_text = "Ch.5 BOSS: Defeat Boss Nenek Kebayan in Misty Woods!"
-			_spawn_enemy("nenek_kebayan", "Boss Nenek Kebayan", OW_MISTY_WOODS_POS, 400.0, 21.0, 118.0, true, false, "story")
+			_schedule_delayed_summon("ch5_boss", "Boss Nenek Kebayan emerges", 3.0)
 		else:
 			for h in heroes:
 				if h.role == "tank" or h.role == "support":
 					h.bonus_heal_cd = true
 			chapter = 6
-			objective_text = "Ch.6: March East to volcanic Old Castle (Istana Bersiong)!"
+			objective_text = "Ch.6: Follow the blinking path east to volcanic Old Castle (Istana Bersiong)!"
 			_show_toast("Nenek Kebayan Cleansed! Tank/Support gained RAPID HEAL! Head East to Old Castle!")
 	elif chapter == 6:
 		if sub_stage == 1:
-			sub_stage = 2
-			objective_text = "Ch.6 BOSS: Defeat False King Raja Bersiong!"
-			_spawn_enemy("raja_bersiong", "Boss Raja Bersiong", OW_ISTANA_POS, 470.0, 23.0, 128.0, true, false, "story")
+			_schedule_delayed_summon("ch6_boss", "False King Raja Bersiong arrives", 3.0)
 		else:
 			for h in heroes:
 				if h.role == "mage":
 					h.bonus_mage_dmg = true
 			chapter = 7
-			objective_text = "Ch.7: Walk SW to Pak Pandir's Puzzle Glade & solve his 3 riddles!"
-			_show_toast("Raja Bersiong Defeated! Mage gained SPELL BOOST! Find Pak Pandir in SW Stone Maze!")
+			objective_text = "Ch.7: Follow the blinking path SW to Pak Pandir's Stone Maze!"
+			_show_toast("Raja Bersiong Defeated! Mage gained SPELL BOOST! Enter Pak Pandir's SW Stone Maze!")
 	elif chapter == 8:
 		for h in heroes:
 			h.bonus_regen = true
 			h.hp = h.max_hp
 			h.score += 350
 		chapter = 9
-		objective_text = "Ch.9: March SE into Berserk Ragnarok Jungle to face the Apex Beasts!"
+		objective_text = "Ch.9: Follow the blinking path SE into Berserk Ragnarok Jungle (3 Waves)!"
 		_show_toast("NAGA TASIK CHINI SLAIN! Party HP Regen unlocked! Head SE to Ragnarok Jungle!")
 	elif chapter == 9:
-		for h in heroes:
-			h.score += 450
-		chapter = 10
-		objective_text = "Ch.10: Enter Batu Belah Cavern → Bottom-Right Sealed Infinite Door!"
-		_show_toast("RAGNAROK CONQUERED! The Sealed Infinite Door inside Batu Belah is now UNLOCKED!")
+		if sub_stage == 1:
+			_schedule_delayed_summon("ch9_wave2", "Summon 2/3 (Harder Beasts!) incoming", 3.0)
+		elif sub_stage == 2:
+			_schedule_delayed_summon("ch9_wave3", "FINAL Summon 3/3 (Hardest Apex!) incoming", 3.0)
+		else:
+			for h in heroes:
+				h.score += 450
+			chapter = 10
+			objective_text = "Ch.10: Enter Batu Belah Cavern -> Bottom-Right Sealed Infinite Door!"
+			_show_toast("RAGNAROK CONQUERED! The Sealed Infinite Door inside Batu Belah is now UNLOCKED!")
 	elif chapter == 10:
 		infinite_floor += 1
 		for h in heroes:
@@ -1305,6 +1466,7 @@ func _physics_process(delta: float) -> void:
 	if game_finished:
 		return
 	pulse_t += delta
+	swordsman_combat_timer = maxf(0.0, swordsman_combat_timer - delta)
 	if toast_timer > 0.0:
 		toast_timer -= delta
 		if toast_timer <= 0.0:
@@ -1313,6 +1475,31 @@ func _physics_process(delta: float) -> void:
 		region_banner_timer -= delta
 		if region_banner_timer <= 0.0:
 			region_banner_panel.visible = false
+
+	# 3-Second Delayed Wave / Boss Summon Countdown (Chapters 4-6 & Chapter 9!)
+	if pending_summon.size() > 0:
+		var t_left := float(pending_summon["timer"]) - delta
+		pending_summon["timer"] = t_left
+		if t_left > 0.0:
+			toast_lbl.text = "%s in %ds..." % [str(pending_summon["label"]), int(ceilf(t_left))]
+			toast_timer = 0.25
+		else:
+			var skey := str(pending_summon["key"])
+			pending_summon.clear()
+			_execute_pending_summon(skey)
+
+	# 5-Second Automatic Dungeon Exit Countdown after clearing all monsters!
+	if dungeon_exit_timer > 0.0 and world_zone == "batu_belah":
+		dungeon_exit_timer -= delta
+		if dungeon_exit_timer > 0.0:
+			toast_lbl.text = "All monsters defeated! Teleporting outside in %ds..." % int(ceilf(dungeon_exit_timer))
+			toast_timer = 0.25
+		else:
+			dungeon_exit_timer = 0.0
+			_enter_overworld(OW_BATU_BELAH_POS + Vector2(0, 75))
+			_show_toast("Teleported safely outside Batu Belah Cavern!")
+			_sync_phones()
+			return
 
 	var bounds := _active_bounds()
 
@@ -1331,8 +1518,28 @@ func _physics_process(delta: float) -> void:
 			if sep.length() > 900.0:
 				h.position = lead_human.position + sep.normalized() * 900.0
 
-	# Smooth Stardew Party Camera2D Tracking + Dynamic Zoom
+		# Auto-open Drop Chest immediately when Swordsman steps on it!
+		if h.role == "swordsman" and not h.dead_permanently and h.respawn_timer <= 0.0:
+			for c in world_chests:
+				if not bool(c["opened"]) and h.position.distance_to(c["pos"]) < 58.0:
+					_open_chest(c, h)
+
+	# Chapter 7 Seamless Maze Entry & Exit Trigger
+	if world_zone == "overworld" and chapter == 7 and ui_mode == "explore" and lead_human != null:
+		if lead_human.position.distance_to(OW_PUZZLE_GLADE_POS) < 88.0:
+			_enter_pak_pandir_maze()
+			return
+	elif world_zone == "pak_pandir_maze" and ui_mode == "explore" and not maze_quiz_triggered and lead_human != null:
+		if lead_human.position.distance_to(maze_exit_pos) < 82.0:
+			maze_quiz_triggered = true
+			quiz_index = 0
+			ui_mode = "quiz"
+			_show_dialogue("Pak Pandir", "pak_pandir", "Aha! You solved my hedge maze! Now answer my 3 Malaysian folklore riddles to reach Tasik Chini!")
+			_sync_phones()
+
+	# Smooth Stardew Party Camera2D Tracking + Eagle-Eye Maze View
 	_update_party_camera(delta)
+	_update_blinking_checkpoint_path()
 	if world_zone == "overworld":
 		_detect_current_region(false)
 
@@ -1349,13 +1556,17 @@ func _physics_process(delta: float) -> void:
 		_finish_game(msg)
 		return
 
-	# Enemy AI & Boss Patterns
+	# Enemy AI & Boss Patterns (strictly blocked from entering Peaceful Kampung Village!)
 	var active_boss: EnemyUnit = null
 	for e in enemies:
 		if e.is_boss:
 			active_boss = e
 		var target := _pick_enemy_target(e)
+		if world_zone == "overworld" and target != null and VILLAGE_SAFE_RECT.has_point(target.position):
+			target = null
 		e.tick_enemy(delta, target, bounds)
+		if world_zone == "overworld" and VILLAGE_SAFE_RECT.has_point(e.position):
+			e.position.x = maxf(e.position.x, VILLAGE_SAFE_RECT.end.x + 28.0)
 		if target != null:
 			var dist := e.position.distance_to(target.position)
 			if dist < (80.0 if e.is_boss else 48.0) and e.atk_cd <= 0.0:
@@ -1492,6 +1703,12 @@ func _add_party_exp(amount: int) -> void:
 		_show_toast("LEVEL UP! Party reached LV %d!" % party_level)
 
 func _update_party_camera(delta: float) -> void:
+	# Eagle-Eye fixed top-down overview inside Chapter 7 Pak Pandir's Maze!
+	if world_zone == "pak_pandir_maze":
+		camera.position = camera.position.lerp(maze_center_pos, clampf(delta * 8.0, 0.0, 1.0))
+		camera.zoom = camera.zoom.lerp(Vector2(0.94, 0.94), clampf(delta * 6.0, 0.0, 1.0))
+		return
+
 	var sum := Vector2.ZERO
 	var cnt := 0
 	var max_dist := 0.0
@@ -1512,6 +1729,69 @@ func _update_party_camera(delta: float) -> void:
 	var target_z := clampf(1.04 - maxf(0.0, max_dist - 220.0) / 1400.0, 0.84, 1.04)
 	camera.zoom = camera.zoom.lerp(Vector2(target_z, target_z), clampf(delta * 4.0, 0.0, 1.0))
 
+func _update_blinking_checkpoint_path() -> void:
+	if heroes.size() == 0 or ui_mode == "hero-select" or world_zone == "pak_pandir_maze":
+		path_line.visible = false
+		for d in path_dots:
+			d.visible = false
+		return
+
+	var from_pos := heroes[0].position
+	var to_pos := _get_quest_target_pos()
+	if from_pos.distance_to(to_pos) < 95.0:
+		path_line.visible = false
+		for d in path_dots:
+			d.visible = false
+		return
+
+	var pts: PackedVector2Array
+	if world_zone == "overworld":
+		pts = WorldColliders.compute_overworld_road_path(from_pos, to_pos)
+	else:
+		pts = PackedVector2Array([from_pos, to_pos])
+
+	# Smooth blinking golden trail + traveling glowing checkpoint dots
+	var blink := 0.25 + 0.65 * (0.5 + 0.5 * sin(pulse_t * 6.5))
+	path_line.visible = true
+	path_line.points = pts
+	path_line.default_color = Color(1.0, 0.90, 0.24, blink * 0.55)
+
+	# Compute total length and place traveling glowing dots along the path
+	var total_len := 0.0
+	for i in range(pts.size() - 1):
+		total_len += pts[i].distance_to(pts[i + 1])
+	if total_len < 30.0:
+		for d in path_dots:
+			d.visible = false
+		return
+
+	var spacing := 78.0
+	var flow_offset := fmod(pulse_t * 95.0, spacing)
+	var dot_idx := 0
+	var dist_walked := flow_offset
+	while dot_idx < path_dots.size() and dist_walked < total_len - 24.0:
+		var sample := _sample_polyline(pts, dist_walked)
+		var dot := path_dots[dot_idx]
+		dot.visible = true
+		dot.position = sample - Vector2(5, 5)
+		var dot_blink := 0.35 + 0.65 * (0.5 + 0.5 * sin(pulse_t * 8.0 - float(dot_idx) * 0.65))
+		dot.color = Color(1.0, 0.95, 0.32, dot_blink)
+		dot_idx += 1
+		dist_walked += spacing
+
+	for k in range(dot_idx, path_dots.size()):
+		path_dots[k].visible = false
+
+func _sample_polyline(pts: PackedVector2Array, target_dist: float) -> Vector2:
+	var acc := 0.0
+	for i in range(pts.size() - 1):
+		var seg := pts[i].distance_to(pts[i + 1])
+		if acc + seg >= target_dist and seg > 0.001:
+			var t := (target_dist - acc) / seg
+			return pts[i].lerp(pts[i + 1], t)
+		acc += seg
+	return pts[pts.size() - 1]
+
 func _detect_current_region(silent: bool) -> void:
 	if heroes.size() == 0:
 		return
@@ -1529,9 +1809,15 @@ func _detect_current_region(silent: bool) -> void:
 			break
 
 func _get_quest_target_pos() -> Vector2:
+	if world_zone == "pak_pandir_maze":
+		return maze_exit_pos
 	if world_zone == "batu_belah":
+		if dungeon_exit_timer > 0.0:
+			return DG_EXIT_POS
 		return DG_INFINITE_DOOR_POS if chapter >= 10 else DG_BURAGAS_POS
-	if chapter <= 2:
+	if chapter == 1:
+		return OW_TRAINING_POS
+	if chapter == 2:
 		return HUB_GUILD_POS if not ch2_visited["guild"] else (HUB_MERCHANT_POS if not ch2_visited["merchant"] else HUB_BLACKSMITH_POS)
 	if chapter == 3 or chapter == 10:
 		return OW_BATU_BELAH_POS
@@ -1602,38 +1888,101 @@ func _get_quest_compass(hero: HeroUnit) -> String:
 	return "%s · %dm" % [arrow, int(dist / 10.0)]
 
 func _tick_npc_companion(npc: HeroUnit) -> void:
+	# Find nearest threat (Tank has wider charge aggro!)
 	var near_enemy: EnemyUnit = null
-	var best_d := 340.0
+	var best_d := 480.0 if npc.role == "tank" else 390.0
 	for e in enemies:
 		var d := e.position.distance_to(npc.position)
-		if e.target_role_lock == npc.role and d < 520.0:
+		if e.target_role_lock == npc.role and d < 540.0:
 			near_enemy = e
 			break
 		if d < best_d:
 			best_d = d
 			near_enemy = e
 
-	if near_enemy == null:
-		if heroes.size() > 0:
-			var lead := heroes[0]
-			var offset := Vector2(-62.0 if npc.role == "mage" else 62.0, 28.0)
-			var diff := (lead.position + offset) - npc.position
-			npc.input_vec = diff.normalized() if diff.length() > 42.0 else Vector2.ZERO
+	var lead: HeroUnit = heroes[0] if heroes.size() > 0 else null
+
+	# 1. NPC SUPPORT: Always run away from nearby monsters AND prioritize healing allies!
+	if npc.role == "support":
+		var lowest_ally: HeroUnit = null
+		var lowest_ratio := 0.82
+		for ally in heroes:
+			if not ally.dead_permanently and ally.respawn_timer <= 0.0:
+				var r := ally.hp / maxf(1.0, ally.max_hp)
+				if r < lowest_ratio:
+					lowest_ratio = r
+					lowest_ally = ally
+		if lowest_ally != null:
+			if npc.skills_unlocked and npc.skill2_cd <= 0.0:
+				_perform_hero_skill(npc, 2)
+			elif npc.skills_unlocked and npc.skill3_cd <= 0.0 and lowest_ratio < 0.55:
+				_perform_hero_skill(npc, 3)
+			elif npc.support_heal_cd <= 0.0:
+				npc.support_heal_cd = 3.5
+				var heal_pts := 24.0 + float(npc.weapon_level - 1) * 8.0
+				lowest_ally.heal_amount(heal_pts)
+				npc.trigger_slash_visual(Color(0.35, 1.0, 0.55), true)
+				_spawn_floating_text(lowest_ally.position + Vector2(0, -48), "+%d Heal" % int(heal_pts), Color(0.35, 1.0, 0.55))
+
+		if near_enemy != null and near_enemy.position.distance_to(npc.position) < 260.0:
+			# Flee directly away from nearby monster!
+			var flee_dir := (npc.position - near_enemy.position).normalized()
+			if lead != null and npc.position.distance_to(lead.position) > 360.0:
+				flee_dir = (flee_dir * 0.6 + (lead.position - npc.position).normalized() * 0.4).normalized()
+			npc.input_vec = flee_dir
+		elif lead != null:
+			var safe_spot := lead.position + Vector2(-78.0, 36.0)
+			var diff := safe_spot - npc.position
+			npc.input_vec = diff.normalized() if diff.length() > 48.0 else Vector2.ZERO
 		return
 
-	if npc.role == "support" and npc.skills_unlocked and npc.skill2_cd <= 0.0:
-		for ally in heroes:
-			if not ally.dead_permanently and ally.hp < ally.max_hp * 0.65:
-				_perform_hero_skill(npc, 2)
-				return
+	# 2. NPC TANK: Automatically charge directly into nearby monsters!
+	if npc.role == "tank":
+		if near_enemy != null:
+			var to_e := near_enemy.position - npc.position
+			var dist := to_e.length()
+			if dist > 56.0:
+				npc.speed_mult = 1.18
+				npc.input_vec = to_e.normalized()
+			else:
+				npc.input_vec = Vector2.ZERO
+			if dist <= 110.0:
+				_perform_hero_attack(npc)
+				if npc.skills_unlocked and npc.skill2_cd <= 0.0:
+					_perform_hero_skill(npc, 2)
+			return
+		elif lead != null:
+			var diff := (lead.position + Vector2(64.0, 24.0)) - npc.position
+			npc.input_vec = diff.normalized() if diff.length() > 44.0 else Vector2.ZERO
+		return
 
-	var to_e := near_enemy.position - npc.position
-	var desired := 175.0 if (npc.role == "mage" or npc.role == "support") else 64.0
-	npc.input_vec = to_e.normalized() if to_e.length() > desired else Vector2.ZERO
-	if to_e.length() <= desired + 52.0:
-		_perform_hero_attack(npc)
-		if npc.skills_unlocked and npc.skill2_cd <= 0.0:
-			_perform_hero_skill(npc, 2)
+	# 3. NPC MAGE: Only attacks after Swordsman attacks, always keeps distance, 4.0s basic attack CD!
+	if npc.role == "mage":
+		if near_enemy != null:
+			var to_e := near_enemy.position - npc.position
+			var dist := to_e.length()
+			if dist < 225.0:
+				# Always keep distance from monster (kite backward!)
+				npc.input_vec = (-to_e).normalized()
+			elif dist > 345.0 and swordsman_combat_timer > 0.0:
+				npc.input_vec = to_e.normalized()
+			else:
+				npc.input_vec = Vector2.ZERO
+
+			if swordsman_combat_timer > 0.0 and dist <= 400.0:
+				_perform_hero_attack(npc) # enforces 4.0s basic attack cooldown!
+				if npc.skills_unlocked and npc.skill2_cd <= 0.0:
+					_perform_hero_skill(npc, 2)
+			return
+		elif lead != null:
+			var diff := (lead.position + Vector2(-68.0, 28.0)) - npc.position
+			npc.input_vec = diff.normalized() if diff.length() > 44.0 else Vector2.ZERO
+		return
+
+	# Default follower behavior
+	if lead != null:
+		var diff := (lead.position + Vector2(56.0, 28.0)) - npc.position
+		npc.input_vec = diff.normalized() if diff.length() > 42.0 else Vector2.ZERO
 
 func _pick_enemy_target(e: EnemyUnit) -> HeroUnit:
 	var best: HeroUnit = null
@@ -1679,12 +2028,15 @@ func _get_interact_label(hero: HeroUnit) -> String:
 			return "Shop: Puteri Saadong"
 		if pos.distance_to(HUB_BLACKSMITH_POS) < 115.0:
 			return "Forge: Awang Sulung"
-		if pos.distance_to(HUB_SULTAN_POS) < 110.0:
-			return "Talk: Sultan Mahmud"
+		if pos.distance_to(HUB_MAHMUD_POS) < 110.0:
+			return "Talk: Mahmud Shah"
 		if pos.distance_to(OW_BATU_BELAH_POS) < 120.0:
 			return "Enter Batu Belah Dungeon"
-		if pos.distance_to(OW_PUZZLE_GLADE_POS) < 125.0:
-			return "Talk: Pak Pandir"
+		if pos.distance_to(OW_PUZZLE_GLADE_POS) < 135.0:
+			return "Enter Ch.7 Stone Maze" if chapter == 7 else "Talk: Pak Pandir"
+	elif world_zone == "pak_pandir_maze":
+		if pos.distance_to(maze_exit_pos) < 115.0:
+			return "Answer Pak Pandir's Quiz!"
 	else:
 		if pos.distance_to(DG_EXIT_POS) < 120.0:
 			return "Exit to Overworld"

@@ -5,7 +5,7 @@ var player_id: String = ""
 var player_name: String = "Hero"
 var slot_role: String = "p1"
 var hero_id: String = "hang_tuah"
-var hero_name: String = "Hang Tuah"
+var hero_name: String = "Tuah"
 var role: String = "swordsman"
 var is_npc: bool = false
 
@@ -47,6 +47,8 @@ var atk_cd: float = 0.0
 var skill2_cd: float = 0.0
 var skill3_cd: float = 0.0
 var dodge_cd: float = 0.0
+var support_heal_cd: float = 0.0
+var speed_mult: float = 1.0
 var dodge_timer: float = 0.0
 var dodge_vel: Vector2 = Vector2.ZERO
 var shield_timer: float = 0.0
@@ -105,6 +107,16 @@ func _refresh_weapon_stats(full_heal: bool) -> void:
 		hp = minf(max_hp, hp + (max_hp - prev_max))
 
 func _ready() -> void:
+	# Foot-level circle collider against World Obstacles (Layer 1)
+	collision_layer = 2
+	collision_mask = 1
+	var col_shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 12.0
+	col_shape.shape = circle
+	col_shape.position = Vector2(0, 0)
+	add_child(col_shape)
+
 	# Soft Stardew Ground Shadow
 	shadow_poly = Polygon2D.new()
 	var pts := PackedVector2Array()
@@ -249,6 +261,7 @@ func tick_unit(delta: float, world_bounds: Rect2) -> void:
 	skill2_cd = maxf(0.0, skill2_cd - delta)
 	skill3_cd = maxf(0.0, skill3_cd - delta)
 	dodge_cd = maxf(0.0, dodge_cd - delta)
+	support_heal_cd = maxf(0.0, support_heal_cd - delta)
 	shield_timer = maxf(0.0, shield_timer - delta)
 	hit_flash = maxf(0.0, hit_flash - delta)
 	action_pose_timer = maxf(0.0, action_pose_timer - delta)
@@ -272,14 +285,19 @@ func tick_unit(delta: float, world_bounds: Rect2) -> void:
 		modulate = Color(0.5, 0.5, 0.5, 0.4)
 		return
 
-	# Passive HP & MP Regen
+	# Passive HP & MP Regen (Support & Tank always regen slowly from start!)
 	mp = minf(max_mp, mp + delta * 5.0)
-	if bonus_regen:
+	if role == "tank" or role == "support":
+		var regen_rate := 2.4
+		if bonus_heal_cd:
+			regen_rate += 1.4
+		if bonus_regen:
+			regen_rate += 2.2
+		hp = minf(max_hp, hp + delta * regen_rate)
+	elif bonus_regen:
 		hp = minf(max_hp, hp + delta * 3.8)
-	elif bonus_heal_cd and (role == "tank" or role == "support"):
-		hp = minf(max_hp, hp + delta * 2.2)
 
-	# Smooth Stardew 8-way acceleration & friction
+	# Smooth Stardew 8-way acceleration & real move_and_slide() collision physics
 	var desired := Vector2.ZERO
 	if dodge_timer > 0.0:
 		dodge_timer -= delta
@@ -287,14 +305,15 @@ func tick_unit(delta: float, world_bounds: Rect2) -> void:
 	elif input_vec.length() > 0.08:
 		var dir := input_vec.normalized()
 		facing_vec = dir
-		desired = dir * move_speed
+		desired = dir * move_speed * speed_mult
 		if absf(dir.x) > absf(dir.y):
 			facing_col = 3 if dir.x > 0.0 else 2
 		else:
 			facing_col = 0 if dir.y > 0.0 else 1
+	speed_mult = 1.0
 
 	velocity = velocity.lerp(desired, clampf(delta * 15.0, 0.0, 1.0))
-	position += velocity * delta
+	move_and_slide()
 	position.x = clampf(position.x, world_bounds.position.x, world_bounds.end.x)
 	position.y = clampf(position.y, world_bounds.position.y, world_bounds.end.y)
 

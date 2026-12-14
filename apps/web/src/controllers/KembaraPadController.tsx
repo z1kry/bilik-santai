@@ -65,7 +65,7 @@ const HERO_OPTIONS_BY_SLOT: Record<'p1' | 'p2' | 'p3', HeroCardSpec[]> = {
   p1: [
     {
       id: 'hang_tuah',
-      name: 'Hang Tuah',
+      name: 'Tuah',
       role: 'swordsman',
       roleLabel: 'Swordsman',
       starterWeapon: 'Basic Keris',
@@ -109,7 +109,7 @@ const HERO_OPTIONS_BY_SLOT: Record<'p1' | 'p2' | 'p3', HeroCardSpec[]> = {
   p3: [
     {
       id: 'hang_lekir',
-      name: 'Hang Lekir',
+      name: 'Lekir',
       role: 'tank',
       roleLabel: 'Tank',
       starterWeapon: 'Poor Shield',
@@ -119,7 +119,7 @@ const HERO_OPTIONS_BY_SLOT: Record<'p1' | 'p2' | 'p3', HeroCardSpec[]> = {
     },
     {
       id: 'hang_lekiu',
-      name: 'Hang Lekiu',
+      name: 'Lekiu',
       role: 'tank',
       roleLabel: 'Tank',
       starterWeapon: 'Poor Shield',
@@ -139,7 +139,7 @@ const HERO_OPTIONS_BY_SLOT: Record<'p1' | 'p2' | 'p3', HeroCardSpec[]> = {
     },
     {
       id: 'hang_kasturi',
-      name: 'Hang Kasturi',
+      name: 'Kasturi',
       role: 'support',
       roleLabel: 'Support',
       starterWeapon: 'Heal Staff',
@@ -162,14 +162,14 @@ const MERCHANT_CATALOG: {
     name: 'Enchanted Fruit',
     icon: 'item_enchanted_fruit',
     cost: 80,
-    desc: '+70 HP recovery',
+    desc: 'Party +70 HP (Shared)',
   },
   {
     id: 'geliga',
     name: 'Geliga',
     icon: 'item_geliga',
     cost: 100,
-    desc: 'Reset Skill CDs + MP',
+    desc: 'Party CD Reset + MP',
   },
   {
     id: 'elves_mushroom',
@@ -183,7 +183,7 @@ const MERCHANT_CATALOG: {
     name: 'Dragon Heart',
     icon: 'item_dragon_heart',
     cost: 250,
-    desc: '+1 Extra Life',
+    desc: 'Party +1 Extra Life',
   },
 ];
 
@@ -507,12 +507,12 @@ export function KembaraPadController({
             >
               <img
                 src="/kembara-portraits/hang_jebat.png"
-                alt="Hang Jebat"
+                alt="Jebat"
                 className="w-14 h-14 rounded-lg border-2 border-[#451A03]"
                 style={{ imageRendering: 'pixelated' }}
               />
               <div className="font-display text-sm font-extrabold">
-                Recruit Hang Jebat
+                Recruit Jebat
               </div>
               <span className="neo-pill bg-[#22C55E] text-white px-2 py-0.5 text-[10px] font-black">
                 Tank · Shield
@@ -533,12 +533,12 @@ export function KembaraPadController({
             >
               <img
                 src="/kembara-portraits/hang_nadim.png"
-                alt="Hang Nadim"
+                alt="Nadim"
                 className="w-14 h-14 rounded-lg border-2 border-[#451A03]"
                 style={{ imageRendering: 'pixelated' }}
               />
               <div className="font-display text-sm font-extrabold">
-                Recruit Hang Nadim
+                Recruit Nadim
               </div>
               <span className="neo-pill bg-[#EC4899] text-white px-2 py-0.5 text-[10px] font-black">
                 Support · Staff
@@ -1050,8 +1050,8 @@ export function KembaraPadController({
           </div>
         </div>
 
-        {/* Right Thumb: Contextual Interact + Weapon Attack / Skills / Dodge */}
-        <div className="col-span-7 h-full flex flex-col justify-center gap-2 pr-1">
+        {/* Right Thumb: Contextual Interact + PlayStation 2 4-Button Diamond! */}
+        <div className="col-span-7 h-full flex flex-col items-center justify-center gap-1.5 pr-1">
           {(phoneState.interactLabel || phoneState.uiMode === 'dialogue') && (
             <button
               type="button"
@@ -1065,35 +1065,18 @@ export function KembaraPadController({
                       : 'interact',
                 });
               }}
-              className="neo-btn bg-[#FFC83D] text-[#0F172A] py-2 px-3 font-display text-sm font-extrabold cursor-pointer animate-pulse"
+              className="w-full max-w-[260px] neo-btn bg-[#FFC83D] text-[#0F172A] py-1.5 px-3 font-display text-xs sm:text-sm font-extrabold cursor-pointer animate-pulse"
             >
               💬 {phoneState.interactLabel || 'Continue Dialogue'}
             </button>
           )}
 
-          <div className="grid grid-cols-5 gap-2">
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.preventDefault();
-                triggerHaptic(24);
-                sendAction({ gameId: 'masa-kembara', action: 'attack' });
-              }}
-              className={`col-span-3 neo-btn py-3 px-2 font-display text-base font-extrabold cursor-pointer flex items-center justify-center gap-2 ${
-                isNagaFinisher
-                  ? 'bg-[#FFC83D] text-[#0F172A] animate-pulse'
-                  : 'bg-[#EF4444] text-white'
-              }`}
-            >
-              <img
-                src={`/kembara-items/${weaponIcon}.png`}
-                alt={phoneState.weaponName}
-                className="w-8 h-8 rounded bg-white/20 p-0.5"
-                style={{ imageRendering: 'pixelated' }}
-              />
-              <span>{isNagaFinisher ? 'FINISH NAGA!' : 'ATTACK'}</span>
-            </button>
+          {/* Classic PS2 DualShock 4-Button Diamond Layout */}
+          <div className="relative w-52 h-44 sm:w-56 sm:h-48 flex items-center justify-center select-none">
+            {/* Subtle PS2 Pad Recessed Backing Plate */}
+            <div className="absolute inset-2 rounded-full bg-[#1E293B]/15 border-2 border-[#451A03]/25 pointer-events-none" />
 
+            {/* TOP: △ Green Triangle — DODGE */}
             <button
               type="button"
               disabled={!phoneState.dodgeReady}
@@ -1102,17 +1085,21 @@ export function KembaraPadController({
                 triggerHaptic(18);
                 sendAction({ gameId: 'masa-kembara', action: 'dodge' });
               }}
-              className={`col-span-2 neo-btn py-3 font-display text-sm font-extrabold ${
+              className={`absolute top-0 left-1/2 -translate-x-1/2 w-16 h-16 sm:w-[68px] sm:h-[68px] rounded-full border-[3px] border-[#0F172A] flex flex-col items-center justify-center transition active:scale-95 ${
                 phoneState.dodgeReady
-                  ? 'bg-[#00D4FF] text-[#0F172A] cursor-pointer'
-                  : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                  ? 'bg-gradient-to-b from-[#334155] to-[#0F172A] shadow-[0_4px_0_#020617] cursor-pointer'
+                  : 'bg-slate-600/60 opacity-50 cursor-not-allowed'
               }`}
             >
-              💨 DODGE
+              <span className="text-2xl font-black leading-none text-[#4ADE80] drop-shadow">
+                △
+              </span>
+              <span className="text-[8px] font-black uppercase tracking-wider text-emerald-200 mt-0.5">
+                DODGE
+              </span>
             </button>
-          </div>
 
-          <div className="grid grid-cols-2 gap-2">
+            {/* LEFT: □ Pink Square — SKILL 1 */}
             <button
               type="button"
               disabled={!s2Ready}
@@ -1121,19 +1108,25 @@ export function KembaraPadController({
                 triggerHaptic(26);
                 sendAction({ gameId: 'masa-kembara', action: 'skill2' });
               }}
-              className={`neo-btn py-2.5 font-display text-xs sm:text-sm font-extrabold ${
+              className={`absolute left-1 top-1/2 -translate-y-1/2 w-16 h-16 sm:w-[68px] sm:h-[68px] rounded-full border-[3px] border-[#0F172A] flex flex-col items-center justify-center transition active:scale-95 ${
                 s2Ready
-                  ? 'bg-[#A855F7] text-white cursor-pointer'
-                  : 'bg-amber-100 text-[#78350F]/70 cursor-not-allowed'
+                  ? 'bg-gradient-to-b from-[#334155] to-[#0F172A] shadow-[0_4px_0_#020617] cursor-pointer'
+                  : 'bg-slate-700/60 opacity-55 cursor-not-allowed'
               }`}
             >
-              {!phoneState.skillsUnlocked
-                ? '🔒 SKILL 2 (Ch.3)'
-                : s2Ready
-                  ? '✨ SKILL 2'
-                  : `⏳ ${Math.round(phoneState.skill2CdRatio * 100)}%`}
+              <span className="text-2xl font-black leading-none text-[#F472B6] drop-shadow">
+                □
+              </span>
+              <span className="text-[8px] font-black uppercase tracking-wider text-pink-200 mt-0.5">
+                {!phoneState.skillsUnlocked
+                  ? '🔒 S1'
+                  : s2Ready
+                    ? 'SKILL 1'
+                    : `${Math.round(phoneState.skill2CdRatio * 100)}%`}
+              </span>
             </button>
 
+            {/* RIGHT: ○ Red Circle — SKILL 2 */}
             <button
               type="button"
               disabled={!s3Ready}
@@ -1142,18 +1135,63 @@ export function KembaraPadController({
                 triggerHaptic(32);
                 sendAction({ gameId: 'masa-kembara', action: 'skill3' });
               }}
-              className={`neo-btn py-2.5 font-display text-xs sm:text-sm font-extrabold ${
+              className={`absolute right-1 top-1/2 -translate-y-1/2 w-16 h-16 sm:w-[68px] sm:h-[68px] rounded-full border-[3px] border-[#0F172A] flex flex-col items-center justify-center transition active:scale-95 ${
                 s3Ready
-                  ? 'bg-[#FF7A1A] text-white cursor-pointer'
-                  : 'bg-amber-100 text-[#78350F]/70 cursor-not-allowed'
+                  ? 'bg-gradient-to-b from-[#334155] to-[#0F172A] shadow-[0_4px_0_#020617] cursor-pointer'
+                  : 'bg-slate-700/60 opacity-55 cursor-not-allowed'
               }`}
             >
-              {!phoneState.skillsUnlocked
-                ? '🔒 SKILL 3 (Ch.3)'
-                : s3Ready
-                  ? '🔥 SKILL 3'
-                  : `⏳ ${Math.round(phoneState.skill3CdRatio * 100)}%`}
+              <span className="text-2xl font-black leading-none text-[#FB7185] drop-shadow">
+                ○
+              </span>
+              <span className="text-[8px] font-black uppercase tracking-wider text-rose-200 mt-0.5">
+                {!phoneState.skillsUnlocked
+                  ? '🔒 S2'
+                  : s3Ready
+                    ? 'SKILL 2'
+                    : `${Math.round(phoneState.skill3CdRatio * 100)}%`}
+              </span>
             </button>
+
+            {/* BOTTOM: ✕ Blue Cross — BASIC ATTACK (or FINISH NAGA!) */}
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                triggerHaptic(24);
+                sendAction({ gameId: 'masa-kembara', action: 'attack' });
+              }}
+              className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-[68px] h-[68px] sm:w-[72px] sm:h-[72px] rounded-full border-[3px] border-[#0F172A] flex flex-col items-center justify-center transition active:scale-95 cursor-pointer ${
+                isNagaFinisher
+                  ? 'bg-gradient-to-b from-[#FDE047] to-[#F59E0B] shadow-[0_4px_0_#78350F] animate-pulse'
+                  : 'bg-gradient-to-b from-[#334155] to-[#0F172A] shadow-[0_4px_0_#020617]'
+              }`}
+            >
+              <span
+                className={`text-2xl font-black leading-none drop-shadow ${
+                  isNagaFinisher ? 'text-[#0F172A]' : 'text-[#60A5FA]'
+                }`}
+              >
+                ✕
+              </span>
+              <span
+                className={`text-[8px] font-black uppercase tracking-wider mt-0.5 ${
+                  isNagaFinisher ? 'text-[#0F172A]' : 'text-sky-200'
+                }`}
+              >
+                {isNagaFinisher ? 'FINISH!' : 'ATTACK'}
+              </span>
+            </button>
+
+            {/* Tiny Center Weapon Emblem */}
+            <div className="w-8 h-8 rounded-full bg-[#FFFBEB] border-2 border-[#451A03] flex items-center justify-center shadow pointer-events-none">
+              <img
+                src={`/kembara-items/${weaponIcon}.png`}
+                alt={phoneState.weaponName}
+                className="w-6 h-6"
+                style={{ imageRendering: 'pixelated' }}
+              />
+            </div>
           </div>
         </div>
       </div>

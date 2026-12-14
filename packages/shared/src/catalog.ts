@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-donkey',
+    category: 'party',
+    name: 'Santai Donkey',
+    tagline: '3D Vintage Animal Pairing & Poker-Face Mind Games',
+    description:
+      'Classic Malaysian & Singaporean childhood Donkey card chaos on a cozy Three.js 3D parlor table! Draw blindly from your neighbor, bait them by nudging cards forward, slam matching animal pairs onto the felt, and pray you aren’t the last one holding THE DONKEY!',
+    minPlayers: 2,
+    maxPlayers: 8,
+    durationLabel: '2–4 min',
+    controllerType: 'donkey-hand',
+    controllerLabel: 'Donkey Hand',
+    accentColor: '#D97706',
+    emoji: '🫏',
+    rules: {
+      goal: 'Empty your hand by matching vintage animal pairs and escape SAFE — never get stuck holding the lone DONKEY card at the end!',
+      howToPlay:
+        'Opening pairs clear automatically. On your turn, slide across your neighbor’s face-down fan on your phone (everyone sees your 3D pointer hover live on TV!) and tap to pull 1 card. When someone picks from you, shuffle your hand or BAIT/NUDGE a card forward to psych them out!',
+      howToWin:
+        'Hit "SLAM PAIR!" whenever you draw a match to clear your cards and escape early for top points. The very last player holding THE DONKEY gets crowned with Donkey Ears!',
+    },
+  },
+  {
     id: 'santai-bingo',
     category: 'party',
     name: 'Santai Bingo',

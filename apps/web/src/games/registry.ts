@@ -83,9 +83,15 @@ const SantaiBingoHost = lazy(() =>
     default: m.SantaiBingoHost,
   })),
 );
+const SantaiDonkeyHost = lazy(() =>
+  import('./santai-donkey/SantaiDonkeyHost').then((m) => ({
+    default: m.SantaiDonkeyHost,
+  })),
+);
 
 export const HOST_GAME_COMPONENTS: Record<GameId, ComponentType<HostGameProps>> =
   {
+    'santai-donkey': SantaiDonkeyHost,
     'santai-bingo': SantaiBingoHost,
     senja: SenjaHost,
     'masa-kembara': MasaKembaraHost,

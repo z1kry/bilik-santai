@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-donkey'
   | 'santai-bingo'
   | 'senja'
   | 'masa-kembara'
@@ -45,7 +46,8 @@ export type ControllerType =
   | 'quest-pad'
   | 'kembara-pad'
   | 'senja-pad'
-  | 'bingo-card';
+  | 'bingo-card'
+  | 'donkey-hand';
 
 export type AccessoryId =
   | 'none'
@@ -610,6 +612,29 @@ export type SantaiBingoInput =
   | { gameId: 'santai-bingo'; action: 'daub'; row: number; col: number }
   | { gameId: 'santai-bingo'; action: 'claim-bingo' };
 
+export interface DonkeyCardView {
+  id: string;
+  animalId: string;
+  name: string;
+  isDonkey: boolean;
+  accent: string;
+  bgTint: string;
+}
+
+export type DonkeyPhase =
+  | 'dealing'
+  | 'opening-pairs'
+  | 'picking'
+  | 'slam-pair'
+  | 'reveal-donkey';
+
+export type SantaiDonkeyInput =
+  | { gameId: 'santai-donkey'; action: 'hover'; cardIndex: number }
+  | { gameId: 'santai-donkey'; action: 'pick'; cardIndex: number }
+  | { gameId: 'santai-donkey'; action: 'shuffle' }
+  | { gameId: 'santai-donkey'; action: 'nudge'; cardId: string | null }
+  | { gameId: 'santai-donkey'; action: 'slam-pair' };
+
 export type PlayerInputPayload =
   | JoystickDashInput
   | DontFlinchInput
@@ -630,7 +655,8 @@ export type PlayerInputPayload =
   | SantaiQuestInput
   | MasaKembaraInput
   | SenjaInput
-  | SantaiBingoInput;
+  | SantaiBingoInput
+  | SantaiDonkeyInput;
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -1026,6 +1052,34 @@ export interface SantaiBingoPhoneState {
   vibrate?: number;
 }
 
+export interface SantaiDonkeyPhoneState {
+  gameId: 'santai-donkey';
+  phase: DonkeyPhase;
+  role: 'picker' | 'victim' | 'waiting' | 'safe' | 'donkey-loser';
+  hand: DonkeyCardView[];
+  escapedRank: number | null;
+  totalPlayers: number;
+  activeRemaining: number;
+  pickerId: string;
+  pickerName: string;
+  victimId: string;
+  victimName: string;
+  victimCardCount: number;
+  victimNudgedIndex: number | null;
+  hoverIndex: number;
+  turnSecondsLeft: number;
+  shuffleCooldownMs: number;
+  pendingSlamPair: {
+    animalId: string;
+    name: string;
+    cards: [DonkeyCardView, DonkeyCardView];
+    secondsLeft: number;
+  } | null;
+  secretDonkeyAlert?: boolean;
+  toast?: string;
+  vibrate?: number;
+}
+
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
   | DontFlinchPhoneState
@@ -1046,7 +1100,8 @@ export type PhoneStateUpdate =
   | SantaiQuestPhoneState
   | MasaKembaraPhoneState
   | SenjaPhoneState
-  | SantaiBingoPhoneState;
+  | SantaiBingoPhoneState
+  | SantaiDonkeyPhoneState;
 
 export interface ReactionEvent {
   id: string;

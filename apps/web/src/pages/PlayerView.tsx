@@ -20,6 +20,7 @@ import { BluffHandController } from '../controllers/BluffHandController';
 import { BrawlPadController } from '../controllers/BrawlPadController';
 import { CardHandController } from '../controllers/CardHandController';
 import { ChessBoardController } from '../controllers/ChessBoardController';
+import { DonkeyHandController } from '../controllers/DonkeyHandController';
 import { DualTapController } from '../controllers/DualTapController';
 import { FamilyHandController } from '../controllers/FamilyHandController';
 import { FightPadController } from '../controllers/FightPadController';
@@ -355,6 +356,16 @@ export function PlayerView({
           <BingoCardController
             phoneState={
               phoneState?.gameId === 'santai-bingo' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-donkey' && (
+          <DonkeyHandController
+            phoneState={
+              phoneState?.gameId === 'santai-donkey' ? phoneState : null
             }
             onInput={onInput}
             onReact={onReact}

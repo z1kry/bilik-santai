@@ -43,9 +43,9 @@ static func build_overworld_colliders(parent: Node2D) -> void:
 	add_box(parent, Rect2(685, 55, 365, 225))    # Guild Hall building
 	add_box(parent, Rect2(565, 275, 135, 120))   # Blue awning market stall
 	add_box(parent, Rect2(870, 305, 135, 100))   # Red awning merchant stall
-	add_box(parent, Rect2(1035, 315, 275, 200))  # Blacksmith Forge + chimney
+	add_box(parent, Rect2(1035, 315, 275, 190))  # Blacksmith Forge + chimney
 	add_box(parent, Rect2(455, 540, 285, 235))   # Lower-left village house
-	add_box(parent, Rect2(1090, 595, 275, 130))  # Village wooden fence + crates
+	add_box(parent, Rect2(1090, 605, 275, 120))  # Village wooden fence + crates
 	add_box(parent, Rect2(1240, 625, 330, 110))  # Southern village cliff ledge
 
 	# 3. Sawah Padi Flooded Terraces (West)
@@ -87,12 +87,13 @@ static func build_overworld_colliders(parent: Node2D) -> void:
 	# 9. Tasik Chini Sacred Lotus Lake (South-Center — dirt shoreline & pier approaches stay walkable!)
 	add_box(parent, Rect2(1485, 1545, 940, 440))
 
-	# 10. Pak Pandir Overworld Stone Maze Perimeter (SW — North arch at x:520..665 open to enter Ch.7 Maze!)
-	add_box(parent, Rect2(95, 1445, 420, 115))   # North-left stone maze wall
-	add_box(parent, Rect2(675, 1445, 400, 115))  # North-right stone maze wall
+	# 10. Pak Pandir Overworld Stone Maze Perimeter (SW — East Dirt-Road Entrance at y: 1685..1840 WIDE OPEN!)
+	add_box(parent, Rect2(95, 1445, 980, 115))   # Full North stone maze wall
 	add_box(parent, Rect2(95, 1445, 115, 645))   # West stone maze wall
-	add_box(parent, Rect2(960, 1445, 115, 645))  # East stone maze wall
+	add_box(parent, Rect2(960, 1445, 115, 240))  # East stone maze wall (upper segment above East gate)
+	add_box(parent, Rect2(960, 1840, 115, 255))  # East stone maze wall (lower segment below East gate)
 	add_box(parent, Rect2(95, 1985, 980, 110))   # South stone maze wall
+	add_box(parent, Rect2(1035, 1365, 145, 255)) # Palm grove north-east of maze (guides player along sandy road!)
 
 	# 11. Berserk Ragnarok Jungle Trees & Sacred Banyan Trunk (SE)
 	add_box(parent, Rect2(3605, 1400, 235, 760)) # Far-east jungle trees
@@ -141,8 +142,9 @@ const ROAD_NODES := {
 	"s_bridge_s": Vector2(1375, 1205),
 	"misty_cross": Vector2(1510, 1270),
 	"misty_woods": Vector2(1980, 1140),
-	"puzzle_road": Vector2(1250, 1490),
-	"puzzle_arch": Vector2(590, 1420),
+	"puzzle_road_n": Vector2(1340, 1480),
+	"puzzle_road_e": Vector2(1245, 1765),
+	"puzzle_gate": Vector2(1070, 1765),
 	"tasik_n": Vector2(1960, 1455),
 	"tasik_e": Vector2(2565, 1680),
 	"ragnarok": Vector2(3040, 1740),
@@ -160,12 +162,13 @@ const ROAD_EDGES := {
 	"stairs_s": ["hub", "s_bridge_n"],
 	"s_bridge_n": ["stairs_s", "s_bridge_s"],
 	"s_bridge_s": ["s_bridge_n", "misty_cross"],
-	"misty_cross": ["s_bridge_s", "misty_woods", "puzzle_road"],
+	"misty_cross": ["s_bridge_s", "misty_woods", "puzzle_road_n"],
 	"misty_woods": ["misty_cross", "tasik_n", "istana"],
 	"istana": ["misty_woods", "tasik_e", "ragnarok"],
-	"puzzle_road": ["misty_cross", "puzzle_arch", "tasik_n"],
-	"puzzle_arch": ["puzzle_road"],
-	"tasik_n": ["misty_woods", "puzzle_road", "tasik_e"],
+	"puzzle_road_n": ["misty_cross", "puzzle_road_e", "tasik_n"],
+	"puzzle_road_e": ["puzzle_road_n", "puzzle_gate"],
+	"puzzle_gate": ["puzzle_road_e"],
+	"tasik_n": ["misty_woods", "puzzle_road_n", "tasik_e"],
 	"tasik_e": ["tasik_n", "istana", "ragnarok"],
 	"ragnarok": ["tasik_e", "istana"],
 }

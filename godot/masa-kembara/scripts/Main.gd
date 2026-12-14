@@ -19,7 +19,7 @@ const OW_BATU_BELAH_POS := Vector2(1820.0, 440.0)
 const OW_HARBOUR_POS := Vector2(2940.0, 480.0)
 const OW_MISTY_WOODS_POS := Vector2(1980.0, 1100.0)
 const OW_ISTANA_POS := Vector2(3120.0, 1120.0)
-const OW_PUZZLE_GLADE_POS := Vector2(590.0, 1415.0)
+const OW_PUZZLE_GLADE_POS := Vector2(1070.0, 1765.0)
 const OW_TASIK_CHINI_POS := Vector2(1960.0, 1465.0)
 const OW_RAGNAROK_POS := Vector2(3040.0, 1740.0)
 
@@ -469,11 +469,11 @@ func _enter_overworld(spawn_pos: Vector2) -> void:
 	_spawn_npc("sultan_mahmud", "Mahmud Shah", HUB_MAHMUD_POS)
 	_spawn_npc("puteri_saadong", "Merchant: Puteri Saadong", HUB_MERCHANT_POS)
 	_spawn_npc("awang_sulung", "Blacksmith: Awang Sulung", HUB_BLACKSMITH_POS)
-	_spawn_npc("pak_pandir", "Pak Pandir (Maze Gate)", OW_PUZZLE_GLADE_POS + Vector2(56, 0))
+	_spawn_npc("pak_pandir", "Pak Pandir (Maze Gate)", Vector2(1145.0, 1715.0))
 
 	# Spawn Open World Landmarks & Auto-Open Drop Chests on verified walkable spots!
 	_spawn_beacon(OW_BATU_BELAH_POS, "Batu Belah Cavern", Color(0.75, 0.35, 1.0))
-	_spawn_beacon(OW_PUZZLE_GLADE_POS, "Ch.7 Stone Maze Arch", Color(0.25, 0.95, 0.65))
+	_spawn_beacon(OW_PUZZLE_GLADE_POS, "Ch.7 Stone Maze Gate", Color(0.25, 0.95, 0.65))
 	_spawn_beacon(HUB_GUILD_POS + Vector2(0, 28), "Guild Hall", Color(1.0, 0.85, 0.25))
 	_spawn_beacon(HUB_MERCHANT_POS + Vector2(0, 28), "Merchant Stall", Color(0.25, 0.92, 0.55))
 	_spawn_beacon(HUB_BLACKSMITH_POS + Vector2(0, 28), "Blacksmith Forge", Color(1.0, 0.52, 0.18))
@@ -484,7 +484,7 @@ func _enter_overworld(spawn_pos: Vector2) -> void:
 		Vector2(2860.0, 390.0),   # Cursed Harbour Beach
 		Vector2(2180.0, 1080.0),  # Misty Bamboo Woods Clearing
 		Vector2(3020.0, 1140.0),  # Istana Bersiong Courtyard
-		Vector2(1220.0, 1490.0),  # Puzzle Glade Road
+		Vector2(1340.0, 1480.0),  # Puzzle Glade Road
 		Vector2(2490.0, 1660.0),  # Tasik Chini East Road
 		Vector2(3460.0, 1840.0),  # Ragnarok Jungle Clearing
 	]
@@ -1118,7 +1118,7 @@ func _handle_quiz_answer(choice_idx: int) -> void:
 			_hide_dialogue()
 			chapter = 8
 			if world_zone == "pak_pandir_maze":
-				_enter_overworld(Vector2(1250.0, 1490.0))
+				_enter_overworld(Vector2(1245.0, 1765.0))
 			objective_text = "Ch.8: Follow the blinking path east to Tasik Chini Lotus Lake to face Naga Tasik Chini!"
 			_show_dialogue("Pak Pandir", "pak_pandir", "Brilliant minds! March east along the blinking path to Tasik Chini — Naga Tasik Chini awaits with double power!")
 	else:
@@ -1866,7 +1866,7 @@ func _update_hotbar() -> void:
 	(hotbar_slots[1]["lbl"] as Label).text = "x%d" % int(h.items.get("enchanted_fruit", 0))
 	(hotbar_slots[2]["lbl"] as Label).text = "x%d" % int(h.items.get("geliga", 0))
 	(hotbar_slots[3]["lbl"] as Label).text = "x%d" % int(h.items.get("elves_mushroom", 0))
-	(hotbar_slots[4]["lbl"] as Label).text = "♥%d" % h.lives
+	(hotbar_slots[4]["lbl"] as Label).text = "x%d" % h.lives
 	(hotbar_slots[5]["lbl"] as Label).text = "x%d" % h.gems
 
 func _get_quest_compass(hero: HeroUnit) -> String:
@@ -2003,7 +2003,7 @@ func _rebuild_party_hud() -> void:
 		c.queue_free()
 	for h in heroes:
 		var lbl := Label.new()
-		lbl.text = "%s (%s Lv.%d) · HP %d/%d · ♥%d" % [h.hero_name, h.weapon_name, h.weapon_level, int(h.hp), int(h.max_hp), h.lives]
+		lbl.text = "%s (%s Lv.%d) · HP %d/%d · Lives %d" % [h.hero_name, h.weapon_name, h.weapon_level, int(h.hp), int(h.max_hp), h.lives]
 		lbl.add_theme_font_size_override("font_size", 12)
 		lbl.add_theme_color_override("font_color", Color(1, 0.96, 0.86) if not h.dead_permanently else Color(0.7, 0.4, 0.4))
 		lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.06, 0.1))

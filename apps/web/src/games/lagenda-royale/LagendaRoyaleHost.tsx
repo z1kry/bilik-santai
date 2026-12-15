@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import type {
   LagendaArenaId,
+  LagendaLiveBattleSnapshot,
   LagendaPhase,
   LagendaRoyalePhoneState,
   Player,
@@ -226,6 +227,85 @@ export function LagendaRoyaleHost({
         pickedBy: curDraft.pickedBy[c.id] ?? null,
       }));
 
+      // Build compact live battle snapshot for active mobile Clash Royale phone screens
+      let liveSnapshot: LagendaLiveBattleSnapshot | undefined;
+      if (curPhase === 'battle') {
+        liveSnapshot = {
+          frame: st.frame,
+          lightningFlash: st.lightningFlash,
+          towers: st.towers.map((t) => ({
+            id: t.id,
+            team: t.team,
+            kind: t.kind,
+            x: Math.round(t.x),
+            y: Math.round(t.y),
+            hp: Math.ceil(t.hp),
+            maxHp: t.maxHp,
+            alive: t.alive,
+          })),
+          units: st.units.map((u) => ({
+            uid: u.uid,
+            cardId: u.cardId,
+            team: u.team,
+            x: Math.round(u.x),
+            y: Math.round(u.y),
+            hp: Math.ceil(u.hp),
+            maxHp: u.maxHp,
+            layer: u.layer,
+            frog: u.frogFrames > 0,
+            stealth: u.stealthed,
+            basah: u.basahFrames > 0,
+            bisa: u.bisaStacks,
+            kebal: u.kebalFrames > 0,
+            stun: u.stunFrames > 0,
+            jump: u.jumpFrames,
+            parry: u.parryReady,
+            swing: Math.round(u.attackSwing * 10) / 10,
+          })),
+          spells: st.spells.map((sp) => ({
+            id: sp.id,
+            cardId: sp.cardId,
+            team: sp.team,
+            x: Math.round(sp.x),
+            y: Math.round(sp.y),
+            radius: sp.radius,
+            progress:
+              Math.round((1 - sp.timer / Math.max(1, sp.maxTimer)) * 100) / 100,
+          })),
+          projectiles: st.projectiles.slice(-18).map((p) => ({
+            x: Math.round(p.x),
+            y: Math.round(p.y),
+            kind: p.kind,
+            team: p.team,
+          })),
+          fx: st.vfx
+            .filter(
+              (v) =>
+                v.kind === 'water-jet' ||
+                v.kind === 'lightning' ||
+                v.kind === 'durian-slam' ||
+                v.kind === 'tower-boom' ||
+                v.kind === 'slash',
+            )
+            .slice(-10)
+            .map((v) => ({
+              id: v.id,
+              kind: v.kind as
+                | 'water-jet'
+                | 'lightning'
+                | 'durian-slam'
+                | 'tower-boom'
+                | 'slash',
+              x: Math.round(v.x),
+              y: Math.round(v.y),
+              tx: v.tx !== undefined ? Math.round(v.tx) : undefined,
+              ty: v.ty !== undefined ? Math.round(v.ty) : undefined,
+              radius: v.radius,
+              color: v.color,
+            })),
+        };
+      }
+
       for (const player of room.players) {
         if (player.isBot) continue;
         const role: 'p1' | 'p2' | 'spectator' =
@@ -266,6 +346,7 @@ export function LagendaRoyaleHost({
               : null,
           unlockedEnemyTop: unlocked.top,
           unlockedEnemyBot: unlocked.bot,
+          live: role !== 'spectator' ? liveSnapshot : undefined,
           draft:
             curPhase === 'draft'
               ? {
@@ -544,6 +625,9 @@ export function LagendaRoyaleHost({
       rendererRef.current?.syncAndRender(st);
 
       hudTick++;
+      if (hudTick % 4 === 0 && phaseRef.current === 'battle') {
+        broadcastPhoneStates();
+      }
       if (hudTick % 6 === 0) {
         const framesLeft = st.isOvertime
           ? st.overtimeFramesLeft
@@ -572,9 +656,6 @@ export function LagendaRoyaleHost({
           p1Mvp: getMvpCard(st, 'p1'),
           p2Mvp: getMvpCard(st, 'p2'),
         });
-        if (phaseRef.current === 'battle') {
-          broadcastPhoneStates();
-        }
       }
 
       rafId = requestAnimationFrame(loop);
@@ -640,6 +721,7 @@ export function LagendaRoyaleHost({
   };
 
   const activeDraftTeam = SNAKE_DRAFT_TURNS[draft.pickIndex] ?? 'p1';
+  const hideHandsForPvp = !p1IsBot && !p2IsBot;
 
   return (
     <div className="relative w-full h-screen overflow-hidden bg-[#0c0a09] select-none font-sans text-amber-50">
@@ -779,40 +861,46 @@ export function LagendaRoyaleHost({
                 />
               </div>
             </div>
-            <div className="flex gap-1">
-              {hud.p1Hand.map((cid, idx) => {
-                const c = LAGENDA_CARDS_BY_ID[cid];
-                if (!c) return null;
-                const canAfford = hud.p1Semangat >= c.cost;
-                const selected = desktopSlot === idx;
-                return (
-                  <button
-                    key={`${cid}-${idx}`}
-                    onClick={() => setDesktopSlot(selected ? null : idx)}
-                    title={`${c.name} (${c.cost}) — Click then click arena to deploy`}
-                    className={`relative w-11 h-14 rounded-xl border-2 overflow-hidden flex flex-col items-center justify-end transition ${
-                      selected
-                        ? 'border-amber-300 ring-2 ring-amber-400/70 -translate-y-1.5 scale-105'
-                        : canAfford
-                          ? `${RARITY_BORDER[c.rarity]} hover:-translate-y-0.5`
-                          : 'border-stone-700 bg-stone-900/80 opacity-45 grayscale'
-                    }`}
-                  >
-                    <img
-                      src={c.portraitUrl}
-                      alt={c.name}
-                      className="absolute inset-0 w-full h-full object-contain p-0.5"
-                    />
-                    <span className="relative z-10 w-full bg-black/75 text-[8px] font-black text-amber-100 truncate px-0.5 py-0.5 text-center">
-                      {c.name.split(' ')[0]}
-                    </span>
-                    <span className="absolute top-0.5 right-0.5 z-10 w-4 h-4 rounded-full bg-amber-400 text-stone-950 text-[9px] font-black flex items-center justify-center shadow">
-                      {c.cost}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            {!hideHandsForPvp ? (
+              <div className="flex gap-1">
+                {hud.p1Hand.map((cid, idx) => {
+                  const c = LAGENDA_CARDS_BY_ID[cid];
+                  if (!c) return null;
+                  const canAfford = hud.p1Semangat >= c.cost;
+                  const selected = desktopSlot === idx;
+                  return (
+                    <button
+                      key={`${cid}-${idx}`}
+                      onClick={() => setDesktopSlot(selected ? null : idx)}
+                      title={`${c.name} (${c.cost}) — Click then click arena to deploy`}
+                      className={`relative w-11 h-14 rounded-xl border-2 overflow-hidden flex flex-col items-center justify-end transition ${
+                        selected
+                          ? 'border-amber-300 ring-2 ring-amber-400/70 -translate-y-1.5 scale-105'
+                          : canAfford
+                            ? `${RARITY_BORDER[c.rarity]} hover:-translate-y-0.5`
+                            : 'border-stone-700 bg-stone-900/80 opacity-45 grayscale'
+                      }`}
+                    >
+                      <img
+                        src={c.portraitUrl}
+                        alt={c.name}
+                        className="absolute inset-0 w-full h-full object-contain p-0.5"
+                      />
+                      <span className="relative z-10 w-full bg-black/75 text-[8px] font-black text-amber-100 truncate px-0.5 py-0.5 text-center">
+                        {c.name.split(' ')[0]}
+                      </span>
+                      <span className="absolute top-0.5 right-0.5 z-10 w-4 h-4 rounded-full bg-amber-400 text-stone-950 text-[9px] font-black flex items-center justify-center shadow">
+                        {c.cost}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <span className="text-[10px] font-black uppercase tracking-wider text-sky-300/80 px-2">
+                📱 Private Deck
+              </span>
+            )}
           </div>
 
           <button
@@ -822,32 +910,38 @@ export function LagendaRoyaleHost({
             Lobby
           </button>
 
-          {/* P2 Semangat & Illustrated Hand */}
+          {/* P2 Semangat & Illustrated Hand (Hidden in 2P PvP to prevent screen-peeking!) */}
           <div className="bg-[#1a130c]/92 backdrop-blur-md border-2 border-amber-500/75 rounded-2xl p-1.5 flex items-center gap-2 shadow-2xl">
-            <div className="hidden md:flex gap-1">
-              {hud.p2Hand.map((cid, idx) => {
-                const c = LAGENDA_CARDS_BY_ID[cid];
-                if (!c) return null;
-                return (
-                  <div
-                    key={`${cid}-${idx}`}
-                    className={`relative w-10 h-13 rounded-xl border overflow-hidden flex flex-col items-center justify-end ${RARITY_BORDER[c.rarity]}`}
-                  >
-                    <img
-                      src={c.portraitUrl}
-                      alt={c.name}
-                      className="absolute inset-0 w-full h-full object-contain p-0.5"
-                    />
-                    <span className="relative z-10 w-full bg-black/75 text-[7px] font-black text-amber-100 truncate px-0.5 text-center">
-                      {c.name.split(' ')[0]}
-                    </span>
-                    <span className="absolute top-0.5 right-0.5 z-10 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
-                      {c.cost}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            {!hideHandsForPvp ? (
+              <div className="hidden md:flex gap-1">
+                {hud.p2Hand.map((cid, idx) => {
+                  const c = LAGENDA_CARDS_BY_ID[cid];
+                  if (!c) return null;
+                  return (
+                    <div
+                      key={`${cid}-${idx}`}
+                      className={`relative w-10 h-13 rounded-xl border overflow-hidden flex flex-col items-center justify-end ${RARITY_BORDER[c.rarity]}`}
+                    >
+                      <img
+                        src={c.portraitUrl}
+                        alt={c.name}
+                        className="absolute inset-0 w-full h-full object-contain p-0.5"
+                      />
+                      <span className="relative z-10 w-full bg-black/75 text-[7px] font-black text-amber-100 truncate px-0.5 text-center">
+                        {c.name.split(' ')[0]}
+                      </span>
+                      <span className="absolute top-0.5 right-0.5 z-10 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
+                        {c.cost}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <span className="text-[10px] font-black uppercase tracking-wider text-rose-300/80 px-2">
+                📱 Private Deck
+              </span>
+            )}
             <div className="w-20 sm:w-24">
               <div className="flex justify-between text-[10px] font-black text-rose-300 mb-0.5">
                 <span>⚡</span>

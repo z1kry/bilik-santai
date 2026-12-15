@@ -1210,6 +1210,75 @@ export type PhoneStateUpdate =
   | SantaiPianoPhoneState
   | LagendaRoyalePhoneState;
 
+export interface LagendaLiveTower {
+  id: string;
+  team: 'p1' | 'p2';
+  kind: 'istana' | 'balai-top' | 'balai-bot';
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  alive: boolean;
+}
+
+export interface LagendaLiveUnit {
+  uid: number;
+  cardId: string;
+  team: 'p1' | 'p2';
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  layer: 'ground' | 'air' | 'building';
+  frog: boolean;
+  stealth: boolean;
+  basah: boolean;
+  bisa: number;
+  kebal: boolean;
+  stun: boolean;
+  jump: number;
+  parry: boolean;
+  swing: number;
+}
+
+export interface LagendaLiveSpell {
+  id: number;
+  cardId: 'C13' | 'C14' | 'C15' | 'MUSIM_DURIAN';
+  team: 'p1' | 'p2' | 'neutral';
+  x: number;
+  y: number;
+  radius: number;
+  progress: number;
+}
+
+export interface LagendaLiveProj {
+  x: number;
+  y: number;
+  kind: 'arrow' | 'dart' | 'cannon' | 'water' | 'magic' | 'orb';
+  team: 'p1' | 'p2';
+}
+
+export interface LagendaLiveFx {
+  id: number;
+  kind: 'water-jet' | 'lightning' | 'durian-slam' | 'tower-boom' | 'slash';
+  x: number;
+  y: number;
+  tx?: number;
+  ty?: number;
+  radius?: number;
+  color?: string;
+}
+
+export interface LagendaLiveBattleSnapshot {
+  frame: number;
+  towers: LagendaLiveTower[];
+  units: LagendaLiveUnit[];
+  spells: LagendaLiveSpell[];
+  projectiles: LagendaLiveProj[];
+  fx: LagendaLiveFx[];
+  lightningFlash: number;
+}
+
 export interface LagendaRoyalePhoneState {
   gameId: 'lagenda-royale';
   phase: LagendaPhase;
@@ -1231,6 +1300,7 @@ export interface LagendaRoyalePhoneState {
   nextCard: LagendaCardSummary | null;
   unlockedEnemyTop: boolean;
   unlockedEnemyBot: boolean;
+  live?: LagendaLiveBattleSnapshot;
   draft?: {
     isMyTurn: boolean;
     activeTeam: 'p1' | 'p2';

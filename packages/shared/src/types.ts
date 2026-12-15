@@ -693,7 +693,13 @@ export type PlayerInputPayload =
   | SantaiPianoInput
   | LagendaRoyaleInput;
 
-export type LagendaArenaId = 'kampung-nelayan' | 'pasar-malam' | 'kota-a-famosa';
+export type LagendaArenaId =
+  | 'kampung-nelayan'
+  | 'pasar-malam'
+  | 'kota-a-famosa'
+  | 'hutan-belum'
+  | 'gua-batu'
+  | 'menara-langit';
 export type LagendaMusimId = 'none' | 'hujan-lebat' | 'musim-durian';
 export type LagendaPhase = 'setup' | 'draft' | 'battle' | 'victory';
 
@@ -701,6 +707,7 @@ export interface LagendaCardSummary {
   id: string;
   name: string;
   icon: string;
+  portraitUrl: string;
   cost: number;
   cat: 'Tank' | 'Melee' | 'Ranged' | 'Spell';
   rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary';
@@ -1209,6 +1216,7 @@ export interface LagendaRoyalePhoneState {
   role: 'p1' | 'p2' | 'spectator';
   arenaId: LagendaArenaId;
   arenaName: string;
+  arenaThumbUrl: string;
   p1Name: string;
   p2Name: string;
   p1Crowns: number;

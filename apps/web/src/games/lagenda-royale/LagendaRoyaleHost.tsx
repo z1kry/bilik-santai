@@ -30,7 +30,7 @@ import {
   type LagendaMatchState,
   type TeamSide,
 } from './lagendaEngine';
-import { LagendaRoyaleScene } from './LagendaRoyaleScene';
+import { LagendaIllustratedCanvas } from './LagendaIllustratedCanvas';
 import { lagendaSfx } from './lagendaSfx';
 
 interface CheerBubble {
@@ -48,6 +48,13 @@ interface DraftState {
   timerSec: number;
 }
 
+const RARITY_BORDER: Record<string, string> = {
+  Legendary: 'border-amber-400 bg-gradient-to-b from-amber-900/60 to-stone-950/90',
+  Epic: 'border-purple-400/80 bg-gradient-to-b from-purple-950/60 to-stone-950/90',
+  Rare: 'border-sky-400/80 bg-gradient-to-b from-sky-950/60 to-stone-950/90',
+  Common: 'border-amber-700/70 bg-gradient-to-b from-stone-800/80 to-stone-950/90',
+};
+
 function formatClock(totalFrames: number): string {
   const secs = Math.max(0, Math.ceil(totalFrames / 60));
   const m = Math.floor(secs / 60);
@@ -63,9 +70,8 @@ export function LagendaRoyaleHost({
   subscribeInputs,
 }: HostGameProps) {
   const canvasHostRef = useRef<HTMLDivElement | null>(null);
-  const sceneRef = useRef<LagendaRoyaleScene | null>(null);
+  const rendererRef = useRef<LagendaIllustratedCanvas | null>(null);
 
-  // Active duelists (supports Winner-Stays-On rotation!)
   const [p1Id, setP1Id] = useState<string>(() => room.players[0]?.id ?? 'host-p1');
   const [p2Id, setP2Id] = useState<string | null>(() => room.players[1]?.id ?? null);
   const [challengerQueue, setChallengerQueue] = useState<string[]>([]);
@@ -88,7 +94,6 @@ export function LagendaRoyaleHost({
     timerSec: 3.5,
   });
 
-  // Live HUD mirror (updated at ~10Hz so React never slows the 60FPS WebGL loop)
   const [hud, setHud] = useState({
     p1Crowns: 0,
     p2Crowns: 0,
@@ -138,7 +143,6 @@ export function LagendaRoyaleHost({
   const p1IdActual = p1Player?.id ?? 'bot-p1';
   const p2IdActual = p2Player?.id ?? 'bot-p2';
 
-  // Keep p1/p2 synced if new players join while still in setup
   useEffect(() => {
     if (phase !== 'setup') return;
     if (room.players[0] && room.players[0].id !== p1Id) {
@@ -149,18 +153,23 @@ export function LagendaRoyaleHost({
     }
   }, [room.players, phase, p1Id, p2Id]);
 
-  // Mount & rebuild Three.js 2.5D Diorama whenever activeArenaId changes
+  // Mount single crisp 2D Illustrated Arcade Canvas
   useEffect(() => {
     const host = canvasHostRef.current;
     if (!host) return;
-    const scene = new LagendaRoyaleScene(host, activeArenaId);
-    sceneRef.current = scene;
-    // Initial preview render
-    scene.syncAndRender(matchRef.current);
+    const canvasRenderer = new LagendaIllustratedCanvas(host, activeArenaId);
+    rendererRef.current = canvasRenderer;
+    canvasRenderer.syncAndRender(matchRef.current);
     return () => {
-      scene.dispose();
-      if (sceneRef.current === scene) sceneRef.current = null;
+      canvasRenderer.dispose();
+      if (rendererRef.current === canvasRenderer) rendererRef.current = null;
     };
+  }, []);
+
+  // Live swap arena background cleanly without remounting canvas
+  useEffect(() => {
+    matchRef.current.arenaId = activeArenaId;
+    rendererRef.current?.setArena(activeArenaId);
   }, [activeArenaId]);
 
   const toggleMute = () => {
@@ -205,8 +214,7 @@ export function LagendaRoyaleHost({
           ? '2×'
           : '1×';
 
-      const activeDraftTeam =
-        SNAKE_DRAFT_TURNS[curDraft.pickIndex] ?? 'p1';
+      const activeDraftTeam = SNAKE_DRAFT_TURNS[curDraft.pickIndex] ?? 'p1';
       let picksLeftInTurn = 0;
       for (let i = curDraft.pickIndex; i < SNAKE_DRAFT_TURNS.length; i++) {
         if (SNAKE_DRAFT_TURNS[i] === activeDraftTeam) picksLeftInTurn++;
@@ -237,6 +245,7 @@ export function LagendaRoyaleHost({
           role,
           arenaId: st.arenaId,
           arenaName: arenaMeta.name,
+          arenaThumbUrl: arenaMeta.thumbUrl,
           p1Name,
           p2Name,
           p1Crowns: st.p1Crowns,
@@ -251,9 +260,10 @@ export function LagendaRoyaleHost({
             .map((id) => LAGENDA_CARDS_BY_ID[id])
             .filter(Boolean)
             .map(toCardSummary),
-          nextCard: deck.queue[0] && LAGENDA_CARDS_BY_ID[deck.queue[0]]
-            ? toCardSummary(LAGENDA_CARDS_BY_ID[deck.queue[0]])
-            : null,
+          nextCard:
+            deck.queue[0] && LAGENDA_CARDS_BY_ID[deck.queue[0]]
+              ? toCardSummary(LAGENDA_CARDS_BY_ID[deck.queue[0]])
+              : null,
           unlockedEnemyTop: unlocked.top,
           unlockedEnemyBot: unlocked.bot,
           draft:
@@ -297,6 +307,7 @@ export function LagendaRoyaleHost({
   const launchBattle = useCallback(
     (arenaId: LagendaArenaId, p1Deck: string[], p2Deck: string[]) => {
       matchRef.current = createMatchState(arenaId, p1Deck, p2Deck);
+      rendererRef.current?.setArena(arenaId);
       phaseRef.current = 'battle';
       setPhase('battle');
       lagendaSfx.kompangFanfare();
@@ -342,10 +353,8 @@ export function LagendaRoyaleHost({
       if (cur.pickedBy[cardId]) return;
 
       const nextPickedBy = { ...cur.pickedBy, [cardId]: activeTeam };
-      const nextP1 =
-        activeTeam === 'p1' ? [...cur.p1Deck, cardId] : cur.p1Deck;
-      const nextP2 =
-        activeTeam === 'p2' ? [...cur.p2Deck, cardId] : cur.p2Deck;
+      const nextP1 = activeTeam === 'p1' ? [...cur.p1Deck, cardId] : cur.p1Deck;
+      const nextP2 = activeTeam === 'p2' ? [...cur.p2Deck, cardId] : cur.p2Deck;
       const nextIdx = cur.pickIndex + 1;
 
       lagendaSfx.draftPick();
@@ -377,7 +386,7 @@ export function LagendaRoyaleHost({
     [activeArenaId, launchBattle, broadcastPhoneStates],
   );
 
-  // Sesi Undian countdown + Bot auto-pick timer
+  // Sesi Undian countdown + Bot auto-pick
   useEffect(() => {
     if (phase !== 'draft') return;
     const interval = window.setInterval(() => {
@@ -411,7 +420,7 @@ export function LagendaRoyaleHost({
     return () => window.clearInterval(interval);
   }, [phase, p1IsBot, p2IsBot, commitDraftPick]);
 
-  // Subscribe to BilikSantai phone inputs (positional signature!)
+  // Subscribe to phone inputs (positional signature!)
   useEffect(() => {
     const unsubscribe = subscribeInputs((playerId, input) => {
       if (input.gameId !== 'lagenda-royale') return;
@@ -424,8 +433,7 @@ export function LagendaRoyaleHost({
             : 'spectator';
 
       if (input.action === 'cheer') {
-        const who =
-          room.players.find((p) => p.id === playerId)?.name ?? 'Crowd';
+        const who = room.players.find((p) => p.id === playerId)?.name ?? 'Crowd';
         pushCheerBubble(who, input.kind);
         return;
       }
@@ -480,7 +488,6 @@ export function LagendaRoyaleHost({
     broadcastPhoneStates,
   ]);
 
-  // Broadcast phone state periodically during setup & draft
   useEffect(() => {
     broadcastPhoneStates();
     if (phase === 'battle') return;
@@ -488,7 +495,7 @@ export function LagendaRoyaleHost({
     return () => window.clearInterval(t);
   }, [phase, draft.pickIndex, challengerQueue, activeArenaId, broadcastPhoneStates]);
 
-  // Main 60 FPS Three.js + Fixed-Timestep Simulation Loop
+  // 60 FPS Fixed-Timestep Loop
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
@@ -509,7 +516,6 @@ export function LagendaRoyaleHost({
           steps++;
           stepMatchFrame(st, p2IsBot ? 'p2' : null);
 
-          // Drain SFX queue
           for (const trig of st.audioQueue) {
             if (trig.type === 'deploy') lagendaSfx.deploy(false);
             else if (trig.type === 'deploy-heavy') lagendaSfx.deploy(true);
@@ -532,11 +538,10 @@ export function LagendaRoyaleHost({
           }
         }
       } else {
-        // Gentle idle river shimmer in setup/draft/victory
         st.frame++;
       }
 
-      sceneRef.current?.syncAndRender(st);
+      rendererRef.current?.syncAndRender(st);
 
       hudTick++;
       if (hudTick % 6 === 0) {
@@ -579,21 +584,17 @@ export function LagendaRoyaleHost({
     return () => cancelAnimationFrame(rafId);
   }, [p2IsBot, broadcastPhoneStates]);
 
-  // Desktop quick-click deploy on TV canvas (handy for solo/host testing)
+  // Exact arena-mapped desktop click-deploy (handy for solo/host play)
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (phase !== 'battle' || desktopSlot === null) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
-    const ok = deployCard(matchRef.current, 'p1', desktopSlot, nx, ny);
+    if (phase !== 'battle' || desktopSlot === null || !rendererRef.current) return;
+    const pt = rendererRef.current.screenToNormalized(e.clientX, e.clientY);
+    const ok = deployCard(matchRef.current, 'p1', desktopSlot, pt.nx, pt.ny);
     if (ok) setDesktopSlot(null);
   };
 
-  // Winner-Stays-On Rematch rotation
   const handleWinnerStaysRematch = () => {
     const st = matchRef.current;
-    const winnerId =
-      st.winner === 'p2' && p2Player ? p2Player.id : p1IdActual;
+    const winnerId = st.winner === 'p2' && p2Player ? p2Player.id : p1IdActual;
     const nextChallenger = challengerQueue[0];
     if (nextChallenger) {
       setP1Id(winnerId);
@@ -641,27 +642,27 @@ export function LagendaRoyaleHost({
   const activeDraftTeam = SNAKE_DRAFT_TURNS[draft.pickIndex] ?? 'p1';
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-slate-950 select-none font-sans text-white">
-      {/* Fullscreen Three.js 2.5D Malaysian Diorama */}
+    <div className="relative w-full h-screen overflow-hidden bg-[#0c0a09] select-none font-sans text-amber-50">
+      {/* Crisp 2D Illustrated Malaysian Battleground Canvas */}
       <div
         ref={canvasHostRef}
         onClick={handleCanvasClick}
         className={`absolute inset-0 ${desktopSlot !== null && phase === 'battle' ? 'cursor-crosshair' : ''}`}
       />
 
-      {/* TOP SCOREBOARD HUD (Battle & Victory) */}
+      {/* ORNATE NUSANTARA TOP SCOREBOARD HUD */}
       {phase !== 'setup' && (
-        <div className="pointer-events-none absolute top-2.5 inset-x-3 flex items-start justify-between gap-2 z-20">
-          {/* P1 Harimau Blue */}
-          <div className="flex items-center gap-2 bg-slate-900/85 backdrop-blur-md border-2 border-sky-400/70 rounded-2xl px-2.5 py-1.5 shadow-xl min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400 flex items-center justify-center text-lg shrink-0">
+        <div className="pointer-events-none absolute top-2 inset-x-3 flex items-start justify-between gap-2 z-20">
+          {/* P1 Harimau Blue Plaque */}
+          <div className="flex items-center gap-2 bg-[#1a130c]/90 backdrop-blur-md border-2 border-sky-400/80 shadow-[0_4px_20px_rgba(14,165,233,0.3)] rounded-2xl px-2.5 py-1.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-300 flex items-center justify-center text-lg shrink-0">
               🐯
             </div>
             <div className="min-w-0">
               <div className="text-[10px] uppercase tracking-wider font-extrabold text-sky-300">
                 P1 HARIMAU
               </div>
-              <div className="text-sm font-black leading-tight truncate max-w-[110px]">
+              <div className="text-sm font-black leading-tight text-white truncate max-w-[105px]">
                 {p1Name}
               </div>
             </div>
@@ -677,20 +678,20 @@ export function LagendaRoyaleHost({
             </div>
           </div>
 
-          {/* Center Match Clock & Musim Banner */}
+          {/* Center Nusantara Clock & Musim Banner */}
           <div className="flex flex-col items-center gap-1 shrink-0">
-            <div className="flex items-center gap-2 bg-slate-900/90 backdrop-blur-md border-2 border-amber-400/80 rounded-2xl px-3 py-1 shadow-xl">
+            <div className="flex items-center gap-2 bg-[#1f150c]/95 backdrop-blur-md border-2 border-amber-400 shadow-[0_4px_20px_rgba(245,158,11,0.35)] rounded-2xl px-3.5 py-1">
               <span className="hidden md:inline text-xs font-black uppercase tracking-wider text-amber-300">
                 {ARENA_THEMES[activeArenaId].emoji} {ARENA_THEMES[activeArenaId].name}
               </span>
-              <span className="hidden md:inline text-slate-600">|</span>
+              <span className="hidden md:inline text-amber-700">|</span>
               <span
                 className={`font-mono text-xl font-black tracking-tight ${
                   hud.isOvertime
                     ? 'text-rose-400 animate-pulse'
                     : hud.rateLabel === '2×'
                       ? 'text-amber-300'
-                      : 'text-white'
+                      : 'text-amber-50'
                 }`}
               >
                 {hud.clock}
@@ -700,8 +701,8 @@ export function LagendaRoyaleHost({
                   hud.rateLabel === '3×'
                     ? 'bg-rose-500 text-white animate-pulse'
                     : hud.rateLabel === '2×'
-                      ? 'bg-amber-400 text-slate-950'
-                      : 'bg-slate-700 text-slate-200'
+                      ? 'bg-amber-400 text-stone-950'
+                      : 'bg-amber-900/80 text-amber-200 border border-amber-600/50'
                 }`}
               >
                 {hud.isOvertime
@@ -713,20 +714,20 @@ export function LagendaRoyaleHost({
             </div>
 
             {hud.musimWarning && (
-              <div className="bg-amber-500 text-slate-950 font-black text-xs px-3 py-0.5 rounded-full shadow-lg animate-bounce">
+              <div className="bg-amber-400 text-stone-950 font-black text-xs px-3 py-0.5 rounded-full shadow-lg border border-amber-200 animate-bounce">
                 {hud.musimWarning}
               </div>
             )}
             {hud.musim !== 'none' && (
-              <div className="bg-sky-500/90 text-white font-black text-xs px-3 py-0.5 rounded-full shadow-lg border border-white/40">
+              <div className="bg-sky-600/95 text-white font-black text-xs px-3 py-0.5 rounded-full shadow-lg border border-sky-200">
                 {MUSIM_LABELS[hud.musim]}
               </div>
             )}
           </div>
 
-          {/* P2 Helang Red + Audio Controls */}
+          {/* P2 Helang Red Plaque + Mute */}
           <div className="flex items-center gap-1.5 min-w-0">
-            <div className="flex items-center gap-2 bg-slate-900/85 backdrop-blur-md border-2 border-rose-400/70 rounded-2xl px-2.5 py-1.5 shadow-xl min-w-0">
+            <div className="flex items-center gap-2 bg-[#1a130c]/90 backdrop-blur-md border-2 border-rose-400/80 shadow-[0_4px_20px_rgba(239,68,68,0.3)] rounded-2xl px-2.5 py-1.5 min-w-0">
               <div className="mr-1 flex items-center gap-0.5 text-base shrink-0">
                 {[0, 1, 2].map((i) => (
                   <span
@@ -741,18 +742,18 @@ export function LagendaRoyaleHost({
                 <div className="text-[10px] uppercase tracking-wider font-extrabold text-rose-300">
                   P2 HELANG {p2IsBot ? '• BOT' : ''}
                 </div>
-                <div className="text-sm font-black leading-tight truncate max-w-[110px]">
+                <div className="text-sm font-black leading-tight text-white truncate max-w-[105px]">
                   {p2Name}
                 </div>
               </div>
-              <div className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-400 flex items-center justify-center text-lg shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-300 flex items-center justify-center text-lg shrink-0">
                 🦅
               </div>
             </div>
 
             <button
               onClick={toggleMute}
-              className="pointer-events-auto p-2 rounded-xl bg-slate-900/85 border border-slate-700 hover:bg-slate-800 text-slate-200 shrink-0"
+              className="pointer-events-auto p-2 rounded-xl bg-[#1a130c]/90 border border-amber-600/60 hover:bg-stone-800 text-amber-200 shrink-0"
               title="Toggle SFX"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -761,19 +762,19 @@ export function LagendaRoyaleHost({
         </div>
       )}
 
-      {/* BOTTOM DUAL SEMANGAT BAR & DESKTOP QUICK-PLAY DECK (Battle Phase) */}
+      {/* BOTTOM DUAL SEMANGAT & ILLUSTRATED HAND BAR (Battle Phase) */}
       {phase === 'battle' && (
-        <div className="pointer-events-none absolute bottom-2.5 inset-x-3 flex items-end justify-between gap-2 z-20">
-          {/* P1 Semangat & Hand */}
-          <div className="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-sky-400/60 rounded-2xl p-2 flex items-center gap-2 shadow-xl">
-            <div className="w-24">
+        <div className="pointer-events-none absolute bottom-2 inset-x-3 flex items-end justify-between gap-2 z-20">
+          {/* P1 Semangat & Illustrated Hand */}
+          <div className="pointer-events-auto bg-[#1a130c]/92 backdrop-blur-md border-2 border-amber-500/75 rounded-2xl p-1.5 flex items-center gap-2 shadow-2xl">
+            <div className="w-20 sm:w-24">
               <div className="flex justify-between text-[10px] font-black text-sky-300 mb-0.5">
                 <span>⚡</span>
                 <span>{hud.p1Semangat.toFixed(1)}/10</span>
               </div>
-              <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+              <div className="h-2.5 rounded-full bg-stone-900 overflow-hidden border border-amber-700/60">
                 <div
-                  className="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-100"
+                  className="h-full bg-gradient-to-r from-sky-500 via-cyan-300 to-amber-300 transition-all duration-100"
                   style={{ width: `${(hud.p1Semangat / 10) * 100}%` }}
                 />
               </div>
@@ -789,19 +790,23 @@ export function LagendaRoyaleHost({
                     key={`${cid}-${idx}`}
                     onClick={() => setDesktopSlot(selected ? null : idx)}
                     title={`${c.name} (${c.cost}) — Click then click arena to deploy`}
-                    className={`relative w-10 h-12 rounded-xl border-2 flex flex-col items-center justify-center transition ${
+                    className={`relative w-11 h-14 rounded-xl border-2 overflow-hidden flex flex-col items-center justify-end transition ${
                       selected
-                        ? 'border-amber-400 bg-amber-500/25 -translate-y-1'
+                        ? 'border-amber-300 ring-2 ring-amber-400/70 -translate-y-1.5 scale-105'
                         : canAfford
-                          ? 'border-sky-400/70 bg-slate-800/90 hover:bg-slate-700'
-                          : 'border-slate-700 bg-slate-900/70 opacity-50'
+                          ? `${RARITY_BORDER[c.rarity]} hover:-translate-y-0.5`
+                          : 'border-stone-700 bg-stone-900/80 opacity-45 grayscale'
                     }`}
                   >
-                    <span className="text-lg leading-none">{c.icon}</span>
-                    <span className="text-[8px] font-bold truncate max-w-[36px] mt-0.5">
+                    <img
+                      src={c.portraitUrl}
+                      alt={c.name}
+                      className="absolute inset-0 w-full h-full object-contain p-0.5"
+                    />
+                    <span className="relative z-10 w-full bg-black/75 text-[8px] font-black text-amber-100 truncate px-0.5 py-0.5 text-center">
                       {c.name.split(' ')[0]}
                     </span>
-                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center">
+                    <span className="absolute top-0.5 right-0.5 z-10 w-4 h-4 rounded-full bg-amber-400 text-stone-950 text-[9px] font-black flex items-center justify-center shadow">
                       {c.cost}
                     </span>
                   </button>
@@ -812,41 +817,45 @@ export function LagendaRoyaleHost({
 
           <button
             onClick={onExitToLobby}
-            className="pointer-events-auto px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700 text-[11px] font-bold text-slate-300 hover:bg-slate-800 shrink-0"
+            className="pointer-events-auto px-3 py-1.5 rounded-xl bg-[#1a130c]/90 border border-amber-600/60 text-[11px] font-black text-amber-200 hover:bg-stone-800 shrink-0"
           >
             Lobby
           </button>
 
-          {/* P2 Semangat & Hand */}
-          <div className="bg-slate-900/85 backdrop-blur-md border border-rose-400/60 rounded-2xl p-2 flex items-center gap-2 shadow-xl">
-            <div className="hidden sm:flex gap-1">
+          {/* P2 Semangat & Illustrated Hand */}
+          <div className="bg-[#1a130c]/92 backdrop-blur-md border-2 border-amber-500/75 rounded-2xl p-1.5 flex items-center gap-2 shadow-2xl">
+            <div className="hidden md:flex gap-1">
               {hud.p2Hand.map((cid, idx) => {
                 const c = LAGENDA_CARDS_BY_ID[cid];
                 if (!c) return null;
                 return (
                   <div
                     key={`${cid}-${idx}`}
-                    className="relative w-10 h-12 rounded-xl border border-rose-400/40 bg-slate-800/80 flex flex-col items-center justify-center p-0.5"
+                    className={`relative w-10 h-13 rounded-xl border overflow-hidden flex flex-col items-center justify-end ${RARITY_BORDER[c.rarity]}`}
                   >
-                    <span className="text-base leading-none">{c.icon}</span>
-                    <span className="text-[8px] font-bold text-slate-300 truncate max-w-[34px] mt-0.5">
+                    <img
+                      src={c.portraitUrl}
+                      alt={c.name}
+                      className="absolute inset-0 w-full h-full object-contain p-0.5"
+                    />
+                    <span className="relative z-10 w-full bg-black/75 text-[7px] font-black text-amber-100 truncate px-0.5 text-center">
                       {c.name.split(' ')[0]}
                     </span>
-                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
+                    <span className="absolute top-0.5 right-0.5 z-10 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
                       {c.cost}
                     </span>
                   </div>
                 );
               })}
             </div>
-            <div className="w-24">
+            <div className="w-20 sm:w-24">
               <div className="flex justify-between text-[10px] font-black text-rose-300 mb-0.5">
                 <span>⚡</span>
                 <span>{hud.p2Semangat.toFixed(1)}/10</span>
               </div>
-              <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+              <div className="h-2.5 rounded-full bg-stone-900 overflow-hidden border border-amber-700/60">
                 <div
-                  className="h-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all duration-100"
+                  className="h-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300 transition-all duration-100"
                   style={{ width: `${(hud.p2Semangat / 10) * 100}%` }}
                 />
               </div>
@@ -861,72 +870,64 @@ export function LagendaRoyaleHost({
           <div
             key={ch.id}
             style={{ left: `${ch.xPct}%` }}
-            className="absolute bottom-24 -translate-x-1/2 animate-bounce bg-amber-400 text-slate-950 font-black text-sm px-4 py-1.5 rounded-full shadow-2xl border-2 border-white"
+            className="absolute bottom-24 -translate-x-1/2 animate-bounce bg-gradient-to-r from-amber-400 to-yellow-300 text-stone-950 font-black text-sm px-4 py-1.5 rounded-full shadow-2xl border-2 border-white"
           >
             {ch.label} <span className="text-xs opacity-75">• {ch.playerName}</span>
           </div>
         ))}
       </div>
 
-      {/* PHASE 1: SETUP OVERLAY */}
+      {/* PHASE 1: ORNATE NUSANTARA SETUP OVERLAY (ALL 6 ARENAS!) */}
       {phase === 'setup' && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-6">
-          <div className="w-full max-w-3xl bg-slate-900/95 border-2 border-amber-400/80 rounded-3xl p-7 shadow-2xl space-y-6">
-            <div className="flex items-start justify-between gap-4">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 backdrop-blur-[3px] p-3 overflow-y-auto">
+          <div className="w-full max-w-4xl bg-gradient-to-b from-[#23180f]/96 to-[#140e09]/96 border-2 border-amber-400/90 rounded-3xl p-4 sm:p-5 shadow-[0_0_60px_rgba(245,158,11,0.28)] space-y-3.5 my-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-black uppercase tracking-widest mb-2">
-                  🏰 Pertarungan Nusantara • 3D Diorama
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/60 text-amber-300 text-[10px] font-black uppercase tracking-widest">
+                  🏰 Pertarungan Nusantara • Illustrated Edition
                 </div>
-                <h1 className="text-4xl font-black tracking-tight text-white">
+                <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-amber-50 mt-0.5">
                   LAGENDA ROYALE
                 </h1>
-                <p className="text-sm text-slate-300 mt-1">
-                  Command 16 Malaysian legends across 2 lanes. Classic 3:00 duel + 2× Frenzy + Musim weather!
-                </p>
               </div>
               <button
                 onClick={onExitToLobby}
-                className="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 hover:bg-slate-700"
+                className="px-3 py-1.5 rounded-xl bg-stone-900 border border-amber-700/60 text-xs font-bold text-amber-200 hover:bg-stone-800"
               >
                 Back to Lobby
               </button>
             </div>
 
-            {/* Matchup Banner */}
-            <div className="grid grid-cols-3 items-center gap-3 bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-sky-500/20 border-2 border-sky-400 flex items-center justify-center text-2xl">
-                  🐯
-                </div>
-                <div>
-                  <div className="text-[11px] font-black text-sky-400 uppercase">
+            {/* Compact Matchup Bar */}
+            <div className="grid grid-cols-3 items-center gap-2 bg-stone-950/80 border border-amber-700/50 rounded-2xl px-4 py-2">
+              <div className="flex items-center gap-2.5">
+                <span className="text-2xl">🐯</span>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-black text-sky-400 uppercase">
                     P1 Harimau
                   </div>
-                  <div className="text-lg font-black">{p1Name}</div>
+                  <div className="text-sm font-black truncate">{p1Name}</div>
                 </div>
               </div>
-              <div className="text-center font-black text-2xl text-amber-400">
-                VS
-              </div>
-              <div className="flex items-center justify-end gap-3">
-                <div className="text-right">
-                  <div className="text-[11px] font-black text-rose-400 uppercase">
-                    P2 Helang {p2IsBot ? '(AI Bot)' : ''}
+              <div className="text-center font-black text-xl text-amber-400">VS</div>
+              <div className="flex items-center justify-end gap-2.5">
+                <div className="text-right min-w-0">
+                  <div className="text-[10px] font-black text-rose-400 uppercase">
+                    P2 Helang {p2IsBot ? '• Bot' : ''}
                   </div>
-                  <div className="text-lg font-black">{p2Name}</div>
+                  <div className="text-sm font-black truncate">{p2Name}</div>
                 </div>
-                <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border-2 border-rose-400 flex items-center justify-center text-2xl">
-                  🦅
-                </div>
+                <span className="text-2xl">🦅</span>
               </div>
             </div>
 
-            {/* Arena Picker */}
-            <div className="space-y-2">
-              <div className="text-xs font-black uppercase tracking-wider text-slate-400">
-                Select 3D Malaysian Arena
+            {/* 6 Illustrated Malaysian Arenas + Random */}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-black uppercase tracking-wider text-amber-300/90">
+                Select Illustrated Battleground (6 Malaysian Arenas)
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-3 sm:grid-cols-7 gap-2">
                 {ARENA_LIST.map((a) => {
                   const active = selectedArenaChoice === a.id;
                   return (
@@ -936,68 +937,74 @@ export function LagendaRoyaleHost({
                         setSelectedArenaChoice(a.id);
                         setActiveArenaId(a.id);
                       }}
-                      className={`text-left p-3 rounded-2xl border-2 transition ${
+                      className={`group relative rounded-xl overflow-hidden border-2 text-left transition ${
                         active
-                          ? 'border-amber-400 bg-amber-400/15 shadow-lg'
-                          : 'border-slate-700 bg-slate-800/60 hover:border-slate-500'
+                          ? 'border-amber-400 ring-2 ring-amber-400/50 scale-[1.03] shadow-lg'
+                          : 'border-amber-900/70 opacity-85 hover:opacity-100 hover:border-amber-500/80'
                       }`}
                     >
-                      <div className="text-2xl">{a.emoji}</div>
-                      <div className="font-black text-sm mt-1">{a.name}</div>
-                      <div className="text-[11px] text-slate-400 leading-tight mt-0.5">
-                        {a.subtitle}
+                      <div className="aspect-video w-full bg-stone-900 overflow-hidden">
+                        <img
+                          src={a.thumbUrl}
+                          alt={a.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition"
+                        />
+                      </div>
+                      <div className="p-1.5 bg-stone-950/90">
+                        <div className="font-black text-[11px] leading-tight truncate text-amber-100">
+                          {a.emoji} {a.name}
+                        </div>
                       </div>
                     </button>
                   );
                 })}
                 <button
                   onClick={() => setSelectedArenaChoice('random')}
-                  className={`text-left p-3 rounded-2xl border-2 transition ${
+                  className={`rounded-xl border-2 p-2 flex flex-col items-center justify-center text-center transition ${
                     selectedArenaChoice === 'random'
-                      ? 'border-amber-400 bg-amber-400/15 shadow-lg'
-                      : 'border-slate-700 bg-slate-800/60 hover:border-slate-500'
+                      ? 'border-amber-400 bg-amber-400/20 ring-2 ring-amber-400/50'
+                      : 'border-amber-900/70 bg-stone-950/80 hover:border-amber-500/80'
                   }`}
                 >
-                  <div className="text-2xl">🎲</div>
-                  <div className="font-black text-sm mt-1">Random Arena</div>
-                  <div className="text-[11px] text-slate-400 leading-tight mt-0.5">
-                    Surprise Malaysian battlefield!
-                  </div>
+                  <span className="text-2xl">🎲</span>
+                  <span className="font-black text-[11px] text-amber-100 mt-1">
+                    Random
+                  </span>
                 </button>
               </div>
             </div>
 
-            {/* Deck Mode Toggle */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-800/60 border border-slate-700 rounded-2xl p-3.5">
-              <div>
-                <div className="font-black text-sm">
+            {/* Deck Mode + Start CTA Row */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 bg-stone-950/75 border border-amber-800/60 rounded-2xl px-3.5 py-2.5">
+              <div className="min-w-0">
+                <div className="font-black text-xs sm:text-sm text-amber-100">
                   {useSnakeDraft
                     ? '🏮 Sesi Undian Pasar Malam (4×4 Snake Draft)'
                     : '⚡ Quick Battle (Auto-Balanced 8-Card Decks)'}
                 </div>
-                <div className="text-xs text-slate-400">
+                <div className="text-[11px] text-amber-200/65">
                   {useSnakeDraft
-                    ? 'Draft 8 cards each in 1-2-2-2-2-2-2-2-1 snake order on your phones!'
-                    : 'Jump straight into the 3D arena with balanced Malaysian decks.'}
+                    ? 'Draft 8 cards each in 1-2-2-2-2-2-2-2-1 order on your phones!'
+                    : 'Jump straight into battle with balanced Malaysian decks.'}
                 </div>
               </div>
-              <div className="flex rounded-xl bg-slate-950 p-1 border border-slate-700">
+              <div className="flex rounded-xl bg-stone-900 p-1 border border-amber-800/60 shrink-0">
                 <button
                   onClick={() => setUseSnakeDraft(true)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition ${
+                  className={`px-3 py-1 rounded-lg text-xs font-black transition ${
                     useSnakeDraft
-                      ? 'bg-amber-400 text-slate-950'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-amber-400 text-stone-950'
+                      : 'text-amber-200/70 hover:text-white'
                   }`}
                 >
                   Snake Draft
                 </button>
                 <button
                   onClick={() => setUseSnakeDraft(false)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black transition ${
+                  className={`px-3 py-1 rounded-lg text-xs font-black transition ${
                     !useSnakeDraft
-                      ? 'bg-sky-400 text-slate-950'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-sky-400 text-stone-950'
+                      : 'text-amber-200/70 hover:text-white'
                   }`}
                 >
                   Quick Battle
@@ -1007,7 +1014,7 @@ export function LagendaRoyaleHost({
 
             <button
               onClick={handleStartFromSetup}
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 text-slate-950 font-black text-xl tracking-wide shadow-xl hover:brightness-110 active:scale-[0.99] transition"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-stone-950 font-black text-lg tracking-wide shadow-[0_6px_25px_rgba(245,158,11,0.45)] hover:brightness-110 active:scale-[0.99] transition border-2 border-amber-200"
             >
               {useSnakeDraft
                 ? '🏮 MULAKAN SESI UNDIAN PASAR MALAM!'
@@ -1017,24 +1024,24 @@ export function LagendaRoyaleHost({
         </div>
       )}
 
-      {/* PHASE 2: SESI UNDIAN PASAR MALAM (4x4 SNAKE DRAFT) */}
+      {/* PHASE 2: SESI UNDIAN PASAR MALAM (ILLUSTRATED 4x4 SNAKE DRAFT) */}
       {phase === 'draft' && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/78 backdrop-blur-md p-6 pt-20">
-          <div className="w-full max-w-6xl bg-slate-900/95 border-2 border-amber-400/70 rounded-3xl p-5 shadow-2xl space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 pt-16">
+          <div className="w-full max-w-6xl bg-gradient-to-b from-[#23180f]/96 to-[#140e09]/96 border-2 border-amber-400 rounded-3xl p-4 shadow-2xl space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-2xl font-black text-amber-300">
+                <h2 className="text-xl sm:text-2xl font-black text-amber-300">
                   🏮 SESI UNDIAN PASAR MALAM (4×4 SNAKE DRAFT)
                 </h2>
-                <p className="text-xs text-slate-300">
-                  Pick your 8-card battle deck on your phone — or click a card below!
+                <p className="text-xs text-amber-100/75">
+                  Pick your 8 Malaysian legends on your phone — or click any card below!
                 </p>
               </div>
               <div
-                className={`flex items-center gap-3 px-4 py-2 rounded-2xl border-2 font-black ${
+                className={`flex items-center gap-3 px-4 py-1.5 rounded-2xl border-2 font-black text-sm ${
                   activeDraftTeam === 'p1'
-                    ? 'bg-sky-500/20 border-sky-400 text-sky-300'
-                    : 'bg-rose-500/20 border-rose-400 text-rose-300'
+                    ? 'bg-sky-500/20 border-sky-400 text-sky-200'
+                    : 'bg-rose-500/20 border-rose-400 text-rose-200'
                 }`}
               >
                 <span>
@@ -1042,16 +1049,16 @@ export function LagendaRoyaleHost({
                     ? `🐯 ${p1Name}'s Turn`
                     : `🦅 ${p2Name}'s Turn`}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-mono">
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-stone-950 font-mono">
                   {Math.max(1, Math.ceil(draft.timerSec))}s
                 </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-12 gap-4">
+            <div className="grid grid-cols-12 gap-3">
               {/* P1 Drafted Deck */}
-              <div className="col-span-3 bg-slate-950/80 border border-sky-500/40 rounded-2xl p-3 space-y-1.5">
-                <div className="flex justify-between text-xs font-black text-sky-300 pb-1 border-b border-slate-800">
+              <div className="col-span-3 bg-stone-950/85 border border-sky-500/50 rounded-2xl p-2.5 space-y-1">
+                <div className="flex justify-between text-xs font-black text-sky-300 pb-1 border-b border-stone-800">
                   <span>🐯 {p1Name}</span>
                   <span>{draft.p1Deck.length} / 8</span>
                 </div>
@@ -1060,18 +1067,23 @@ export function LagendaRoyaleHost({
                   return (
                     <div
                       key={id}
-                      className="flex items-center justify-between text-xs bg-sky-500/15 border border-sky-400/30 rounded-lg px-2.5 py-1.5"
+                      className="flex items-center justify-between gap-1.5 text-xs bg-sky-500/15 border border-sky-400/35 rounded-lg px-2 py-1"
                     >
-                      <span className="font-bold">
-                        {c.icon} {c.name}
-                      </span>
-                      <span className="font-black text-amber-300">{c.cost}</span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <img
+                          src={c.portraitUrl}
+                          alt={c.name}
+                          className="w-6 h-6 rounded object-contain bg-stone-900 shrink-0"
+                        />
+                        <span className="font-bold truncate">{c.name}</span>
+                      </div>
+                      <span className="font-black text-amber-300 shrink-0">{c.cost}</span>
                     </div>
                   );
                 })}
               </div>
 
-              {/* 4x4 Shared Card Pool */}
+              {/* 4x4 Shared Illustrated Card Pool */}
               <div className="col-span-6 grid grid-cols-4 gap-2">
                 {LAGENDA_CARDS.map((card) => {
                   const owner = draft.pickedBy[card.id];
@@ -1080,29 +1092,35 @@ export function LagendaRoyaleHost({
                       key={card.id}
                       disabled={Boolean(owner)}
                       onClick={() => commitDraftPick(card.id)}
-                      className={`relative text-left p-2.5 rounded-xl border-2 transition ${
+                      className={`relative text-left rounded-xl border-2 overflow-hidden transition ${
                         owner === 'p1'
-                          ? 'border-sky-400 bg-sky-500/25 opacity-60'
+                          ? 'border-sky-400 opacity-45 grayscale'
                           : owner === 'p2'
-                            ? 'border-rose-400 bg-rose-500/25 opacity-60'
-                            : 'border-slate-700 bg-slate-800/90 hover:border-amber-400 hover:-translate-y-0.5'
+                            ? 'border-rose-400 opacity-45 grayscale'
+                            : `${RARITY_BORDER[card.rarity]} hover:border-amber-300 hover:-translate-y-0.5`
                       }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-2xl">{card.icon}</span>
-                        <span className="w-6 h-6 rounded-full bg-amber-400 text-slate-950 text-xs font-black flex items-center justify-center">
-                          {card.cost}
-                        </span>
+                      <div className="h-20 w-full flex items-center justify-center p-1 bg-radial from-amber-500/10 to-transparent">
+                        <img
+                          src={card.portraitUrl}
+                          alt={card.name}
+                          className="h-full w-full object-contain drop-shadow"
+                        />
                       </div>
-                      <div className="font-black text-xs mt-1 truncate">
-                        {card.name}
+                      <div className="px-2 py-1 bg-stone-950/90 border-t border-amber-900/50">
+                        <div className="font-black text-[11px] truncate text-amber-100">
+                          {card.name}
+                        </div>
+                        <div className="text-[9px] text-amber-200/70 truncate">
+                          {card.shortTip}
+                        </div>
                       </div>
-                      <div className="text-[10px] text-slate-400 leading-tight mt-0.5 line-clamp-2">
-                        {card.shortTip}
-                      </div>
+                      <span className="absolute top-1 right-1 w-6 h-6 rounded-full bg-amber-400 text-stone-950 text-xs font-black flex items-center justify-center shadow">
+                        {card.cost}
+                      </span>
                       {owner && (
                         <span
-                          className={`absolute top-1.5 left-1.5 text-[9px] font-black px-1.5 py-0.5 rounded ${
+                          className={`absolute top-1 left-1 text-[9px] font-black px-1.5 py-0.5 rounded ${
                             owner === 'p1'
                               ? 'bg-sky-500 text-white'
                               : 'bg-rose-500 text-white'
@@ -1117,8 +1135,8 @@ export function LagendaRoyaleHost({
               </div>
 
               {/* P2 Drafted Deck */}
-              <div className="col-span-3 bg-slate-950/80 border border-rose-500/40 rounded-2xl p-3 space-y-1.5">
-                <div className="flex justify-between text-xs font-black text-rose-300 pb-1 border-b border-slate-800">
+              <div className="col-span-3 bg-stone-950/85 border border-rose-500/50 rounded-2xl p-2.5 space-y-1">
+                <div className="flex justify-between text-xs font-black text-rose-300 pb-1 border-b border-stone-800">
                   <span>🦅 {p2Name}</span>
                   <span>{draft.p2Deck.length} / 8</span>
                 </div>
@@ -1127,12 +1145,17 @@ export function LagendaRoyaleHost({
                   return (
                     <div
                       key={id}
-                      className="flex items-center justify-between text-xs bg-rose-500/15 border border-rose-400/30 rounded-lg px-2.5 py-1.5"
+                      className="flex items-center justify-between gap-1.5 text-xs bg-rose-500/15 border border-rose-400/35 rounded-lg px-2 py-1"
                     >
-                      <span className="font-bold">
-                        {c.icon} {c.name}
-                      </span>
-                      <span className="font-black text-amber-300">{c.cost}</span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <img
+                          src={c.portraitUrl}
+                          alt={c.name}
+                          className="w-6 h-6 rounded object-contain bg-stone-900 shrink-0"
+                        />
+                        <span className="font-bold truncate">{c.name}</span>
+                      </div>
+                      <span className="font-black text-amber-300 shrink-0">{c.cost}</span>
                     </div>
                   );
                 })}
@@ -1142,10 +1165,10 @@ export function LagendaRoyaleHost({
         </div>
       )}
 
-      {/* PHASE 4: VICTORY CEREMONY + WINNER-STAYS-ON */}
+      {/* PHASE 4: ORNATE VICTORY CEREMONY + WINNER-STAYS-ON */}
       {phase === 'victory' && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75 backdrop-blur-md p-6">
-          <div className="w-full max-w-2xl bg-slate-900/95 border-2 border-amber-400 rounded-3xl p-7 shadow-2xl text-center space-y-5">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-md p-6">
+          <div className="w-full max-w-2xl bg-gradient-to-b from-[#251a10]/96 to-[#140e09]/96 border-2 border-amber-400 rounded-3xl p-6 shadow-2xl text-center space-y-4">
             <div className="text-5xl">
               {hud.winner === 'p1' ? '🐯👑' : hud.winner === 'p2' ? '🦅👑' : '🤝'}
             </div>
@@ -1153,7 +1176,7 @@ export function LagendaRoyaleHost({
               <div className="text-xs font-black uppercase tracking-widest text-amber-400">
                 {hud.winReason ?? 'MATCH COMPLETE'}
               </div>
-              <h2 className="text-4xl font-black mt-1">
+              <h2 className="text-3xl sm:text-4xl font-black mt-1 text-white">
                 {hud.winner === 'p1'
                   ? `${p1Name} MENANG!`
                   : hud.winner === 'p2'
@@ -1166,22 +1189,36 @@ export function LagendaRoyaleHost({
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-left">
-              <div className="bg-sky-500/10 border border-sky-400/40 rounded-2xl p-4 space-y-1">
-                <div className="text-xs font-black text-sky-300">🐯 {p1Name}</div>
-                <div className="text-sm font-bold">
-                  Damage Dealt: <span className="text-white">{hud.p1Damage.toLocaleString()}</span>
-                </div>
-                <div className="text-xs text-slate-300">
-                  MVP Card: {hud.p1Mvp.icon} <strong>{hud.p1Mvp.name}</strong>
+              <div className="bg-sky-500/10 border border-sky-400/50 rounded-2xl p-3 flex items-center gap-3">
+                <img
+                  src={hud.p1Mvp.portraitUrl}
+                  alt={hud.p1Mvp.name}
+                  className="w-16 h-16 rounded-xl object-contain bg-stone-950/80 border border-amber-500/50 p-1 shrink-0"
+                />
+                <div>
+                  <div className="text-xs font-black text-sky-300">🐯 {p1Name}</div>
+                  <div className="text-sm font-bold">
+                    Damage: <span className="text-white">{hud.p1Damage.toLocaleString()}</span>
+                  </div>
+                  <div className="text-xs text-amber-200">
+                    MVP: <strong>{hud.p1Mvp.name}</strong>
+                  </div>
                 </div>
               </div>
-              <div className="bg-rose-500/10 border border-rose-400/40 rounded-2xl p-4 space-y-1">
-                <div className="text-xs font-black text-rose-300">🦅 {p2Name}</div>
-                <div className="text-sm font-bold">
-                  Damage Dealt: <span className="text-white">{hud.p2Damage.toLocaleString()}</span>
-                </div>
-                <div className="text-xs text-slate-300">
-                  MVP Card: {hud.p2Mvp.icon} <strong>{hud.p2Mvp.name}</strong>
+              <div className="bg-rose-500/10 border border-rose-400/50 rounded-2xl p-3 flex items-center gap-3">
+                <img
+                  src={hud.p2Mvp.portraitUrl}
+                  alt={hud.p2Mvp.name}
+                  className="w-16 h-16 rounded-xl object-contain bg-stone-950/80 border border-amber-500/50 p-1 shrink-0"
+                />
+                <div>
+                  <div className="text-xs font-black text-rose-300">🦅 {p2Name}</div>
+                  <div className="text-sm font-bold">
+                    Damage: <span className="text-white">{hud.p2Damage.toLocaleString()}</span>
+                  </div>
+                  <div className="text-xs text-amber-200">
+                    MVP: <strong>{hud.p2Mvp.name}</strong>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1198,15 +1235,13 @@ export function LagendaRoyaleHost({
             <div className="grid grid-cols-2 gap-3 pt-1">
               <button
                 onClick={handleWinnerStaysRematch}
-                className="py-3.5 rounded-2xl bg-slate-800 border-2 border-amber-400 text-amber-300 font-black text-base hover:bg-slate-700 transition"
+                className="py-3 rounded-2xl bg-stone-900 border-2 border-amber-400 text-amber-300 font-black text-base hover:bg-stone-800 transition"
               >
-                {challengerQueue.length > 0
-                  ? '⚔️ Next Challenger!'
-                  : '🔄 Rematch Duel'}
+                {challengerQueue.length > 0 ? '⚔️ Next Challenger!' : '🔄 Rematch Duel'}
               </button>
               <button
                 onClick={handleCompleteRoomRound}
-                className="py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-base hover:brightness-110 transition"
+                className="py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-stone-950 font-black text-base hover:brightness-110 transition"
               >
                 🏆 Award Room Points
               </button>

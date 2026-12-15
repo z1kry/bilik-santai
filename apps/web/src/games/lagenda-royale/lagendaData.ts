@@ -8,6 +8,10 @@ export interface LagendaCardDef {
   id: string;
   name: string;
   icon: string;
+  unitUrl: string;
+  portraitUrl: string;
+  defaultFacesRight: boolean;
+  spriteHeight: number; // rendered visual height in 1920x1080 arena space
   cat: 'Tank' | 'Melee' | 'Ranged' | 'Spell';
   rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary';
   cost: number;
@@ -34,16 +38,10 @@ export interface LagendaArenaTheme {
   name: string;
   subtitle: string;
   emoji: string;
-  skyTop: number;
-  skyBottom: number;
-  fogColor: number;
-  groundColor: number;
-  laneColor: number;
-  riverColor: number;
-  bridgeColor: number;
-  ambientLight: number;
-  sunColor: number;
-  sunIntensity: number;
+  imageUrl: string;
+  thumbUrl: string;
+  ambientKind: 'sunmotes' | 'lanterns' | 'fireflies' | 'sparks';
+  waterTint: string;
   accentHex: string;
 }
 
@@ -51,53 +49,68 @@ export const ARENA_THEMES: Record<LagendaArenaId, LagendaArenaTheme> = {
   'kampung-nelayan': {
     id: 'kampung-nelayan',
     name: 'Kampung Nelayan',
-    subtitle: 'Golden Sunset Stilt Village & Coastal River',
+    subtitle: 'Coastal Stilt Village & Sampan Bridges',
     emoji: '🌴',
-    skyTop: 0x1d4e89,
-    skyBottom: 0xf4a261,
-    fogColor: 0x264653,
-    groundColor: 0x3b7a47,
-    laneColor: 0xc29c6b,
-    riverColor: 0x127894,
-    bridgeColor: 0x8b5a2b,
-    ambientLight: 0xffe4c4,
-    sunColor: 0xffd180,
-    sunIntensity: 1.55,
+    imageUrl: '/lagenda-royale/arenas/kampung-nelayan.webp',
+    thumbUrl: '/lagenda-royale/arenas/kampung-nelayan-thumb.webp',
+    ambientKind: 'sunmotes',
+    waterTint: 'rgba(125, 211, 252, 0.35)',
     accentHex: '#10B981',
   },
   'pasar-malam': {
     id: 'pasar-malam',
     name: 'Pasar Malam',
-    subtitle: 'Neon Night Market, Lanterns & Glowing Stalls',
+    subtitle: 'Glowing Night Market & Hawker Stalls',
     emoji: '🏮',
-    skyTop: 0x0b1026,
-    skyBottom: 0x2a1b4e,
-    fogColor: 0x121533,
-    groundColor: 0x282b3e,
-    laneColor: 0x3f435c,
-    riverColor: 0x142c4c,
-    bridgeColor: 0xb45309,
-    ambientLight: 0xa5b4fc,
-    sunColor: 0xfbbf24,
-    sunIntensity: 1.15,
+    imageUrl: '/lagenda-royale/arenas/pasar-malam.webp',
+    thumbUrl: '/lagenda-royale/arenas/pasar-malam-thumb.webp',
+    ambientKind: 'lanterns',
+    waterTint: 'rgba(56, 189, 248, 0.28)',
     accentHex: '#F59E0B',
   },
   'kota-a-famosa': {
     id: 'kota-a-famosa',
     name: 'Kota A Famosa',
-    subtitle: 'Melaka Red Laterite Fortress & Brass Ramparts',
+    subtitle: 'Melaka Red Laterite Fortress & Sunset Sea',
     emoji: '🏰',
-    skyTop: 0x312e81,
-    skyBottom: 0xd97706,
-    fogColor: 0x3b252c,
-    groundColor: 0x6b7c3f,
-    laneColor: 0xb06b48,
-    riverColor: 0x1c5d75,
-    bridgeColor: 0x8c5342,
-    ambientLight: 0xfde68a,
-    sunColor: 0xffb36b,
-    sunIntensity: 1.45,
+    imageUrl: '/lagenda-royale/arenas/kota-a-famosa.webp',
+    thumbUrl: '/lagenda-royale/arenas/kota-a-famosa-thumb.webp',
+    ambientKind: 'sunmotes',
+    waterTint: 'rgba(103, 232, 249, 0.3)',
     accentHex: '#EF4444',
+  },
+  'hutan-belum': {
+    id: 'hutan-belum',
+    name: 'Hutan Belum',
+    subtitle: 'Ancient Rainforest, Rafflesia & Rope Bridges',
+    emoji: '🌿',
+    imageUrl: '/lagenda-royale/arenas/hutan-belum.webp',
+    thumbUrl: '/lagenda-royale/arenas/hutan-belum-thumb.webp',
+    ambientKind: 'fireflies',
+    waterTint: 'rgba(110, 231, 183, 0.32)',
+    accentHex: '#22C55E',
+  },
+  'gua-batu': {
+    id: 'gua-batu',
+    name: 'Gua Batu',
+    subtitle: 'Sunlit Limestone Cavern & Ancient Shrines',
+    emoji: '⛰️',
+    imageUrl: '/lagenda-royale/arenas/gua-batu.webp',
+    thumbUrl: '/lagenda-royale/arenas/gua-batu-thumb.webp',
+    ambientKind: 'fireflies',
+    waterTint: 'rgba(56, 189, 248, 0.34)',
+    accentHex: '#EAB308',
+  },
+  'menara-langit': {
+    id: 'menara-langit',
+    name: 'Menara Langit',
+    subtitle: 'KL Skyline Rooftop & Lightning Glass Chasm',
+    emoji: '⚡',
+    imageUrl: '/lagenda-royale/arenas/menara-langit.webp',
+    thumbUrl: '/lagenda-royale/arenas/menara-langit-thumb.webp',
+    ambientKind: 'sparks',
+    waterTint: 'rgba(56, 189, 248, 0.45)',
+    accentHex: '#38BDF8',
   },
 };
 
@@ -105,6 +118,9 @@ export const ARENA_LIST: LagendaArenaTheme[] = [
   ARENA_THEMES['kampung-nelayan'],
   ARENA_THEMES['pasar-malam'],
   ARENA_THEMES['kota-a-famosa'],
+  ARENA_THEMES['hutan-belum'],
+  ARENA_THEMES['gua-batu'],
+  ARENA_THEMES['menara-langit'],
 ];
 
 export const MUSIM_LABELS: Record<LagendaMusimId, string> = {
@@ -113,12 +129,18 @@ export const MUSIM_LABELS: Record<LagendaMusimId, string> = {
   'musim-durian': '🍈 Musim Durian (Awas Jatuh!)',
 };
 
+export const FROG_HEX_UNIT_URL = '/lagenda-royale/units/frog_hex.png';
+
 // Exact 16-card master roster from Lagenda Royale Excel GDD + Patch 0.2 AUD-01 tuning
 export const LAGENDA_CARDS: LagendaCardDef[] = [
   {
     id: 'C01',
     name: 'Hang Tuah',
     icon: '🗡️',
+    unitUrl: '/lagenda-royale/units/C01.png',
+    portraitUrl: '/lagenda-royale/portraits/C01.webp',
+    defaultFacesRight: true,
+    spriteHeight: 158,
     cat: 'Tank',
     rarity: 'Legendary',
     cost: 6,
@@ -143,6 +165,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C02',
     name: 'Mat Rempit',
     icon: '🏍️',
+    unitUrl: '/lagenda-royale/units/C02.png',
+    portraitUrl: '/lagenda-royale/portraits/C02.webp',
+    defaultFacesRight: true,
+    spriteHeight: 150,
     cat: 'Tank',
     rarity: 'Rare',
     cost: 4,
@@ -167,6 +193,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C03',
     name: 'Hantu Raya',
     icon: '👹',
+    unitUrl: '/lagenda-royale/units/C03.png',
+    portraitUrl: '/lagenda-royale/portraits/C03.webp',
+    defaultFacesRight: false,
+    spriteHeight: 205,
     cat: 'Tank',
     rarity: 'Epic',
     cost: 7,
@@ -191,6 +221,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C04',
     name: 'Gajah Perang',
     icon: '🐘',
+    unitUrl: '/lagenda-royale/units/C04.png',
+    portraitUrl: '/lagenda-royale/portraits/C04.webp',
+    defaultFacesRight: true,
+    spriteHeight: 186,
     cat: 'Tank',
     rarity: 'Epic',
     cost: 5,
@@ -215,6 +249,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C05',
     name: 'Pendekar Silat',
     icon: '🥋',
+    unitUrl: '/lagenda-royale/units/C05.png',
+    portraitUrl: '/lagenda-royale/portraits/C05.webp',
+    defaultFacesRight: true,
+    spriteHeight: 138,
     cat: 'Melee',
     rarity: 'Common',
     cost: 3,
@@ -239,6 +277,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C06',
     name: 'Makcik Bawang',
     icon: '🗣️',
+    unitUrl: '/lagenda-royale/units/C06.png',
+    portraitUrl: '/lagenda-royale/portraits/C06.webp',
+    defaultFacesRight: true,
+    spriteHeight: 118,
     cat: 'Melee',
     rarity: 'Common',
     cost: 3,
@@ -263,6 +305,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C07',
     name: 'Orang Minyak',
     icon: '🥷',
+    unitUrl: '/lagenda-royale/units/C07.png',
+    portraitUrl: '/lagenda-royale/portraits/C07.webp',
+    defaultFacesRight: true,
+    spriteHeight: 136,
     cat: 'Melee',
     rarity: 'Epic',
     cost: 3,
@@ -287,6 +333,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C08',
     name: 'Toyol',
     icon: '👺',
+    unitUrl: '/lagenda-royale/units/C08.png',
+    portraitUrl: '/lagenda-royale/portraits/C08.webp',
+    defaultFacesRight: true,
+    spriteHeight: 92,
     cat: 'Melee',
     rarity: 'Common',
     cost: 2,
@@ -311,6 +361,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C09',
     name: 'Pemanah Sumpit',
     icon: '🏹',
+    unitUrl: '/lagenda-royale/units/C09.png',
+    portraitUrl: '/lagenda-royale/portraits/C09.webp',
+    defaultFacesRight: true,
+    spriteHeight: 134,
     cat: 'Ranged',
     rarity: 'Common',
     cost: 3,
@@ -335,6 +389,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C10',
     name: 'Pontianak',
     icon: '👻',
+    unitUrl: '/lagenda-royale/units/C10.png',
+    portraitUrl: '/lagenda-royale/portraits/C10.webp',
+    defaultFacesRight: false,
+    spriteHeight: 158,
     cat: 'Ranged',
     rarity: 'Epic',
     cost: 5,
@@ -359,6 +417,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C11',
     name: 'Bomba',
     icon: '🚒',
+    unitUrl: '/lagenda-royale/units/C11.png',
+    portraitUrl: '/lagenda-royale/portraits/C11.webp',
+    defaultFacesRight: true,
+    spriteHeight: 148,
     cat: 'Ranged',
     rarity: 'Rare',
     cost: 4,
@@ -383,6 +445,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C12',
     name: 'Bomoh',
     icon: '🔮',
+    unitUrl: '/lagenda-royale/units/C12.png',
+    portraitUrl: '/lagenda-royale/portraits/C12.webp',
+    defaultFacesRight: false,
+    spriteHeight: 142,
     cat: 'Ranged',
     rarity: 'Rare',
     cost: 4,
@@ -407,6 +473,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C13',
     name: 'Teh Tarik',
     icon: '🧋',
+    unitUrl: '/lagenda-royale/units/C13.png',
+    portraitUrl: '/lagenda-royale/portraits/C13.webp',
+    defaultFacesRight: true,
+    spriteHeight: 130,
     cat: 'Spell',
     rarity: 'Common',
     cost: 2,
@@ -431,6 +501,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C14',
     name: 'Durian Runtuh',
     icon: '🍈',
+    unitUrl: '/lagenda-royale/units/C14.png',
+    portraitUrl: '/lagenda-royale/portraits/C14.webp',
+    defaultFacesRight: true,
+    spriteHeight: 150,
     cat: 'Spell',
     rarity: 'Rare',
     cost: 4,
@@ -455,6 +529,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C15',
     name: 'Ribut Petir',
     icon: '⚡',
+    unitUrl: '/lagenda-royale/units/C15.png',
+    portraitUrl: '/lagenda-royale/portraits/C15.webp',
+    defaultFacesRight: true,
+    spriteHeight: 150,
     cat: 'Spell',
     rarity: 'Epic',
     cost: 5,
@@ -479,6 +557,10 @@ export const LAGENDA_CARDS: LagendaCardDef[] = [
     id: 'C16',
     name: 'Meriam Melaka',
     icon: '💣',
+    unitUrl: '/lagenda-royale/units/C16.png',
+    portraitUrl: '/lagenda-royale/portraits/C16.webp',
+    defaultFacesRight: true,
+    spriteHeight: 120,
     cat: 'Spell',
     rarity: 'Common',
     cost: 3,
@@ -509,6 +591,7 @@ export function toCardSummary(card: LagendaCardDef): LagendaCardSummary {
     id: card.id,
     name: card.name,
     icon: card.icon,
+    portraitUrl: card.portraitUrl,
     cost: card.cost,
     cat: card.cat,
     rarity: card.rarity,
@@ -518,7 +601,6 @@ export function toCardSummary(card: LagendaCardDef): LagendaCardSummary {
   };
 }
 
-// Balanced quick-battle decks from Excel Simulation Audit
 export const QUICK_DECK_P1: string[] = [
   'C03',
   'C10',
@@ -540,7 +622,6 @@ export const QUICK_DECK_P2: string[] = [
   'C01',
 ];
 
-// 4x4 Snake Draft pick order (1-2-2-2-2-2-2-2-1 = 16 picks total, 8 each)
 export const SNAKE_DRAFT_TURNS: Array<'p1' | 'p2'> = [
   'p1',
   'p2',

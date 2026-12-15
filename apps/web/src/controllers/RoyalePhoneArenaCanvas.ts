@@ -2,6 +2,7 @@ import type {
   LagendaArenaId,
   LagendaCardSummary,
   LagendaLiveBattleSnapshot,
+  LagendaLiveTower,
   LagendaMusimId,
 } from '@bilik-santai/shared';
 import {
@@ -10,11 +11,24 @@ import {
   LAGENDA_CARDS,
   LAGENDA_CARDS_BY_ID,
 } from '../games/lagenda-royale/lagendaData';
-import { ARENA_H, ARENA_W } from '../games/lagenda-royale/lagendaEngine';
+import {
+  ARENA_H,
+  ARENA_W,
+  BOT_LANE_Y,
+  TOP_LANE_Y,
+} from '../games/lagenda-royale/lagendaEngine';
 
-// Vertical Clash Royale portrait logical space (9:16 rotated from 1920x1080)
+// True upright 9:16 Vertical Clash Royale space
 export const PV_W = 1080;
 export const PV_H = 1920;
+
+const LEFT_LANE_VX = 300;
+const RIGHT_LANE_VX = 780;
+const TOP_ISTANA_VY = 250;
+const BOT_ISTANA_VY = 1690;
+const TOP_BALAI_VY = 540;
+const BOT_BALAI_VY = 1400;
+const RIVER_VY = 970;
 
 interface InterpUnit {
   x: number;
@@ -96,7 +110,6 @@ export class RoyalePhoneArenaCanvas {
     }
     this.stateInput = next;
 
-    // Update interpolation targets from latest 15Hz live snapshot
     if (next.live) {
       const seen = new Set<number>();
       for (const u of next.live.units) {
@@ -122,11 +135,21 @@ export class RoyalePhoneArenaCanvas {
   }
 
   private loadArenaImage(arenaId: LagendaArenaId) {
+    const theme = ARENA_THEMES[arenaId];
+    if (!theme.verticalUrl) {
+      this.arenaImg = null;
+      return;
+    }
     const img = new Image();
-    img.src = ARENA_THEMES[arenaId].imageUrl;
+    img.src = theme.verticalUrl;
     img.onload = () => {
       if (!this.disposed && this.arenaId === arenaId) {
         this.arenaImg = img;
+      }
+    };
+    img.onerror = () => {
+      if (!this.disposed && this.arenaId === arenaId) {
+        this.arenaImg = null;
       }
     };
   }
@@ -184,32 +207,56 @@ export class RoyalePhoneArenaCanvas {
     this.canvas.height = Math.round(this.viewH * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Fill portrait viewport cleanly while keeping all 6 towers & bridges inside frame
-    const targetAspect = PV_W / PV_H; // 0.5625
+    // Fill portrait viewport cleanly with upright 9:16 aspect (up to 1.15x gentle fit)
+    const targetAspect = PV_W / PV_H;
     const viewAspect = this.viewW / this.viewH;
     if (viewAspect > targetAspect) {
-      // Slightly wider than 9:16: gently expand width up to 1.22x to avoid wide black bars
       this.drawH = this.viewH;
-      this.drawW = Math.min(this.viewW, this.viewH * targetAspect * 1.22);
+      this.drawW = Math.min(this.viewW, this.viewH * targetAspect * 1.16);
       this.drawX = (this.viewW - this.drawW) / 2;
       this.drawY = 0;
     } else {
       this.drawW = this.viewW;
-      this.drawH = Math.min(this.viewH, (this.viewW / targetAspect) * 1.15);
+      this.drawH = Math.min(this.viewH, (this.viewW / targetAspect) * 1.12);
       this.drawX = 0;
       this.drawY = (this.viewH - this.drawH) / 2;
     }
   };
 
-  /** Map horizontal TV arena coords (ax, ay) -> vertical phone coords (vx, vy) */
+  /** Lane-aligned horizontal TV coords (ax, ay) -> upright vertical 9:16 coords (vx, vy) */
   private toVert(ax: number, ay: number): { vx: number; vy: number } {
+    const laneT = (ay - TOP_LANE_Y) / (BOT_LANE_Y - TOP_LANE_Y); // 0 = Top Lane, 1 = Bot Lane
+    const pushT = (ax - 245) / (1675 - 245); // 0 = P1 Istana, 0.5 = River, 1 = P2 Istana
+
     if (this.stateInput.role === 'p1') {
-      return { vx: ay, vy: ARENA_W - ax };
+      return {
+        vx: Math.max(60, Math.min(PV_W - 60, LEFT_LANE_VX + laneT * (RIGHT_LANE_VX - LEFT_LANE_VX))),
+        vy: Math.max(90, Math.min(PV_H - 90, BOT_ISTANA_VY - pushT * (BOT_ISTANA_VY - TOP_ISTANA_VY))),
+      };
     }
-    return { vx: ARENA_H - ay, vy: ax };
+    return {
+      vx: Math.max(60, Math.min(PV_W - 60, RIGHT_LANE_VX - laneT * (RIGHT_LANE_VX - LEFT_LANE_VX))),
+      vy: Math.max(90, Math.min(PV_H - 90, TOP_ISTANA_VY + pushT * (BOT_ISTANA_VY - TOP_ISTANA_VY))),
+    };
   }
 
-  /** Map pointer clientX/clientY -> vertical canvas coords (vx, vy) + engine normalized (nx, ny) */
+  /** Exact tower anchor on the symmetrical upright 9:16 vertical plates */
+  private towerToVert(t: LagendaLiveTower): { vx: number; vy: number } {
+    const isMine = t.team === this.stateInput.role;
+    if (t.kind === 'istana') {
+      return { vx: PV_W / 2, vy: isMine ? BOT_ISTANA_VY : TOP_ISTANA_VY };
+    }
+    const isLeftLane =
+      this.stateInput.role === 'p1'
+        ? t.kind === 'balai-top'
+        : t.kind === 'balai-bot';
+    return {
+      vx: isLeftLane ? LEFT_LANE_VX : RIGHT_LANE_VX,
+      vy: isMine ? BOT_BALAI_VY : TOP_BALAI_VY,
+    };
+  }
+
+  /** Inverse pointer mapping from upright 9:16 phone canvas -> horizontal engine normalized (nx, ny) */
   public clientToArena(
     clientX: number,
     clientY: number,
@@ -233,17 +280,18 @@ export class RoyalePhoneArenaCanvas {
     const vx = Math.max(0, Math.min(PV_W, (lx / Math.max(1, this.drawW)) * PV_W));
     const vy = Math.max(0, Math.min(PV_H, (ly / Math.max(1, this.drawH)) * PV_H));
 
-    // Inverse transform back to horizontal engine space (1920x1080)
-    let ax: number;
-    let ay: number;
+    let laneT: number;
+    let pushT: number;
     if (this.stateInput.role === 'p1') {
-      ax = ARENA_W - vy;
-      ay = vx;
+      laneT = (vx - LEFT_LANE_VX) / (RIGHT_LANE_VX - LEFT_LANE_VX);
+      pushT = (BOT_ISTANA_VY - vy) / (BOT_ISTANA_VY - TOP_ISTANA_VY);
     } else {
-      ax = vy;
-      ay = ARENA_H - vx;
+      laneT = (RIGHT_LANE_VX - vx) / (RIGHT_LANE_VX - LEFT_LANE_VX);
+      pushT = (vy - TOP_ISTANA_VY) / (BOT_ISTANA_VY - TOP_ISTANA_VY);
     }
 
+    const ax = 245 + pushT * (1675 - 245);
+    const ay = TOP_LANE_Y + laneT * (BOT_LANE_Y - TOP_LANE_Y);
     const nx = Math.max(0, Math.min(1, (ax - 140) / (ARENA_W - 280)));
     const ny = Math.max(0, Math.min(1, (ay - 140) / (ARENA_H - 280)));
     return { inside, vx, vy, nx, ny };
@@ -255,7 +303,6 @@ export class RoyalePhoneArenaCanvas {
     this.lastTs = now;
     this.localFrame++;
 
-    // Smooth 60 FPS interpolation of unit positions
     const k = Math.min(1, dt * 16);
     for (const st of this.interp.values()) {
       const dx = st.tx - st.x;
@@ -292,54 +339,72 @@ export class RoyalePhoneArenaCanvas {
     ctx.rect(0, 0, PV_W, PV_H);
     ctx.clip();
 
-    // 1. Rotated Illustrated Arena Background (YOUR Base ALWAYS at Bottom!)
+    // 1. 100% UPRIGHT 9:16 Clash Royale Arena Background (ZERO sideways rotation!)
     if (this.arenaImg && this.arenaImg.complete) {
-      ctx.save();
-      if (inp.role === 'p1') {
-        ctx.translate(0, PV_H);
-        ctx.rotate(-Math.PI / 2);
-      } else {
-        ctx.translate(PV_W, 0);
-        ctx.rotate(Math.PI / 2);
-      }
-      ctx.drawImage(this.arenaImg, 0, 0, ARENA_W, ARENA_H);
-      ctx.restore();
+      ctx.drawImage(this.arenaImg, 0, 0, PV_W, PV_H);
     } else {
-      ctx.fillStyle = '#1c1917';
-      ctx.fillRect(0, 0, PV_W, PV_H);
+      this.drawUprightProceduralArena(ctx, inp.arenaId, inp.role);
     }
 
-    // 2. Dynamic Deploy Zone Overlay (Shows where you can drop selected card!)
+    // Subtle animated water shimmer across horizontal river
+    ctx.save();
+    ctx.strokeStyle = ARENA_THEMES[inp.arenaId].waterTint;
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i++) {
+      const rx = ((i * 155 + this.localFrame * 1.4) % (PV_W - 120)) + 60;
+      if ((rx > 210 && rx < 395) || (rx > 685 && rx < 870)) continue;
+      const ry = RIVER_VY + Math.sin(this.localFrame * 0.05 + i * 1.9) * 42;
+      ctx.beginPath();
+      ctx.moveTo(rx - 22, ry);
+      ctx.lineTo(rx + 22, ry);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 2. Dynamic Deploy Zone Overlay (Enemy top half veiled; opens when Balai falls!)
     this.drawDeployZones(ctx, inp);
 
-    // 3. Tower Rubble Craters (destroyed towers)
+    // 3. Tower Team Rune Glows & Destroyed Rubble Craters
     if (live) {
       for (const t of live.towers) {
-        if (t.alive) continue;
-        const p = this.toVert(t.x, t.y);
-        const r = t.kind === 'istana' ? 88 : 66;
-        ctx.save();
-        ctx.fillStyle = 'rgba(20, 16, 14, 0.85)';
-        ctx.beginPath();
-        ctx.arc(p.vx, p.vy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#57534e';
-        ctx.lineWidth = 6;
-        ctx.stroke();
-        ctx.restore();
+        const p = this.towerToVert(t);
+        if (!t.alive) {
+          const r = t.kind === 'istana' ? 92 : 68;
+          ctx.save();
+          ctx.fillStyle = 'rgba(20, 16, 14, 0.88)';
+          ctx.beginPath();
+          ctx.ellipse(p.vx, p.vy + 14, r, r * 0.65, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#57534e';
+          ctx.lineWidth = 6;
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          // Live team aura ring under each tower (ensures P2 Red also clearly sees Red bottom / Blue top!)
+          const r = t.kind === 'istana' ? 112 : 76;
+          ctx.save();
+          ctx.strokeStyle =
+            t.team === 'p1' ? 'rgba(56, 189, 248, 0.55)' : 'rgba(248, 113, 113, 0.55)';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.ellipse(p.vx, p.vy + 22, r, r * 0.45, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     }
 
-    // 4. Active Spells (Teh Tarik, Durian shadow, Ribut Petir ring)
+    // 4. Active Spells
     if (live) {
       for (const sp of live.spells) {
         const p = this.toVert(sp.x, sp.y);
         ctx.save();
         if (sp.cardId === 'C13') {
-          ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.30)';
           ctx.strokeStyle = '#fde047';
         } else if (sp.cardId === 'C15') {
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
           ctx.strokeStyle = '#38bdf8';
         } else {
           ctx.fillStyle = `rgba(15, 23, 42, ${0.22 + sp.progress * 0.35})`;
@@ -347,14 +412,14 @@ export class RoyalePhoneArenaCanvas {
         }
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.arc(p.vx, p.vy, sp.radius, 0, Math.PI * 2);
+        ctx.ellipse(p.vx, p.vy, sp.radius * 0.95, sp.radius * 0.68, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
       }
     }
 
-    // 5. Upright Hand-Drawn Cutout Units (Y-sorted vertically!)
+    // 5. Upright Hand-Drawn Cutout Units (Y-sorted!)
     if (live) {
       const renderList = live.units
         .map((u) => {
@@ -379,9 +444,7 @@ export class RoyalePhoneArenaCanvas {
         ctx.save();
         ctx.translate(p.vx, dropY);
         ctx.rotate(sp.progress * 4);
-        if (durianImg) {
-          ctx.drawImage(durianImg, -68, -68, 136, 136);
-        }
+        if (durianImg) ctx.drawImage(durianImg, -68, -68, 136, 136);
         ctx.restore();
       }
 
@@ -398,18 +461,18 @@ export class RoyalePhoneArenaCanvas {
                 ? '#38bdf8'
                 : '#f87171';
         ctx.beginPath();
-        ctx.arc(p.vx, p.vy - 24, pr.kind === 'cannon' ? 12 : 8, 0, Math.PI * 2);
+        ctx.arc(p.vx, p.vy - 26, pr.kind === 'cannon' ? 12 : 8, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
 
-      // Burst Combat FX (Bomba water spray, lightning, durian slam)
+      // Burst Combat FX
       for (const fx of live.fx) {
         const p = this.toVert(fx.x, fx.y);
         ctx.save();
         if (fx.kind === 'water-jet' && fx.tx !== undefined && fx.ty !== undefined) {
           const tp = this.toVert(fx.tx, fx.ty);
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.88)';
           ctx.lineWidth = 22;
           ctx.lineCap = 'round';
           ctx.beginPath();
@@ -429,19 +492,27 @@ export class RoyalePhoneArenaCanvas {
           ctx.strokeStyle = fx.color ?? '#fde047';
           ctx.lineWidth = 8;
           ctx.beginPath();
-          ctx.arc(p.vx, p.vy, fx.radius ?? 80, 0, Math.PI * 2);
+          ctx.ellipse(
+            p.vx,
+            p.vy,
+            fx.radius ?? 80,
+            (fx.radius ?? 80) * 0.68,
+            0,
+            0,
+            Math.PI * 2,
+          );
           ctx.stroke();
         }
         ctx.restore();
       }
 
-      // Tower HP Plaques (Upright!)
+      // Upright Tower HP Plaques
       for (const t of live.towers) {
         if (!t.alive) continue;
-        const p = this.toVert(t.x, t.y);
+        const p = this.towerToVert(t);
         const bw = t.kind === 'istana' ? 148 : 112;
         const bh = 18;
-        const by = p.vy - (t.kind === 'istana' ? 92 : 76);
+        const by = p.vy - (t.kind === 'istana' ? 105 : 88);
         const pct = Math.max(0, t.hp / t.maxHp);
 
         ctx.save();
@@ -473,9 +544,9 @@ export class RoyalePhoneArenaCanvas {
     // 6. Hujan Lebat Monsoon Rain & Lightning Flash
     if (inp.musim === 'hujan-lebat') {
       ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
       ctx.fillRect(0, 0, PV_W, PV_H);
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.5)';
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.52)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       for (let i = 0; i < 42; i++) {
@@ -492,12 +563,170 @@ export class RoyalePhoneArenaCanvas {
       ctx.fillRect(0, 0, PV_W, PV_H);
     }
 
-    // 7. Live Thumb Aim Placement Ghost & Spell AoE Ring!
+    // 7. Live Thumb Aim Placement Ghost & Spell AoE Ring
     if (inp.aim) {
       this.drawAimGhost(ctx, inp.aim, inp.role);
     }
 
     ctx.restore();
+  }
+
+  /** Rich upright vertical Clash Royale illustrated arena for Hutan Belum, Gua Batu & Menara Langit */
+  private drawUprightProceduralArena(
+    ctx: CanvasRenderingContext2D,
+    arenaId: LagendaArenaId,
+    role: 'p1' | 'p2',
+  ) {
+    const isJungle = arenaId === 'hutan-belum';
+    const isCave = arenaId === 'gua-batu';
+    const isSky = arenaId === 'menara-langit';
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, PV_H);
+    if (isJungle) {
+      bgGrad.addColorStop(0, '#1e4620');
+      bgGrad.addColorStop(0.5, '#2d5a27');
+      bgGrad.addColorStop(1, '#1c3f1d');
+    } else if (isCave) {
+      bgGrad.addColorStop(0, '#3b3328');
+      bgGrad.addColorStop(0.5, '#574a38');
+      bgGrad.addColorStop(1, '#332c22');
+    } else {
+      bgGrad.addColorStop(0, '#0f172a');
+      bgGrad.addColorStop(0.5, '#1e293b');
+      bgGrad.addColorStop(1, '#0f172a');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, PV_W, PV_H);
+
+    // Side scenery borders (upright trees / cave walls / neon parapet)
+    ctx.fillStyle = isJungle ? '#143316' : isCave ? '#262018' : '#090d1a';
+    ctx.fillRect(0, 0, 115, PV_H);
+    ctx.fillRect(PV_W - 115, 0, 115, PV_H);
+
+    // Subtle Petronas Twin Towers silhouette at top for Menara Langit
+    if (isSky) {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.fillRect(468, 12, 34, 155);
+      ctx.fillRect(578, 12, 34, 155);
+      ctx.fillRect(496, 86, 88, 14);
+    }
+
+    // Two clean vertical curved battle lanes connecting Top <-> Bridges <-> Bottom
+    const laneColor = isJungle ? '#c8a870' : isCave ? '#b79f78' : '#64748b';
+    ctx.strokeStyle = laneColor;
+    ctx.lineWidth = 175;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(LEFT_LANE_VX, TOP_BALAI_VY);
+    ctx.lineTo(LEFT_LANE_VX, BOT_BALAI_VY);
+    ctx.moveTo(RIGHT_LANE_VX, TOP_BALAI_VY);
+    ctx.lineTo(RIGHT_LANE_VX, BOT_BALAI_VY);
+    ctx.stroke();
+
+    // Connecting horizontal courtyard paths at top & bottom Istana
+    ctx.lineWidth = 145;
+    ctx.beginPath();
+    ctx.moveTo(LEFT_LANE_VX, TOP_ISTANA_VY + 90);
+    ctx.lineTo(RIGHT_LANE_VX, TOP_ISTANA_VY + 90);
+    ctx.moveTo(LEFT_LANE_VX, BOT_ISTANA_VY - 90);
+    ctx.lineTo(RIGHT_LANE_VX, BOT_ISTANA_VY - 90);
+    ctx.stroke();
+
+    // Central horizontal river / neon glass chasm
+    const riverGrad = ctx.createLinearGradient(0, RIVER_VY - 105, 0, RIVER_VY + 105);
+    if (isSky) {
+      riverGrad.addColorStop(0, '#082f49');
+      riverGrad.addColorStop(0.5, '#0ea5e9');
+      riverGrad.addColorStop(1, '#082f49');
+    } else if (isJungle) {
+      riverGrad.addColorStop(0, '#0f766e');
+      riverGrad.addColorStop(0.5, '#2dd4bf');
+      riverGrad.addColorStop(1, '#0f766e');
+    } else {
+      riverGrad.addColorStop(0, '#0e7490');
+      riverGrad.addColorStop(0.5, '#22d3ee');
+      riverGrad.addColorStop(1, '#0e7490');
+    }
+    ctx.fillStyle = riverGrad;
+    ctx.fillRect(0, RIVER_VY - 96, PV_W, 192);
+
+    // Twin upright vertical bridges
+    for (const bx of [LEFT_LANE_VX, RIGHT_LANE_VX]) {
+      ctx.fillStyle = isSky ? '#475569' : isCave ? '#a8a29e' : '#8b5a2b';
+      ctx.strokeStyle = isSky ? '#38bdf8' : '#3f2814';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.roundRect(bx - 88, RIVER_VY - 115, 176, 230, 14);
+      ctx.fill();
+      ctx.stroke();
+      // Bridge planks
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+      ctx.lineWidth = 3;
+      for (let py = RIVER_VY - 92; py <= RIVER_VY + 92; py += 26) {
+        ctx.beginPath();
+        ctx.moveTo(bx - 82, py);
+        ctx.lineTo(bx + 82, py);
+        ctx.stroke();
+      }
+    }
+
+    // Upright decorative Rafflesia flowers (Hutan Belum) or Lanterns (Gua Batu)
+    if (isJungle) {
+      for (const [fx, fy] of [
+        [68, 420],
+        [1012, 480],
+        [68, 1380],
+        [1012, 1440],
+      ]) {
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#7f1d1d';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Upright Illustrated Towers at Top (Enemy) & Bottom (Yours)
+    const drawTowerArch = (x: number, y: number, isIstana: boolean, isBlue: boolean) => {
+      const w = isIstana ? 185 : 118;
+      const h = isIstana ? 135 : 96;
+      ctx.save();
+      // Base keep
+      ctx.fillStyle = isSky ? '#1e293b' : isCave ? '#78716c' : '#78350f';
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(x - w / 2, y - h / 2, w, h, 14);
+      ctx.fill();
+      ctx.stroke();
+      // Tiered pitched roof
+      ctx.fillStyle = isBlue ? '#1d4ed8' : '#b91c1c';
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2 - 14, y - h / 2 + 12);
+      ctx.lineTo(x, y - h / 2 - (isIstana ? 58 : 42));
+      ctx.lineTo(x + w / 2 + 14, y - h / 2 + 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Golden finial
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(x, y - h / 2 - (isIstana ? 58 : 42), 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const myBlue = role === 'p1';
+    drawTowerArch(PV_W / 2, TOP_ISTANA_VY, true, !myBlue);
+    drawTowerArch(LEFT_LANE_VX, TOP_BALAI_VY, false, !myBlue);
+    drawTowerArch(RIGHT_LANE_VX, TOP_BALAI_VY, false, !myBlue);
+
+    drawTowerArch(PV_W / 2, BOT_ISTANA_VY, true, myBlue);
+    drawTowerArch(LEFT_LANE_VX, BOT_BALAI_VY, false, myBlue);
+    drawTowerArch(RIGHT_LANE_VX, BOT_BALAI_VY, false, myBlue);
   }
 
   private drawDeployZones(ctx: CanvasRenderingContext2D, inp: PhoneCanvasStateInput) {
@@ -506,37 +735,31 @@ export class RoyalePhoneArenaCanvas {
 
     ctx.save();
     if (active.isSpell) {
-      // Spells can drop ANYWHERE! Subtle golden border pulse
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.58)';
       ctx.lineWidth = 8;
       ctx.setLineDash([24, 16]);
       ctx.strokeRect(18, 18, PV_W - 36, PV_H - 36);
       ctx.setLineDash([]);
     } else {
-      // Troop/building: show subtle red no-drop zone on enemy half (above river vy=960)
-      // Automatically carve out unlocked enemy pockets if an enemy Balai is down!
       const leftPocketOpen =
         inp.role === 'p1' ? inp.unlockedEnemyTop : inp.unlockedEnemyBot;
       const rightPocketOpen =
         inp.role === 'p1' ? inp.unlockedEnemyBot : inp.unlockedEnemyTop;
 
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.22)';
-      // Deep enemy territory (always locked for troops)
-      ctx.fillRect(0, 0, PV_W, 640);
-      // Mid enemy pockets (640..960)
-      if (!leftPocketOpen) ctx.fillRect(0, 640, PV_W / 2, 320);
-      if (!rightPocketOpen) ctx.fillRect(PV_W / 2, 640, PV_W / 2, 320);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
+      ctx.fillRect(0, 0, PV_W, 650);
+      if (!leftPocketOpen) ctx.fillRect(0, 650, PV_W / 2, RIVER_VY - 650);
+      if (!rightPocketOpen) ctx.fillRect(PV_W / 2, 650, PV_W / 2, RIVER_VY - 650);
 
-      // Glowing valid frontline boundary
       ctx.strokeStyle =
-        inp.role === 'p1' ? 'rgba(56, 189, 248, 0.78)' : 'rgba(248, 113, 113, 0.78)';
+        inp.role === 'p1' ? 'rgba(56, 189, 248, 0.82)' : 'rgba(248, 113, 113, 0.82)';
       ctx.lineWidth = 6;
       ctx.setLineDash([22, 14]);
       ctx.beginPath();
-      ctx.moveTo(0, leftPocketOpen ? 640 : 960);
-      ctx.lineTo(PV_W / 2, leftPocketOpen ? 640 : 960);
-      ctx.lineTo(PV_W / 2, rightPocketOpen ? 640 : 960);
-      ctx.lineTo(PV_W, rightPocketOpen ? 640 : 960);
+      ctx.moveTo(0, leftPocketOpen ? 650 : RIVER_VY);
+      ctx.lineTo(PV_W / 2, leftPocketOpen ? 650 : RIVER_VY);
+      ctx.lineTo(PV_W / 2, rightPocketOpen ? 650 : RIVER_VY);
+      ctx.lineTo(PV_W, rightPocketOpen ? 650 : RIVER_VY);
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -568,7 +791,6 @@ export class RoyalePhoneArenaCanvas {
     const targetH = u.frog ? 68 : Math.round(card.spriteHeight * 1.12);
 
     ctx.save();
-    // Shadow + Team Ring
     ctx.fillStyle = 'rgba(0,0,0,0.4)';
     ctx.beginPath();
     ctx.ellipse(vx, vy + 4, ringR * 0.9, ringR * 0.48, 0, 0, Math.PI * 2);
@@ -580,7 +802,6 @@ export class RoyalePhoneArenaCanvas {
     ctx.ellipse(vx, vy + 4, ringR, ringR * 0.54, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Upright Cutout Sprite
     const key = u.frog ? 'frog_hex' : u.cardId;
     const src = this.rimCache.get(`${key}_${u.team}`) ?? this.spriteCache.get(key);
     const drawY = vy - lift - bob;
@@ -588,10 +809,8 @@ export class RoyalePhoneArenaCanvas {
     ctx.save();
     ctx.translate(vx, drawY);
     if (u.stealth) ctx.globalAlpha = 0.42;
-    // Flip enemy units vs friendly units slightly for visual variety while keeping every sprite upright!
     const isMine = u.team === this.stateInput.role;
-    const flipX = !isMine ? -1 : 1;
-    ctx.scale(flipX, 1);
+    ctx.scale(isMine ? 1 : -1, 1);
 
     if (src) {
       const sw = src instanceof HTMLImageElement ? src.naturalWidth : src.width;
@@ -610,7 +829,6 @@ export class RoyalePhoneArenaCanvas {
       ctx.stroke();
     }
 
-    // Crisp Unit HP Bar
     const bw = u.maxHp >= 1500 ? 96 : u.maxHp >= 500 ? 72 : 56;
     const bh = 11;
     const by = drawY - targetH - 14;
@@ -662,7 +880,7 @@ export class RoyalePhoneArenaCanvas {
           : 'rgba(248, 113, 113, 0.25)'
       : 'rgba(148, 163, 184, 0.22)';
     ctx.beginPath();
-    ctx.arc(aim.vx, aim.vy, rad, 0, Math.PI * 2);
+    ctx.ellipse(aim.vx, aim.vy, rad, rad * 0.68, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = col;
@@ -670,7 +888,7 @@ export class RoyalePhoneArenaCanvas {
     ctx.setLineDash([16, 10]);
     ctx.lineDashOffset = -this.localFrame * 2;
     ctx.beginPath();
-    ctx.arc(aim.vx, aim.vy, rad, 0, Math.PI * 2);
+    ctx.ellipse(aim.vx, aim.vy, rad, rad * 0.68, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 

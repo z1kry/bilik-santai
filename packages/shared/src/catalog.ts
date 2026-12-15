@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'lagenda-royale',
+    category: 'arena',
+    name: 'Lagenda Royale',
+    tagline: '3D Malaysian Folklore Clash — 2-Lane Semangat Strategy Duel',
+    description:
+      'Command 16 Malaysian legends & street heroes—Hang Tuah, Mat Rempit, Bomba, Pontianak, Gajah Perang, Durian Runtuh & Ribut Petir—in a Three.js 2.5D Malaysian diorama! Draft decks in Sesi Undian Pasar Malam, aim cards on your phone touchpad with live 3D TV preview rings, survive Hujan Lebat & Musim Durian weather, and crush the rival Istana!',
+    minPlayers: 1,
+    maxPlayers: 8,
+    durationLabel: '3 min',
+    controllerType: 'royale-deck',
+    controllerLabel: 'Royale Deck',
+    accentColor: '#F59E0B',
+    emoji: '🏰',
+    rules: {
+      goal: 'Destroy more rival Balai & Istana towers than your opponent—or topple their main Istana for an instant 3-Crown victory!',
+      howToPlay:
+        'Pick Kampung Nelayan, Pasar Malam, or Kota A Famosa, then draft 8 cards in Sesi Undian Pasar Malam (or toggle Quick Battle). During battle, spend regenerating Semangat by tapping a card and aiming on your phone lane pad while a live 3D target ring glows on the TV. Watch for Hujan Lebat (boosts Ribut Petir +25%) and Musim Durian!',
+      howToWin:
+        '3:00 classic duel (final 1:00 is 2× Semangat FRENZY, plus 60s 3× Sudden Death if tied). Spectators cheer with Kompang bursts and queue up Winner-Stays-On!',
+    },
+  },
+  {
     id: 'santai-piano',
     category: 'party',
     name: 'Santai Piano',

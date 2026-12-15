@@ -1,4 +1,5 @@
 export type GameId =
+  | 'lagenda-royale'
   | 'santai-piano'
   | 'santai-donkey'
   | 'santai-bingo'
@@ -49,7 +50,8 @@ export type ControllerType =
   | 'senja-pad'
   | 'bingo-card'
   | 'donkey-hand'
-  | 'piano-tiles';
+  | 'piano-tiles'
+  | 'royale-deck';
 
 export type AccessoryId =
   | 'none'
@@ -688,7 +690,48 @@ export type PlayerInputPayload =
   | SenjaInput
   | SantaiBingoInput
   | SantaiDonkeyInput
-  | SantaiPianoInput;
+  | SantaiPianoInput
+  | LagendaRoyaleInput;
+
+export type LagendaArenaId = 'kampung-nelayan' | 'pasar-malam' | 'kota-a-famosa';
+export type LagendaMusimId = 'none' | 'hujan-lebat' | 'musim-durian';
+export type LagendaPhase = 'setup' | 'draft' | 'battle' | 'victory';
+
+export interface LagendaCardSummary {
+  id: string;
+  name: string;
+  icon: string;
+  cost: number;
+  cat: 'Tank' | 'Melee' | 'Ranged' | 'Spell';
+  rarity: 'Common' | 'Rare' | 'Epic' | 'Legendary';
+  isSpell: boolean;
+  radius: number;
+  shortTip: string;
+}
+
+export type LagendaRoyaleInput =
+  | { gameId: 'lagenda-royale'; action: 'pick-draft'; cardId: string }
+  | {
+      gameId: 'lagenda-royale';
+      action: 'preview';
+      slotIndex: number;
+      nx: number;
+      ny: number;
+    }
+  | { gameId: 'lagenda-royale'; action: 'cancel-preview' }
+  | {
+      gameId: 'lagenda-royale';
+      action: 'deploy';
+      slotIndex: number;
+      nx: number;
+      ny: number;
+    }
+  | {
+      gameId: 'lagenda-royale';
+      action: 'cheer';
+      kind: 'kompang' | 'horn' | 'fire' | 'clap';
+    }
+  | { gameId: 'lagenda-royale'; action: 'toggle-queue' };
 
 export interface JoystickArenaPhoneState {
   gameId: JoystickGameId;
@@ -1157,7 +1200,45 @@ export type PhoneStateUpdate =
   | SenjaPhoneState
   | SantaiBingoPhoneState
   | SantaiDonkeyPhoneState
-  | SantaiPianoPhoneState;
+  | SantaiPianoPhoneState
+  | LagendaRoyalePhoneState;
+
+export interface LagendaRoyalePhoneState {
+  gameId: 'lagenda-royale';
+  phase: LagendaPhase;
+  role: 'p1' | 'p2' | 'spectator';
+  arenaId: LagendaArenaId;
+  arenaName: string;
+  p1Name: string;
+  p2Name: string;
+  p1Crowns: number;
+  p2Crowns: number;
+  secondsLeft: number;
+  isOvertime: boolean;
+  semangatRateLabel: '1×' | '2×' | '3×';
+  musim: LagendaMusimId;
+  musimLabel: string;
+  semangat: number;
+  hand: LagendaCardSummary[];
+  nextCard: LagendaCardSummary | null;
+  unlockedEnemyTop: boolean;
+  unlockedEnemyBot: boolean;
+  draft?: {
+    isMyTurn: boolean;
+    activeTeam: 'p1' | 'p2';
+    picksLeftInTurn: number;
+    timerSec: number;
+    pool: Array<LagendaCardSummary & { pickedBy: 'p1' | 'p2' | null }>;
+    myDeckCount: number;
+    oppDeckCount: number;
+  };
+  inQueue?: boolean;
+  queuePosition?: number | null;
+  winnerSide?: 'p1' | 'p2' | 'draw' | null;
+  winnerName?: string | null;
+  toast?: string;
+  vibrate?: number;
+}
 
 export interface ReactionEvent {
   id: string;

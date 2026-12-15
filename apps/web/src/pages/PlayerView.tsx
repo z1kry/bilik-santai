@@ -33,6 +33,7 @@ import { PoolCueController } from '../controllers/PoolCueController';
 import { QuestPadController } from '../controllers/QuestPadController';
 import { QuizPadController } from '../controllers/QuizPadController';
 import { ReactionButtonController } from '../controllers/ReactionButtonController';
+import { RoyaleDeckController } from '../controllers/RoyaleDeckController';
 import { SenjaPadController } from '../controllers/SenjaPadController';
 import { SlingshotController } from '../controllers/SlingshotController';
 import { TableSoccerController } from '../controllers/TableSoccerController';
@@ -380,6 +381,15 @@ export function PlayerView({
             }
             onInput={onInput}
             onReact={onReact}
+          />
+        )}
+
+        {room.selectedGameId === 'lagenda-royale' && (
+          <RoyaleDeckController
+            phoneState={
+              phoneState?.gameId === 'lagenda-royale' ? phoneState : null
+            }
+            onInput={onInput}
           />
         )}
 

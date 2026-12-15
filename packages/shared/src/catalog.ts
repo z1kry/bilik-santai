@@ -239,7 +239,7 @@ export const GAME_CATALOG: GameMeta[] = [
       'Roll 3D dice across Malaysia from Alor Setar to KLCC Twin Towers! Buy streets, build houses & hotels, scoop Free Parking jackpots, and become the richest Jutawan from your phone wallet.',
     minPlayers: 2,
     maxPlayers: 8,
-    durationLabel: '15–30 min',
+    durationLabel: '20–45 min',
     controllerType: 'jutaria-pad',
     controllerLabel: 'Tycoon Wallet',
     accentColor: '#FFC83D',
@@ -247,9 +247,9 @@ export const GAME_CATALOG: GameMeta[] = [
     rules: {
       goal: 'Bankrupt your rivals or finish with the highest Net Worth in RM!',
       howToPlay:
-        'Roll 3D dice from your phone, buy Malaysian properties & stations, complete color sets to build Houses & Hotels, and draw Chance & Community Chest cards.',
+        'Complete 1 full lap past GO to unlock buying Malaysian properties & stations! Land directly on your own property to upgrade it with Houses & Hotels (1 upgrade per landing), and draw Chance & Community Chest cards.',
       howToWin:
-        'Last Tycoon standing wins immediately—or richest Net Worth (Cash + Deeds + Houses/Hotels) after 30 rounds takes the crown!',
+        'Last Tycoon standing wins immediately—or richest Net Worth (Cash + Deeds + Houses/Hotels) after 60 rounds takes the crown!',
     },
   },
   {

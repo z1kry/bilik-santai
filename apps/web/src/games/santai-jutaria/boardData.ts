@@ -32,7 +32,7 @@ export const STARTING_CASH = 15000;
 export const GO_SALARY = 2000;
 export const JAIL_BAIL = 500;
 export const JAIL_TILE_INDEX = 10;
-export const MAX_ROUNDS = 30;
+export const MAX_ROUNDS = 60;
 export const MAX_BOARD_PLAYERS = 6;
 export const TURN_LIMIT_SECONDS = 30;
 

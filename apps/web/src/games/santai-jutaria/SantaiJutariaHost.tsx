@@ -45,6 +45,7 @@ interface TycoonPlayer {
   inJail: boolean;
   jailTurns: number;
   jailFreeCards: number;
+  lapsCompleted: number;
   bankrupt: boolean;
   bankruptOrder: number;
   doublesStreak: number;
@@ -527,6 +528,7 @@ export function SantaiJutariaHost({
       inJail: false,
       jailTurns: 0,
       jailFreeCards: 0,
+      lapsCompleted: 0,
       bankrupt: false,
       bankruptOrder: 0,
       doublesStreak: 0,
@@ -553,6 +555,7 @@ export function SantaiJutariaHost({
     let gameOver = false;
 
     let pendingDebt: { amount: number; creditorId: string | null; toPot?: boolean } | null = null;
+    let landedUpgradeTileId: number | null = null;
     let activeCardBanner: ActiveCardBanner | null = null;
     let activeCardTimer = 0;
     let toastSeq = 1;
@@ -641,11 +644,8 @@ export function SantaiJutariaHost({
       if (tile.kind !== 'property' || !tile.houseCost) return false;
       const own = ownership[tile.id];
       if (!own || own.ownerId !== player.id || own.mortgaged || own.houses >= 5) return false;
-      if (!hasMonopoly(player.id, tile.group)) return false;
-      const groupIds = GROUP_TILE_IDS[tile.group] ?? [];
-      if (groupIds.some((id) => ownership[id]?.mortgaged)) return false;
-      const minHouses = Math.min(...groupIds.map((id) => ownership[id]?.houses ?? 0));
-      if (own.houses > minHouses) return false;
+      // Classic Jutaria rule: only upgrade a property you just landed on (1 upgrade per landing, no monopoly required)
+      if (landedUpgradeTileId !== tile.id || player.position !== tile.id) return false;
       return player.cash >= tile.houseCost;
     };
 
@@ -653,18 +653,13 @@ export function SantaiJutariaHost({
       if (tile.kind !== 'property') return false;
       const own = ownership[tile.id];
       if (!own || own.ownerId !== player.id || own.houses <= 0) return false;
-      const groupIds = GROUP_TILE_IDS[tile.group] ?? [];
-      const maxHouses = Math.max(...groupIds.map((id) => ownership[id]?.houses ?? 0));
-      return own.houses >= maxHouses;
+      return true;
     };
 
     const canMortgageTile = (player: TycoonPlayer, tile: JutariaTile): boolean => {
       const own = ownership[tile.id];
       if (!own || own.ownerId !== player.id || own.mortgaged) return false;
-      if (tile.kind === 'property') {
-        const groupIds = GROUP_TILE_IDS[tile.group] ?? [];
-        if (groupIds.some((id) => (ownership[id]?.houses ?? 0) > 0)) return false;
-      }
+      if (tile.kind === 'property' && own.houses > 0) return false;
       return true;
     };
 
@@ -1038,10 +1033,17 @@ export function SantaiJutariaHost({
           myInJail: t.inJail,
           myJailTurns: t.jailTurns,
           myJailFreeCards: t.jailFreeCards,
+          myLapsCompleted: t.lapsCompleted,
           myBankrupt: t.bankrupt,
           debtAmount: isMyTurn && pendingDebt ? pendingDebt.amount : 0,
           debtCreditorName: isMyTurn && pendingDebt ? creditorName : undefined,
           offerDeed: isMyTurn ? buildOfferDeed(t) : null,
+          landedUpgradeTileId:
+            isMyTurn &&
+            (phase === 'post-action' || phase === 'await-roll') &&
+            landedUpgradeTileId !== null
+              ? landedUpgradeTileId
+              : null,
           myDeeds: buildDeedList(t, canManage),
           standings,
           lastEvent,
@@ -1073,8 +1075,10 @@ export function SantaiJutariaHost({
           myInJail: false,
           myJailTurns: 0,
           myJailFreeCards: 0,
+          myLapsCompleted: 0,
           myBankrupt: false,
           debtAmount: 0,
+          landedUpgradeTileId: null,
           myDeeds: [],
           standings,
           lastEvent,
@@ -1251,6 +1255,7 @@ export function SantaiJutariaHost({
     const advanceToNextTurn = () => {
       if (gameOver) return;
       pendingDebt = null;
+      landedUpgradeTileId = null;
       wasDoubles = false;
       const prevIndex = turnIndex;
       let next = (turnIndex + 1) % tycoons.length;
@@ -1262,7 +1267,7 @@ export function SantaiJutariaHost({
       if (next <= prevIndex) {
         roundNum += 1;
         if (roundNum > MAX_ROUNDS) {
-          concludeMatch(`30 Rounds Complete! Richest Jutawan Wins!`);
+          concludeMatch(`${MAX_ROUNDS} Rounds Complete! Richest Jutawan Wins!`);
           return;
         }
       }
@@ -1481,6 +1486,12 @@ export function SantaiJutariaHost({
       }
 
       if (!own.ownerId) {
+        if (player.lapsCompleted < 1) {
+          lastEvent = `🔒 ${player.name} landed on ${tile.name} — Pass GO once (complete Lap 1) to unlock buying!`;
+          addToast(`🔒 Pass GO once to buy ${tile.shortName}!`, 'info');
+          finishActionStep();
+          return;
+        }
         phase = 'buy-decision';
         turnTimer = TURN_LIMIT_SECONDS;
         botActionCooldown = 0.85;
@@ -1491,7 +1502,14 @@ export function SantaiJutariaHost({
       }
 
       if (own.ownerId === player.id) {
-        lastEvent = `${player.name} visits their own property: ${tile.name}.`;
+        if (tile.kind === 'property' && !own.mortgaged && own.houses < 5 && tile.houseCost) {
+          landedUpgradeTileId = tile.id;
+          const nextLabel = own.houses === 4 ? 'Hotel' : `House #${own.houses + 1}`;
+          lastEvent = `🏠 ${player.name} landed on ${tile.name} — can upgrade to ${nextLabel} (${formatRM(tile.houseCost)})!`;
+          addToast(`🏠 Upgrade ${tile.shortName} ready!`, 'good');
+        } else {
+          lastEvent = `${player.name} visits their own property: ${tile.name}.`;
+        }
         finishActionStep();
         return;
       }
@@ -1517,6 +1535,7 @@ export function SantaiJutariaHost({
     // ─── Player / Bot Action Handlers ───────────────────────────────
     const handleRoll = (player: TycoonPlayer) => {
       if (phase !== 'await-roll' || diceAnim.active || moveAnim.active) return;
+      landedUpgradeTileId = null;
 
       const d1 = 1 + Math.floor(Math.random() * 6);
       const d2 = 1 + Math.floor(Math.random() * 6);
@@ -1646,6 +1665,8 @@ export function SantaiJutariaHost({
         if (!tile || !canBuildOnTile(active, tile) || !tile.houseCost) return;
         active.cash -= tile.houseCost;
         ownership[tile.id].houses += 1;
+        // Strictly 1 upgrade per landing on your own property
+        landedUpgradeTileId = null;
         const isHotel = ownership[tile.id].houses >= 5;
         playPop();
         lastEvent = `${isHotel ? '🏨' : '🏠'} ${active.name} built a ${isHotel ? 'Hotel' : 'House'} on ${tile.name}!`;
@@ -1727,6 +1748,14 @@ export function SantaiJutariaHost({
     // ─── Bot AI Tick ────────────────────────────────────────────────
     const runBotTurnStep = (bot: TycoonPlayer) => {
       if (phase === 'await-roll') {
+        // If bot rolled doubles and landed on its own upgradable property, upgrade before rolling again!
+        if (landedUpgradeTileId !== null) {
+          const upTile = JUTARIA_TILES[landedUpgradeTileId];
+          if (upTile && canBuildOnTile(bot, upTile) && bot.cash - (upTile.houseCost ?? 0) >= 1800) {
+            handleInput(bot.id, { gameId: 'santai-jutaria', action: 'build', tileId: upTile.id });
+            return;
+          }
+        }
         if (bot.inJail) {
           if (bot.jailFreeCards > 0) {
             handleInput(bot.id, { gameId: 'santai-jutaria', action: 'use-jail-card' });
@@ -1777,12 +1806,14 @@ export function SantaiJutariaHost({
       }
 
       if (phase === 'post-action') {
-        // Build houses if flush with cash
-        if (bot.cash >= 3000) {
-          const buildable = JUTARIA_TILES.find(
-            (t) => canBuildOnTile(bot, t) && bot.cash - (t.houseCost ?? 0) >= 2200,
-          );
-          if (buildable) {
+        // Upgrade the landed property (1 upgrade per landing) if bot has healthy cash reserve
+        if (landedUpgradeTileId !== null) {
+          const buildable = JUTARIA_TILES[landedUpgradeTileId];
+          if (
+            buildable &&
+            canBuildOnTile(bot, buildable) &&
+            bot.cash - (buildable.houseCost ?? 0) >= 1800
+          ) {
             handleInput(bot.id, { gameId: 'santai-jutaria', action: 'build', tileId: buildable.id });
             return;
           }
@@ -1889,8 +1920,16 @@ export function SantaiJutariaHost({
 
           if (moveAnim.direction === 1 && moveAnim.toTile === 0 && moveAnim.passGoBonus) {
             mover.cash += GO_SALARY;
+            mover.lapsCompleted += 1;
             playPop();
-            addToast(`🏁 ${mover.name} passed GO (+${formatRM(GO_SALARY)})!`, 'good');
+            if (mover.lapsCompleted === 1) {
+              addToast(
+                `🎉 ${mover.name} passed GO (+${formatRM(GO_SALARY)}) — Property Buying UNLOCKED!`,
+                'good',
+              );
+            } else {
+              addToast(`🏁 ${mover.name} passed GO (+${formatRM(GO_SALARY)})!`, 'good');
+            }
           }
 
           moveAnim.stepsRemaining -= 1;

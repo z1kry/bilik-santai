@@ -981,10 +981,12 @@ export interface SantaiJutariaPhoneState {
   myInJail: boolean;
   myJailTurns: number;
   myJailFreeCards: number;
+  myLapsCompleted: number;
   myBankrupt: boolean;
   debtAmount: number;
   debtCreditorName?: string;
   offerDeed?: JutariaOfferDeed | null;
+  landedUpgradeTileId?: number | null;
   myDeeds: JutariaDeedSummary[];
   standings: JutariaStandingEntry[];
   lastEvent: string;

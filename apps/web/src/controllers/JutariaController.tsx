@@ -109,6 +109,10 @@ export function JutariaController({
   // ─── Active Tycoon Wallet Controller ──────────────────────────────
   const buildableCount = phoneState.myDeeds.filter((d) => d.canBuild).length;
   const offer = phoneState.offerDeed;
+  const landedUpgradeDeed =
+    phoneState.landedUpgradeTileId != null
+      ? phoneState.myDeeds.find((d) => d.tileId === phoneState.landedUpgradeTileId) ?? null
+      : null;
 
   return (
     <div className="flex-1 flex flex-col min-h-0 select-none overflow-hidden">
@@ -192,6 +196,16 @@ export function JutariaController({
               </span>
             </div>
 
+            {/* Lap 1 Property Buying Lock Status Pill */}
+            {phoneState.myLapsCompleted < 1 && !phoneState.myBankrupt && (
+              <div className="rounded-xl border-2 border-[#0F172A] bg-amber-100 px-3 py-2 text-[11px] font-extrabold text-amber-950 flex items-center justify-between gap-2">
+                <span>🔒 Lap 1: Pass GO once to unlock buying properties!</span>
+                <span className="shrink-0 px-2 py-0.5 rounded-full bg-white border border-[#0F172A] text-[10px]">
+                  Lap 0
+                </span>
+              </div>
+            )}
+
             {phoneState.myBankrupt ? (
               <div className="neo-card bg-[#0F172A] text-white p-5 text-center space-y-2">
                 <div className="text-4xl">💸</div>
@@ -246,6 +260,38 @@ export function JutariaController({
                       </div>
                     )}
 
+                    {landedUpgradeDeed && (
+                      <div className="rounded-xl border-2 border-[#0F172A] bg-emerald-50 p-3 space-y-2">
+                        <div className="text-xs font-extrabold text-emerald-950 flex items-center justify-between">
+                          <span>
+                            🏠 Landed on {landedUpgradeDeed.name}! (1 Upgrade Available)
+                          </span>
+                          <span>
+                            {landedUpgradeDeed.houses === 4 ? '🏨 Hotel' : `🏠 #${landedUpgradeDeed.houses + 1}`}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!landedUpgradeDeed.canBuild}
+                          onClick={() =>
+                            send(
+                              {
+                                gameId: 'santai-jutaria',
+                                action: 'build',
+                                tileId: landedUpgradeDeed.tileId,
+                              },
+                              28,
+                            )
+                          }
+                          className="neo-btn w-full bg-[#22C55E] text-[#0F172A] py-2.5 text-xs font-extrabold disabled:opacity-45"
+                        >
+                          {landedUpgradeDeed.canBuild
+                            ? `⬆️ Upgrade to ${landedUpgradeDeed.houses === 4 ? '🏨 Hotel' : `House #${landedUpgradeDeed.houses + 1}`} (${formatRM(landedUpgradeDeed.houseCost)})`
+                            : `Need ${formatRM(landedUpgradeDeed.houseCost)} to Upgrade`}
+                        </button>
+                      </div>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => send({ gameId: 'santai-jutaria', action: 'roll' }, 32)}
@@ -253,16 +299,6 @@ export function JutariaController({
                     >
                       🎲 {phoneState.wasDoubles ? 'ROLL DOUBLES AGAIN!' : 'ROLL 3D DICE'}
                     </button>
-
-                    {buildableCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setTab('deeds')}
-                        className="neo-btn w-full bg-[#22C55E] text-[#0F172A] py-2.5 text-xs font-extrabold"
-                      >
-                        🏠 You can build Houses/Hotels ({buildableCount} ready)
-                      </button>
-                    )}
                   </div>
                 )}
 
@@ -414,14 +450,36 @@ export function JutariaController({
                     <p className="text-xs font-bold text-slate-700 bg-[#EEF6FF] rounded-xl p-3 border-2 border-[#0F172A]">
                       {phoneState.lastEvent}
                     </p>
-                    {buildableCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setTab('deeds')}
-                        className="neo-btn w-full bg-[#00D4FF] text-[#0F172A] py-3 text-sm font-extrabold"
-                      >
-                        🏠 Build Houses / Hotel ({buildableCount} Ready)
-                      </button>
+                    {landedUpgradeDeed && (
+                      <div className="rounded-xl border-2 border-[#0F172A] bg-emerald-50 p-3 space-y-2">
+                        <div className="text-xs font-extrabold text-emerald-950 flex items-center justify-between">
+                          <span>🏠 Landed on {landedUpgradeDeed.name}!</span>
+                          <span>
+                            {landedUpgradeDeed.houses === 4
+                              ? '🏨 Next: Hotel'
+                              : `🏠 Next: House #${landedUpgradeDeed.houses + 1}`}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!landedUpgradeDeed.canBuild}
+                          onClick={() =>
+                            send(
+                              {
+                                gameId: 'santai-jutaria',
+                                action: 'build',
+                                tileId: landedUpgradeDeed.tileId,
+                              },
+                              28,
+                            )
+                          }
+                          className="neo-btn w-full bg-[#00D4FF] text-[#0F172A] py-3 text-sm font-extrabold disabled:opacity-45"
+                        >
+                          {landedUpgradeDeed.canBuild
+                            ? `⬆️ Upgrade ${landedUpgradeDeed.name} (${formatRM(landedUpgradeDeed.houseCost)})`
+                            : `Need ${formatRM(landedUpgradeDeed.houseCost)} to Upgrade`}
+                        </button>
+                      </div>
                     )}
                     <button
                       type="button"
@@ -503,11 +561,15 @@ export function JutariaController({
                 <div className="text-3xl mb-1">📜</div>
                 <div className="font-display text-lg font-bold">No Deeds Yet</div>
                 <p className="text-xs font-semibold text-slate-500 mt-1">
-                  Land on unowned Malaysian streets, stations, or utilities to build your empire!
+                  Pass GO once (complete Lap 1) to unlock buying Malaysian streets, stations, and utilities!
                 </p>
               </div>
             ) : (
-              phoneState.myDeeds.map((d) => (
+              <>
+                <div className="rounded-xl border-2 border-[#0F172A] bg-[#EEF6FF] px-3 py-2 text-[11px] font-bold text-slate-700">
+                  🏠 Upgrades unlock automatically when you land directly on your own property (1 upgrade per landing).
+                </div>
+                {phoneState.myDeeds.map((d) => (
                 <div
                   key={d.tileId}
                   className="neo-card-sm bg-white overflow-hidden"
@@ -593,7 +655,8 @@ export function JutariaController({
                     </div>
                   </div>
                 </div>
-              ))
+              ))}
+              </>
             )}
           </div>
         )}

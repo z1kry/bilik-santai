@@ -106,9 +106,8 @@ export class LagendaRoyaleScene {
     this.scene.background = new THREE.Color(theme.skyTop);
     this.scene.fog = new THREE.FogExp2(theme.fogColor, 0.013);
 
-    this.camera = new THREE.PerspectiveCamera(36, this.width / this.height, 0.5, 120);
-    this.camera.position.copy(this.baseCamPos);
-    this.camera.lookAt(0, 0, 0.5);
+    this.camera = new THREE.PerspectiveCamera(36, this.width / this.height, 0.5, 140);
+    this.updateCameraFraming();
 
     this.buildLightsAndEnvironment(arenaId);
     this.buildRainSystem();
@@ -462,12 +461,22 @@ export class LagendaRoyaleScene {
     this.scene.add(this.rainPoints);
   }
 
+  private updateCameraFraming() {
+    const aspect = Math.max(0.75, this.width / Math.max(1, this.height));
+    // Ensure full 34-unit horizontal arena (including both Istana towers) fits any viewport aspect
+    const zoomOut = aspect < 1.72 ? 1.72 / aspect : 1.0;
+    this.baseCamPos.set(0, 19.6 * zoomOut, 17.6 * zoomOut);
+    this.camera.aspect = aspect;
+    this.camera.position.copy(this.baseCamPos);
+    this.camera.lookAt(0, 0, 0.5);
+    this.camera.updateProjectionMatrix();
+  }
+
   private handleResize = () => {
     if (this.disposed) return;
     this.width = Math.max(320, this.container.clientWidth);
     this.height = Math.max(240, this.container.clientHeight);
-    this.camera.aspect = this.width / this.height;
-    this.camera.updateProjectionMatrix();
+    this.updateCameraFraming();
     this.renderer.setSize(this.width, this.height);
     this.hudCanvas.width = this.width;
     this.hudCanvas.height = this.height;

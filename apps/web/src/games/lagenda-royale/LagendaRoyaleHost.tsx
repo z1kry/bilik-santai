@@ -651,19 +651,21 @@ export function LagendaRoyaleHost({
 
       {/* TOP SCOREBOARD HUD (Battle & Victory) */}
       {phase !== 'setup' && (
-        <div className="pointer-events-none absolute top-3 inset-x-4 flex items-start justify-between gap-4 z-20">
+        <div className="pointer-events-none absolute top-2.5 inset-x-3 flex items-start justify-between gap-2 z-20">
           {/* P1 Harimau Blue */}
-          <div className="flex items-center gap-3 bg-slate-900/85 backdrop-blur-md border-2 border-sky-400/70 rounded-2xl px-4 py-2 shadow-xl">
-            <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400 flex items-center justify-center text-2xl">
+          <div className="flex items-center gap-2 bg-slate-900/85 backdrop-blur-md border-2 border-sky-400/70 rounded-2xl px-2.5 py-1.5 shadow-xl min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400 flex items-center justify-center text-lg shrink-0">
               🐯
             </div>
-            <div>
-              <div className="text-[11px] uppercase tracking-wider font-extrabold text-sky-300">
+            <div className="min-w-0">
+              <div className="text-[10px] uppercase tracking-wider font-extrabold text-sky-300">
                 P1 HARIMAU
               </div>
-              <div className="text-base font-black leading-tight">{p1Name}</div>
+              <div className="text-sm font-black leading-tight truncate max-w-[110px]">
+                {p1Name}
+              </div>
             </div>
-            <div className="ml-2 flex items-center gap-1 text-xl">
+            <div className="ml-1 flex items-center gap-0.5 text-base shrink-0">
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}
@@ -676,14 +678,14 @@ export function LagendaRoyaleHost({
           </div>
 
           {/* Center Match Clock & Musim Banner */}
-          <div className="flex flex-col items-center gap-1.5">
-            <div className="flex items-center gap-2.5 bg-slate-900/90 backdrop-blur-md border-2 border-amber-400/80 rounded-2xl px-5 py-1.5 shadow-xl">
-              <span className="text-xs font-black uppercase tracking-widest text-amber-300">
+          <div className="flex flex-col items-center gap-1 shrink-0">
+            <div className="flex items-center gap-2 bg-slate-900/90 backdrop-blur-md border-2 border-amber-400/80 rounded-2xl px-3 py-1 shadow-xl">
+              <span className="hidden md:inline text-xs font-black uppercase tracking-wider text-amber-300">
                 {ARENA_THEMES[activeArenaId].emoji} {ARENA_THEMES[activeArenaId].name}
               </span>
-              <span className="text-slate-600">|</span>
+              <span className="hidden md:inline text-slate-600">|</span>
               <span
-                className={`font-mono text-2xl font-black tracking-tight ${
+                className={`font-mono text-xl font-black tracking-tight ${
                   hud.isOvertime
                     ? 'text-rose-400 animate-pulse'
                     : hud.rateLabel === '2×'
@@ -694,7 +696,7 @@ export function LagendaRoyaleHost({
                 {hud.clock}
               </span>
               <span
-                className={`text-xs font-black px-2 py-0.5 rounded-full ${
+                className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
                   hud.rateLabel === '3×'
                     ? 'bg-rose-500 text-white animate-pulse'
                     : hud.rateLabel === '2×'
@@ -703,29 +705,29 @@ export function LagendaRoyaleHost({
                 }`}
               >
                 {hud.isOvertime
-                  ? '3× SUDDEN DEATH'
+                  ? '3× SD'
                   : hud.rateLabel === '2×'
-                    ? '2× FRENZY!'
-                    : '1× SEMANGAT'}
+                    ? '2× FRENZY'
+                    : '1×'}
               </span>
             </div>
 
             {hud.musimWarning && (
-              <div className="bg-amber-500 text-slate-950 font-black text-xs px-4 py-1 rounded-full shadow-lg animate-bounce">
+              <div className="bg-amber-500 text-slate-950 font-black text-xs px-3 py-0.5 rounded-full shadow-lg animate-bounce">
                 {hud.musimWarning}
               </div>
             )}
             {hud.musim !== 'none' && (
-              <div className="bg-sky-500/90 text-white font-black text-xs px-4 py-1 rounded-full shadow-lg border border-white/40">
+              <div className="bg-sky-500/90 text-white font-black text-xs px-3 py-0.5 rounded-full shadow-lg border border-white/40">
                 {MUSIM_LABELS[hud.musim]}
               </div>
             )}
           </div>
 
           {/* P2 Helang Red + Audio Controls */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-3 bg-slate-900/85 backdrop-blur-md border-2 border-rose-400/70 rounded-2xl px-4 py-2 shadow-xl">
-              <div className="mr-2 flex items-center gap-1 text-xl">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-center gap-2 bg-slate-900/85 backdrop-blur-md border-2 border-rose-400/70 rounded-2xl px-2.5 py-1.5 shadow-xl min-w-0">
+              <div className="mr-1 flex items-center gap-0.5 text-base shrink-0">
                 {[0, 1, 2].map((i) => (
                   <span
                     key={i}
@@ -735,23 +737,25 @@ export function LagendaRoyaleHost({
                   </span>
                 ))}
               </div>
-              <div className="text-right">
-                <div className="text-[11px] uppercase tracking-wider font-extrabold text-rose-300">
+              <div className="text-right min-w-0">
+                <div className="text-[10px] uppercase tracking-wider font-extrabold text-rose-300">
                   P2 HELANG {p2IsBot ? '• BOT' : ''}
                 </div>
-                <div className="text-base font-black leading-tight">{p2Name}</div>
+                <div className="text-sm font-black leading-tight truncate max-w-[110px]">
+                  {p2Name}
+                </div>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400 flex items-center justify-center text-2xl">
+              <div className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-400 flex items-center justify-center text-lg shrink-0">
                 🦅
               </div>
             </div>
 
             <button
               onClick={toggleMute}
-              className="pointer-events-auto p-2.5 rounded-xl bg-slate-900/85 border border-slate-700 hover:bg-slate-800 text-slate-200"
+              className="pointer-events-auto p-2 rounded-xl bg-slate-900/85 border border-slate-700 hover:bg-slate-800 text-slate-200 shrink-0"
               title="Toggle SFX"
             >
-              {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
           </div>
         </div>
@@ -759,22 +763,22 @@ export function LagendaRoyaleHost({
 
       {/* BOTTOM DUAL SEMANGAT BAR & DESKTOP QUICK-PLAY DECK (Battle Phase) */}
       {phase === 'battle' && (
-        <div className="pointer-events-none absolute bottom-3 inset-x-4 flex items-end justify-between gap-4 z-20">
+        <div className="pointer-events-none absolute bottom-2.5 inset-x-3 flex items-end justify-between gap-2 z-20">
           {/* P1 Semangat & Hand */}
-          <div className="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-sky-400/60 rounded-2xl p-2.5 flex items-center gap-3 shadow-xl">
-            <div className="w-32">
-              <div className="flex justify-between text-[11px] font-black text-sky-300 mb-1">
-                <span>⚡ SEMANGAT</span>
-                <span>{hud.p1Semangat.toFixed(1)} / 10</span>
+          <div className="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-sky-400/60 rounded-2xl p-2 flex items-center gap-2 shadow-xl">
+            <div className="w-24">
+              <div className="flex justify-between text-[10px] font-black text-sky-300 mb-0.5">
+                <span>⚡</span>
+                <span>{hud.p1Semangat.toFixed(1)}/10</span>
               </div>
-              <div className="h-3 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+              <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
                 <div
                   className="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-100"
                   style={{ width: `${(hud.p1Semangat / 10) * 100}%` }}
                 />
               </div>
             </div>
-            <div className="flex gap-1.5">
+            <div className="flex gap-1">
               {hud.p1Hand.map((cid, idx) => {
                 const c = LAGENDA_CARDS_BY_ID[cid];
                 if (!c) return null;
@@ -785,7 +789,7 @@ export function LagendaRoyaleHost({
                     key={`${cid}-${idx}`}
                     onClick={() => setDesktopSlot(selected ? null : idx)}
                     title={`${c.name} (${c.cost}) — Click then click arena to deploy`}
-                    className={`relative w-12 h-14 rounded-xl border-2 flex flex-col items-center justify-center transition ${
+                    className={`relative w-10 h-12 rounded-xl border-2 flex flex-col items-center justify-center transition ${
                       selected
                         ? 'border-amber-400 bg-amber-500/25 -translate-y-1'
                         : canAfford
@@ -793,11 +797,11 @@ export function LagendaRoyaleHost({
                           : 'border-slate-700 bg-slate-900/70 opacity-50'
                     }`}
                   >
-                    <span className="text-xl leading-none">{c.icon}</span>
-                    <span className="text-[9px] font-bold truncate max-w-[42px] mt-0.5">
+                    <span className="text-lg leading-none">{c.icon}</span>
+                    <span className="text-[8px] font-bold truncate max-w-[36px] mt-0.5">
                       {c.name.split(' ')[0]}
                     </span>
-                    <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black flex items-center justify-center">
+                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center">
                       {c.cost}
                     </span>
                   </button>
@@ -808,24 +812,24 @@ export function LagendaRoyaleHost({
 
           <button
             onClick={onExitToLobby}
-            className="pointer-events-auto px-3.5 py-2 rounded-xl bg-slate-900/80 border border-slate-700 text-xs font-bold text-slate-300 hover:bg-slate-800"
+            className="pointer-events-auto px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700 text-[11px] font-bold text-slate-300 hover:bg-slate-800 shrink-0"
           >
-            Exit to Lobby
+            Lobby
           </button>
 
           {/* P2 Semangat & Hand */}
-          <div className="bg-slate-900/85 backdrop-blur-md border border-rose-400/60 rounded-2xl p-2.5 flex items-center gap-3 shadow-xl">
-            <div className="flex gap-1.5">
+          <div className="bg-slate-900/85 backdrop-blur-md border border-rose-400/60 rounded-2xl p-2 flex items-center gap-2 shadow-xl">
+            <div className="hidden sm:flex gap-1">
               {hud.p2Hand.map((cid, idx) => {
                 const c = LAGENDA_CARDS_BY_ID[cid];
                 if (!c) return null;
                 return (
                   <div
                     key={`${cid}-${idx}`}
-                    className="relative w-11 h-13 rounded-xl border border-rose-400/40 bg-slate-800/80 flex flex-col items-center justify-center p-1"
+                    className="relative w-10 h-12 rounded-xl border border-rose-400/40 bg-slate-800/80 flex flex-col items-center justify-center p-0.5"
                   >
-                    <span className="text-lg leading-none">{c.icon}</span>
-                    <span className="text-[8px] font-bold text-slate-300 truncate max-w-[38px] mt-0.5">
+                    <span className="text-base leading-none">{c.icon}</span>
+                    <span className="text-[8px] font-bold text-slate-300 truncate max-w-[34px] mt-0.5">
                       {c.name.split(' ')[0]}
                     </span>
                     <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
@@ -835,12 +839,12 @@ export function LagendaRoyaleHost({
                 );
               })}
             </div>
-            <div className="w-32">
-              <div className="flex justify-between text-[11px] font-black text-rose-300 mb-1">
-                <span>⚡ SEMANGAT</span>
-                <span>{hud.p2Semangat.toFixed(1)} / 10</span>
+            <div className="w-24">
+              <div className="flex justify-between text-[10px] font-black text-rose-300 mb-0.5">
+                <span>⚡</span>
+                <span>{hud.p2Semangat.toFixed(1)}/10</span>
               </div>
-              <div className="h-3 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+              <div className="h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
                 <div
                   className="h-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all duration-100"
                   style={{ width: `${(hud.p2Semangat / 10) * 100}%` }}

@@ -420,6 +420,8 @@ export interface JutariaStandingEntry {
   inJail: boolean;
   bankrupt: boolean;
   isActive: boolean;
+  disconnected?: boolean;
+  botControlled?: boolean;
 }
 
 export type SantaiJutariaInput =
@@ -990,6 +992,9 @@ export interface SantaiJutariaPhoneState {
   myDeeds: JutariaDeedSummary[];
   standings: JutariaStandingEntry[];
   lastEvent: string;
+  paused?: boolean;
+  pauseReason?: string;
+  disconnectedNames?: string[];
   vibrate?: number;
 }
 

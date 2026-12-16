@@ -57,6 +57,11 @@ export function JutariaController({
               🅿️ Pot {formatRM(phoneState.freeParkingPot)}
             </span>
           </div>
+          {phoneState.paused && (
+            <div className="rounded-xl border-2 border-[#0F172A] bg-[#FFC83D] px-3 py-2 text-xs font-extrabold text-[#0F172A] text-center">
+              ⏸️ {phoneState.pauseReason ?? 'Game Paused'} — waiting for Host to resume on TV
+            </div>
+          )}
           <p className="text-xs font-bold text-slate-700 bg-[#EEF6FF] rounded-xl p-2.5 border-2 border-[#0F172A]">
             {phoneState.lastEvent}
           </p>
@@ -74,6 +79,16 @@ export function JutariaController({
                     style={{ backgroundColor: s.color }}
                   />
                   <span className="truncate">{s.name}</span>
+                  {s.botControlled && (
+                    <span className="px-1.5 py-0.5 rounded bg-sky-200 border border-[#0F172A] text-[9px] font-black shrink-0">
+                      🤖 BOT
+                    </span>
+                  )}
+                  {s.disconnected && !s.botControlled && (
+                    <span className="px-1.5 py-0.5 rounded bg-red-200 border border-red-700 text-red-900 text-[9px] font-black shrink-0">
+                      📡 OFF
+                    </span>
+                  )}
                   <span className="text-[10px] text-slate-500">({s.deedCount} deeds)</span>
                 </div>
                 <span>{formatRM(s.netWorth)}</span>
@@ -196,17 +211,33 @@ export function JutariaController({
               </span>
             </div>
 
-            {/* Lap 1 Property Buying Lock Status Pill */}
+            {/* Lap 1 Safe Cruise Status Pill */}
             {phoneState.myLapsCompleted < 1 && !phoneState.myBankrupt && (
               <div className="rounded-xl border-2 border-[#0F172A] bg-amber-100 px-3 py-2 text-[11px] font-extrabold text-amber-950 flex items-center justify-between gap-2">
-                <span>🔒 Lap 1: Pass GO once to unlock buying properties!</span>
+                <span>🛡️ Lap 1 Safe Cruise: Pass GO once to unlock buying, tax, jail &amp; cards!</span>
                 <span className="shrink-0 px-2 py-0.5 rounded-full bg-white border border-[#0F172A] text-[10px]">
                   Lap 0
                 </span>
               </div>
             )}
 
-            {phoneState.myBankrupt ? (
+            {phoneState.paused ? (
+              <div className="neo-card bg-[#FFC83D] text-[#0F172A] p-5 text-center space-y-2">
+                <div className="text-4xl">⏸️</div>
+                <div className="font-display text-2xl font-extrabold leading-tight">
+                  Game Paused
+                </div>
+                <p className="text-xs font-extrabold">
+                  {phoneState.pauseReason ?? 'Waiting for Host to resume on TV'}
+                </p>
+                {phoneState.disconnectedNames && phoneState.disconnectedNames.length > 0 && (
+                  <p className="text-[11px] font-bold bg-white/85 rounded-xl px-3 py-2 border-2 border-[#0F172A]">
+                    📡 Offline: {phoneState.disconnectedNames.join(', ')} — Host can click{' '}
+                    <strong>Resume Game</strong> on TV (Bot AI will cover until they rejoin).
+                  </p>
+                )}
+              </div>
+            ) : phoneState.myBankrupt ? (
               <div className="neo-card bg-[#0F172A] text-white p-5 text-center space-y-2">
                 <div className="text-4xl">💸</div>
                 <div className="font-display text-2xl font-bold text-[#FFC83D]">
@@ -682,8 +713,19 @@ export function JutariaController({
                       style={{ backgroundColor: s.color }}
                     />
                     <div className="min-w-0">
-                      <div className="font-extrabold text-sm truncate">
-                        {s.name} {s.inJail && '⛓️'}
+                      <div className="font-extrabold text-sm truncate flex items-center gap-1.5">
+                        <span className="truncate">{s.name}</span>
+                        {s.inJail && <span>⛓️</span>}
+                        {s.botControlled && (
+                          <span className="px-1.5 py-0.5 rounded bg-sky-200 border border-[#0F172A] text-[9px] font-black shrink-0">
+                            🤖 BOT
+                          </span>
+                        )}
+                        {s.disconnected && !s.botControlled && (
+                          <span className="px-1.5 py-0.5 rounded bg-red-200 border border-red-700 text-red-900 text-[9px] font-black shrink-0">
+                            📡 OFF
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] font-bold text-slate-600 truncate">
                         {s.tileName} · {s.deedCount} deeds · Cash {formatRM(s.cash)}

@@ -254,15 +254,49 @@ export class RoomManager {
       }
     }
 
-    if (room.players.length >= MAX_PLAYERS_PER_ROOM) {
-      return { ok: false, error: `Room is full (max ${MAX_PLAYERS_PER_ROOM} players).` };
-    }
-
+    // Smart seat reclaim during an active round when entering the 6-digit code
+    // (e.g. player switched browsers, cleared tabs, or lost localStorage token).
     if (room.phase === 'playing' || room.phase === 'countdown') {
+      const offlineHumans = room.players.filter((p) => !p.isBot && !p.connected);
+      if (offlineHumans.length > 0) {
+        const cleaned = sanitizeName(rawName).toLowerCase();
+        const exactMatch = offlineHumans.find(
+          (p) => p.name.toLowerCase() === cleaned,
+        );
+        const reclaimed =
+          exactMatch ?? (offlineHumans.length === 1 ? offlineHumans[0] : undefined);
+
+        if (reclaimed) {
+          if (reclaimed.socketId && reclaimed.socketId !== socketId) {
+            this.socketToRoom.delete(reclaimed.socketId);
+          }
+          reclaimed.socketId = socketId;
+          reclaimed.connected = true;
+          room.lastActivityAt = Date.now();
+          this.socketToRoom.set(socketId, {
+            code: room.code,
+            role: 'player',
+            playerId: reclaimed.id,
+          });
+          this.hooks.onRoomUpdated(room);
+          return { ok: true, room, player: reclaimed };
+        }
+
+        const offlineList = offlineHumans.map((p) => p.name).join(', ');
+        return {
+          ok: false,
+          error: `Round in progress! Enter your exact player name to rejoin: ${offlineList}.`,
+        };
+      }
+
       return {
         ok: false,
         error: 'A round is in progress! Wait a moment for the lobby to reopen.',
       };
+    }
+
+    if (room.players.length >= MAX_PLAYERS_PER_ROOM) {
+      return { ok: false, error: `Room is full (max ${MAX_PLAYERS_PER_ROOM} players).` };
     }
 
     const baseName = sanitizeName(rawName);

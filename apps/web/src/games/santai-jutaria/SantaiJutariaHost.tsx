@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Maximize2, Minimize2, Trophy } from 'lucide-react';
+import { Bot, Maximize2, Minimize2, Pause, Play, Trophy, WifiOff } from 'lucide-react';
 import type {
   JutariaDeedSummary,
   JutariaOfferDeed,
   JutariaStandingEntry,
   JutariaTurnPhase,
+  Player,
   SantaiJutariaInput,
   SantaiJutariaPhoneState,
 } from '@bilik-santai/shared';
@@ -40,6 +41,9 @@ interface TycoonPlayer {
   name: string;
   color: string;
   isBot: boolean;
+  originalIsBot: boolean;
+  disconnected: boolean;
+  botControlled: boolean;
   cash: number;
   position: number;
   inJail: boolean;
@@ -87,6 +91,9 @@ interface HudSnapshot {
   spectatorCount: number;
   activeCard: ActiveCardBanner | null;
   toasts: FloatingToast[];
+  paused: boolean;
+  pauseReason: string | null;
+  disconnectedPlayers: { id: string; name: string; color: string }[];
 }
 
 // ─── Board Geometry Helpers (Classic 40-Tile Square Perimeter) ─────────
@@ -491,10 +498,22 @@ export function SantaiJutariaHost({
     spectatorCount: Math.max(0, room.players.length - MAX_BOARD_PLAYERS),
     activeCard: null,
     toasts: [],
+    paused: false,
+    pauseReason: null,
+    disconnectedPlayers: [],
   });
 
   // Trigger host early finish & tally net worth
   const finishNowRef = useRef<(() => void) | null>(null);
+  const initialPlayersRef = useRef<Player[]>(room.players);
+  const syncRoomPlayersRef = useRef<((players: Player[]) => void) | null>(null);
+  const resumeGameRef = useRef<(() => void) | null>(null);
+  const togglePauseRef = useRef<(() => void) | null>(null);
+
+  // Sync live player connect/disconnect changes into the running game without resetting the 3D board!
+  useEffect(() => {
+    syncRoomPlayersRef.current?.(room.players);
+  }, [room.players]);
 
   useEffect(() => {
     const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -514,8 +533,9 @@ export function SantaiJutariaHost({
     const mount = canvasWrapRef.current;
     if (!mount) return;
 
-    const activeRoomPlayers = room.players.slice(0, MAX_BOARD_PLAYERS);
-    const spectatorRoomPlayers = room.players.slice(MAX_BOARD_PLAYERS);
+    const startingPlayers = initialPlayersRef.current;
+    const activeRoomPlayers = startingPlayers.slice(0, MAX_BOARD_PLAYERS);
+    const spectatorRoomPlayers = startingPlayers.slice(MAX_BOARD_PLAYERS);
 
     // ─── Core Authoritative State ───────────────────────────────────
     const tycoons: TycoonPlayer[] = activeRoomPlayers.map((p) => ({
@@ -523,6 +543,9 @@ export function SantaiJutariaHost({
       name: p.name,
       color: p.color,
       isBot: p.isBot,
+      originalIsBot: p.isBot,
+      disconnected: !p.isBot && !p.connected,
+      botControlled: false,
       cash: STARTING_CASH,
       position: 0,
       inJail: false,
@@ -553,6 +576,10 @@ export function SantaiJutariaHost({
     let turnTimer = TURN_LIMIT_SECONDS;
     let bankruptCounter = 0;
     let gameOver = false;
+    let isPaused = false;
+    let pausedForDisconnect = false;
+    let pauseReason: string | null = null;
+    let disposed = false;
 
     let pendingDebt: { amount: number; creditorId: string | null; toPot?: boolean } | null = null;
     let landedUpgradeTileId: number | null = null;
@@ -683,6 +710,8 @@ export function SantaiJutariaHost({
           inJail: t.inJail,
           bankrupt: t.bankrupt,
           isActive: idx === turnIndex && !gameOver,
+          disconnected: t.disconnected,
+          botControlled: t.botControlled,
         };
       });
     };
@@ -986,6 +1015,11 @@ export function SantaiJutariaHost({
       const nowMs = performance.now();
       toasts = toasts.filter((t) => t.expiresAt > nowMs);
 
+      const disconnectedPlayers = tycoons
+        .filter((t) => !t.originalIsBot && t.disconnected)
+        .map((t) => ({ id: t.id, name: t.name, color: t.color }));
+      const disconnectedNames = disconnectedPlayers.map((d) => d.name);
+
       setHud({
         phase,
         activePlayerId: activePlayer?.id ?? '',
@@ -1002,6 +1036,9 @@ export function SantaiJutariaHost({
         spectatorCount: spectatorRoomPlayers.length,
         activeCard: activeCardBanner,
         toasts: [...toasts],
+        paused: isPaused,
+        pauseReason,
+        disconnectedPlayers,
       });
 
       const creditorName = pendingDebt?.creditorId
@@ -1009,9 +1046,10 @@ export function SantaiJutariaHost({
         : 'Bank';
 
       for (const t of tycoons) {
-        if (t.isBot) continue;
-        const isMyTurn = t.id === activePlayer?.id && !gameOver && !t.bankrupt;
-        const canManage = isMyTurn && (phase === 'await-roll' || phase === 'post-action' || phase === 'debt-rescue');
+        if (t.originalIsBot) continue;
+        const isMyTurn =
+          t.id === activePlayer?.id && !gameOver && !t.bankrupt && !t.botControlled && !t.disconnected;
+        const canManage = isMyTurn && !isPaused && (phase === 'await-roll' || phase === 'post-action' || phase === 'debt-rescue');
         const state: SantaiJutariaPhoneState = {
           gameId: 'santai-jutaria',
           role: 'player',
@@ -1047,6 +1085,9 @@ export function SantaiJutariaHost({
           myDeeds: buildDeedList(t, canManage),
           standings,
           lastEvent,
+          paused: isPaused,
+          pauseReason: pauseReason ?? undefined,
+          disconnectedNames: disconnectedNames.length > 0 ? disconnectedNames : undefined,
           vibrate: vibrateTargetId === t.id ? vibrateMs : undefined,
         };
         sendPhoneRef.current(state, t.id);
@@ -1082,6 +1123,9 @@ export function SantaiJutariaHost({
           myDeeds: [],
           standings,
           lastEvent,
+          paused: isPaused,
+          pauseReason: pauseReason ?? undefined,
+          disconnectedNames: disconnectedNames.length > 0 ? disconnectedNames : undefined,
         };
         sendPhoneRef.current(specState, spec.id);
       }
@@ -1448,11 +1492,23 @@ export function SantaiJutariaHost({
       }
 
       if (tile.kind === 'go-to-jail') {
+        if (player.lapsCompleted < 1) {
+          lastEvent = `🛡️ ${player.name} cruised past Go To Jail (Lap 1 Safe)!`;
+          addToast(`🛡️ Lap 1 Safe — skipped Go To Jail!`, 'info');
+          finishActionStep();
+          return;
+        }
         sendPlayerToJail(player, 'Landed on Go To Jail');
         return;
       }
 
       if (tile.kind === 'free-parking') {
+        if (player.lapsCompleted < 1) {
+          lastEvent = `🛡️ ${player.name} cruised through Free Parking (Lap 1 Safe)!`;
+          addToast(`🛡️ Lap 1 Safe — Free Parking unlocks after GO!`, 'info');
+          finishActionStep();
+          return;
+        }
         if (freeParkingPot > 0) {
           const bonus = freeParkingPot;
           player.cash += bonus;
@@ -1468,12 +1524,24 @@ export function SantaiJutariaHost({
       }
 
       if (tile.kind === 'tax') {
+        if (player.lapsCompleted < 1) {
+          lastEvent = `🛡️ ${player.name} skipped ${tile.name} (Lap 1 Tax-Free)!`;
+          addToast(`🛡️ Lap 1 Tax-Free — skipped ${tile.shortName}!`, 'info');
+          finishActionStep();
+          return;
+        }
         const tax = tile.taxAmount ?? 1000;
         chargePlayer(player, tax, null, tile.name, true, () => finishActionStep());
         return;
       }
 
       if (tile.kind === 'chance' || tile.kind === 'chest') {
+        if (player.lapsCompleted < 1) {
+          lastEvent = `🛡️ ${player.name} cruised past ${tile.name} (Lap 1 Safe)!`;
+          addToast(`🛡️ Lap 1 Safe — skipped ${tile.shortName}!`, 'info');
+          finishActionStep();
+          return;
+        }
         drawCard(player, tile.kind);
         return;
       }
@@ -1487,8 +1555,8 @@ export function SantaiJutariaHost({
 
       if (!own.ownerId) {
         if (player.lapsCompleted < 1) {
-          lastEvent = `🔒 ${player.name} landed on ${tile.name} — Pass GO once (complete Lap 1) to unlock buying!`;
-          addToast(`🔒 Pass GO once to buy ${tile.shortName}!`, 'info');
+          lastEvent = `🛡️ ${player.name} cruised past ${tile.name} — Pass GO once (Lap 1) to unlock buying!`;
+          addToast(`🛡️ Pass GO once to buy ${tile.shortName}!`, 'info');
           finishActionStep();
           return;
         }
@@ -1586,10 +1654,17 @@ export function SantaiJutariaHost({
           if (isDouble) {
             player.doublesStreak += 1;
             if (player.doublesStreak >= 3) {
-              sendPlayerToJail(player, '3 doubles in a row!');
-              return;
+              if (player.lapsCompleted < 1) {
+                player.doublesStreak = 0;
+                wasDoubles = false;
+                addToast(`🛡️ Lap 1 Safe — No Jail for 3 doubles!`, 'info');
+              } else {
+                sendPlayerToJail(player, '3 doubles in a row!');
+                return;
+              }
+            } else {
+              wasDoubles = true;
             }
-            wasDoubles = true;
           } else {
             player.doublesStreak = 0;
             wasDoubles = false;
@@ -1602,7 +1677,7 @@ export function SantaiJutariaHost({
     };
 
     const handleInput = (playerId: string, input: SantaiJutariaInput) => {
-      if (gameOver) return;
+      if (gameOver || isPaused) return;
       const active = tycoons[turnIndex];
       if (!active || active.id !== playerId || active.bankrupt) return;
 
@@ -1830,6 +1905,126 @@ export function SantaiJutariaHost({
       }
     };
 
+    // ─── Live Disconnect Pause, Host Resume & Reconnect Takeover ────
+    resumeGameRef.current = () => {
+      if (gameOver || !isPaused) return;
+      isPaused = false;
+      pausedForDisconnect = false;
+      pauseReason = null;
+
+      const handedToBot: TycoonPlayer[] = [];
+      for (const t of tycoons) {
+        if (!t.originalIsBot && t.disconnected && !t.botControlled) {
+          t.botControlled = true;
+          t.isBot = true;
+          handedToBot.push(t);
+        }
+      }
+
+      if (handedToBot.length > 0) {
+        botActionCooldown = 0.85;
+        const names = handedToBot.map((h) => h.name).join(', ');
+        addToast(`🤖 Bot AI taking over for ${names} until they rejoin!`, 'info');
+        lastEvent = `▶️ Resumed — 🤖 Smart Bot AI controlling ${names} until rejoin!`;
+      } else {
+        lastEvent = '▶️ Game Resumed by Host!';
+      }
+      playPop();
+      syncAll();
+    };
+
+    togglePauseRef.current = () => {
+      if (gameOver) return;
+      if (isPaused) {
+        resumeGameRef.current?.();
+      } else {
+        isPaused = true;
+        pausedForDisconnect = false;
+        pauseReason = 'Paused by Host';
+        lastEvent = '⏸️ Game Paused by Host.';
+        playClick();
+        syncAll();
+      }
+    };
+
+    syncRoomPlayersRef.current = (nextPlayers: Player[]) => {
+      if (disposed) return;
+      let changed = false;
+      let reconnectedId: string | undefined;
+
+      for (const t of tycoons) {
+        if (t.originalIsBot) continue;
+        const roomP = nextPlayers.find((p) => p.id === t.id);
+        const nowConnected = Boolean(roomP && roomP.connected);
+
+        if (!t.disconnected && !nowConnected) {
+          // Player just lost connection -> Auto-Pause immediately!
+          t.disconnected = true;
+          changed = true;
+          if (!gameOver) {
+            isPaused = true;
+            pausedForDisconnect = true;
+            pauseReason = `${t.name} lost connection!`;
+            lastEvent = `⏸️ ${t.name} lost connection — Game Paused!`;
+            addToast(`📡 ${t.name} disconnected — Paused!`, 'bad');
+            playHit();
+          }
+        } else if (t.disconnected && nowConnected) {
+          // Player reconnected -> Instant Takeover!
+          const wasBotControlled = t.botControlled;
+          t.disconnected = false;
+          t.botControlled = false;
+          t.isBot = false;
+          changed = true;
+          reconnectedId = t.id;
+
+          addToast(
+            wasBotControlled
+              ? `🟢 ${t.name} rejoined & took back control from Bot!`
+              : `🟢 ${t.name} reconnected!`,
+            'good',
+          );
+          playPop();
+
+          // Give fresh turn timer if it is currently their turn waiting for action
+          if (tycoons[turnIndex]?.id === t.id && !diceAnim.active && !moveAnim.active && !gameOver) {
+            turnTimer = TURN_LIMIT_SECONDS;
+          }
+
+          // Auto-resume if paused for disconnect and no other un-resumed offline human remains
+          const stillWaitingForHuman = tycoons.some(
+            (p) => !p.originalIsBot && p.disconnected && !p.botControlled,
+          );
+          if (isPaused && pausedForDisconnect && !stillWaitingForHuman) {
+            isPaused = false;
+            pausedForDisconnect = false;
+            pauseReason = null;
+            lastEvent = `▶️ ${t.name} is back! Game resumed automatically!`;
+          } else {
+            lastEvent = `🟢 ${t.name} is back in full control!`;
+          }
+        }
+      }
+
+      if (changed) {
+        syncAll(reconnectedId, reconnectedId ? 30 : undefined);
+        if (reconnectedId) {
+          // Follow-up state push in case the rejoining phone just mounted its controller view
+          window.setTimeout(() => {
+            if (!disposed) syncAll();
+          }, 350);
+        }
+      } else {
+        // Also resync spectators if one reconnected
+        const anySpecReconnected = spectatorRoomPlayers.some((s) =>
+          nextPlayers.some((np) => np.id === s.id && np.connected),
+        );
+        if (anySpecReconnected) {
+          syncAll();
+        }
+      }
+    };
+
     const unsubscribe = subscribeInputs((playerId, payload) => {
       if (payload.gameId !== 'santai-jutaria') return;
       handleInput(playerId, payload);
@@ -1860,89 +2055,91 @@ export function SantaiJutariaHost({
       const dt = Math.max(0, Math.min(0.05, (now - lastNow) / 1000));
       lastNow = now;
 
-      // Clear card banner after display duration
-      if (activeCardTimer > 0) {
-        activeCardTimer -= dt;
-        if (activeCardTimer <= 0) {
-          activeCardBanner = null;
-          setHud((prev) => ({ ...prev, activeCard: null }));
-        }
-      }
-
-      // 3D Dice roll animation
-      if (diceAnim.active) {
-        diceAnim.elapsed += dt;
-        const t = Math.min(1, diceAnim.elapsed / diceAnim.duration);
-        const bounce = Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 2.4;
-        die1.position.y = 0.42 + bounce;
-        die2.position.y = 0.42 + bounce * 0.85;
-
-        if (t < 0.82) {
-          die1.rotation.x += dt * 15;
-          die1.rotation.y += dt * 12;
-          die2.rotation.x -= dt * 13;
-          die2.rotation.z += dt * 14;
-        } else {
-          const [e1x, e1y, e1z] = getDieEulerForValue(diceAnim.d1);
-          const [e2x, e2y, e2z] = getDieEulerForValue(diceAnim.d2);
-          die1.rotation.set(e1x, e1y, e1z);
-          die2.rotation.set(e2x, e2y, e2z);
+      if (!isPaused) {
+        // Clear card banner after display duration
+        if (activeCardTimer > 0) {
+          activeCardTimer -= dt;
+          if (activeCardTimer <= 0) {
+            activeCardBanner = null;
+            setHud((prev) => ({ ...prev, activeCard: null }));
+          }
         }
 
-        if (t >= 1) {
-          diceAnim.active = false;
-          const [e1x, e1y, e1z] = getDieEulerForValue(diceAnim.d1);
-          const [e2x, e2y, e2z] = getDieEulerForValue(diceAnim.d2);
-          die1.rotation.set(e1x, e1y, e1z);
-          die2.rotation.set(e2x, e2y, e2z);
-          die1.position.y = 0.42;
-          die2.position.y = 0.42;
-          const cb = diceAnim.onComplete;
-          diceAnim.onComplete = null;
-          cb?.();
-        }
-      }
+        // 3D Dice roll animation
+        if (diceAnim.active) {
+          diceAnim.elapsed += dt;
+          const t = Math.min(1, diceAnim.elapsed / diceAnim.duration);
+          const bounce = Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 2.4;
+          die1.position.y = 0.42 + bounce;
+          die2.position.y = 0.42 + bounce * 0.85;
 
-      // 3D Pawn Hop-by-Hop Animation
-      if (moveAnim.active) {
-        moveAnim.stepElapsed += dt;
-        const p = Math.min(1, moveAnim.stepElapsed / moveAnim.stepDuration);
-        const startPos = getPawnSlotPos(moveAnim.fromTile, moveAnim.playerIndex);
-        const endPos = getPawnSlotPos(moveAnim.toTile, moveAnim.playerIndex);
-        const mesh = pawnMeshes[moveAnim.playerIndex];
-        mesh.position.lerpVectors(startPos, endPos, p);
-        mesh.position.y = 0.03 + Math.sin(p * Math.PI) * 0.72;
-
-        if (p >= 1) {
-          const mover = tycoons[moveAnim.playerIndex];
-          mover.position = moveAnim.toTile;
-          playCountdownBeep();
-
-          if (moveAnim.direction === 1 && moveAnim.toTile === 0 && moveAnim.passGoBonus) {
-            mover.cash += GO_SALARY;
-            mover.lapsCompleted += 1;
-            playPop();
-            if (mover.lapsCompleted === 1) {
-              addToast(
-                `🎉 ${mover.name} passed GO (+${formatRM(GO_SALARY)}) — Property Buying UNLOCKED!`,
-                'good',
-              );
-            } else {
-              addToast(`🏁 ${mover.name} passed GO (+${formatRM(GO_SALARY)})!`, 'good');
-            }
+          if (t < 0.82) {
+            die1.rotation.x += dt * 15;
+            die1.rotation.y += dt * 12;
+            die2.rotation.x -= dt * 13;
+            die2.rotation.z += dt * 14;
+          } else {
+            const [e1x, e1y, e1z] = getDieEulerForValue(diceAnim.d1);
+            const [e2x, e2y, e2z] = getDieEulerForValue(diceAnim.d2);
+            die1.rotation.set(e1x, e1y, e1z);
+            die2.rotation.set(e2x, e2y, e2z);
           }
 
-          moveAnim.stepsRemaining -= 1;
-          if (moveAnim.stepsRemaining > 0) {
-            moveAnim.fromTile = moveAnim.toTile;
-            moveAnim.toTile = (moveAnim.toTile + moveAnim.direction + 40) % 40;
-            moveAnim.stepElapsed = 0;
-          } else {
-            moveAnim.active = false;
-            mesh.position.copy(getPawnSlotPos(mover.position, moveAnim.playerIndex));
-            const cb = moveAnim.onComplete;
-            moveAnim.onComplete = null;
+          if (t >= 1) {
+            diceAnim.active = false;
+            const [e1x, e1y, e1z] = getDieEulerForValue(diceAnim.d1);
+            const [e2x, e2y, e2z] = getDieEulerForValue(diceAnim.d2);
+            die1.rotation.set(e1x, e1y, e1z);
+            die2.rotation.set(e2x, e2y, e2z);
+            die1.position.y = 0.42;
+            die2.position.y = 0.42;
+            const cb = diceAnim.onComplete;
+            diceAnim.onComplete = null;
             cb?.();
+          }
+        }
+
+        // 3D Pawn Hop-by-Hop Animation
+        if (moveAnim.active) {
+          moveAnim.stepElapsed += dt;
+          const p = Math.min(1, moveAnim.stepElapsed / moveAnim.stepDuration);
+          const startPos = getPawnSlotPos(moveAnim.fromTile, moveAnim.playerIndex);
+          const endPos = getPawnSlotPos(moveAnim.toTile, moveAnim.playerIndex);
+          const mesh = pawnMeshes[moveAnim.playerIndex];
+          mesh.position.lerpVectors(startPos, endPos, p);
+          mesh.position.y = 0.03 + Math.sin(p * Math.PI) * 0.72;
+
+          if (p >= 1) {
+            const mover = tycoons[moveAnim.playerIndex];
+            mover.position = moveAnim.toTile;
+            playCountdownBeep();
+
+            if (moveAnim.direction === 1 && moveAnim.toTile === 0 && moveAnim.passGoBonus) {
+              mover.cash += GO_SALARY;
+              mover.lapsCompleted += 1;
+              playPop();
+              if (mover.lapsCompleted === 1) {
+                addToast(
+                  `🎉 ${mover.name} passed GO (+${formatRM(GO_SALARY)}) — Buying & all tile events UNLOCKED!`,
+                  'good',
+                );
+              } else {
+                addToast(`🏁 ${mover.name} passed GO (+${formatRM(GO_SALARY)})!`, 'good');
+              }
+            }
+
+            moveAnim.stepsRemaining -= 1;
+            if (moveAnim.stepsRemaining > 0) {
+              moveAnim.fromTile = moveAnim.toTile;
+              moveAnim.toTile = (moveAnim.toTile + moveAnim.direction + 40) % 40;
+              moveAnim.stepElapsed = 0;
+            } else {
+              moveAnim.active = false;
+              mesh.position.copy(getPawnSlotPos(mover.position, moveAnim.playerIndex));
+              const cb = moveAnim.onComplete;
+              moveAnim.onComplete = null;
+              cb?.();
+            }
           }
         }
       }
@@ -1975,8 +2172,8 @@ export function SantaiJutariaHost({
       currentLookAt.lerp(targetLookAt, Math.min(1, dt * 4));
       camera.lookAt(currentLookAt);
 
-      // Bot AI & Turn Timer
-      if (!gameOver && !diceAnim.active && !moveAnim.active && activePlayer && !activePlayer.bankrupt) {
+      // Bot AI & Turn Timer (frozen while paused)
+      if (!isPaused && !gameOver && !diceAnim.active && !moveAnim.active && activePlayer && !activePlayer.bankrupt) {
         if (activePlayer.isBot) {
           botActionCooldown -= dt;
           if (botActionCooldown <= 0) {
@@ -2013,6 +2210,10 @@ export function SantaiJutariaHost({
     rafId = requestAnimationFrame(tick);
 
     return () => {
+      disposed = true;
+      syncRoomPlayersRef.current = null;
+      resumeGameRef.current = null;
+      togglePauseRef.current = null;
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
       unsubscribe();
@@ -2024,7 +2225,7 @@ export function SantaiJutariaHost({
       }
       renderer.dispose();
     };
-  }, [room.players, subscribeInputs]);
+  }, [subscribeInputs]);
 
   return (
     <div
@@ -2056,6 +2257,19 @@ export function SantaiJutariaHost({
 
           {/* Host Controls */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => togglePauseRef.current?.()}
+              className={`neo-pill px-2.5 py-0.5 text-xs font-extrabold cursor-pointer ${
+                hud.paused
+                  ? 'bg-[#22C55E] text-[#0F172A]'
+                  : 'bg-[#00D4FF] text-[#0F172A]'
+              }`}
+              title={hud.paused ? 'Resume Game' : 'Pause Game'}
+            >
+              {hud.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+              {hud.paused ? 'Resume' : 'Pause'}
+            </button>
             <button
               type="button"
               onClick={() => finishNowRef.current?.()}
@@ -2105,6 +2319,22 @@ export function SantaiJutariaHost({
               </span>
               <span className="opacity-70 text-[10px]">({p.deedCount})</span>
               {p.inJail && <span>⛓️</span>}
+              {p.botControlled && (
+                <span
+                  className="px-1 py-0.2 rounded bg-sky-400 text-[#0F172A] text-[9px] font-black"
+                  title="Bot AI playing until player rejoins"
+                >
+                  🤖 BOT
+                </span>
+              )}
+              {p.disconnected && !p.botControlled && (
+                <span
+                  className="px-1 py-0.2 rounded bg-red-500 text-white text-[9px] font-black"
+                  title="Player disconnected"
+                >
+                  📡 OFF
+                </span>
+              )}
             </div>
           ))}
         </div>
@@ -2168,6 +2398,78 @@ export function SantaiJutariaHost({
               <p className="text-sm font-bold mt-2 bg-white/90 rounded-xl p-3 border-2 border-[#0F172A]">
                 {hud.activeCard.text}
               </p>
+            </div>
+          </div>
+        )}
+
+        {/* Disconnect / Host Pause Overlay */}
+        {hud.paused && (
+          <div className="absolute inset-0 z-30 bg-[#0B132B]/80 backdrop-blur-sm flex items-center justify-center p-6">
+            <div className="neo-card bg-white text-[#0F172A] max-w-lg w-full p-6 text-center space-y-4 animate-pop">
+              <div className="inline-flex items-center gap-2 neo-pill bg-[#FFC83D] text-[#0F172A] px-4 py-1 text-xs font-black uppercase tracking-wider">
+                {hud.disconnectedPlayers.length > 0 ? (
+                  <>
+                    <WifiOff className="w-4 h-4 text-red-600" />
+                    Player Disconnected · Game Paused
+                  </>
+                ) : (
+                  <>
+                    <Pause className="w-4 h-4" />
+                    Game Paused
+                  </>
+                )}
+              </div>
+
+              <h2 className="font-display text-3xl font-extrabold leading-tight">
+                {hud.pauseReason ?? 'Game Paused'}
+              </h2>
+
+              {hud.disconnectedPlayers.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-2">
+                  {hud.disconnectedPlayers.map((dp) => (
+                    <span
+                      key={dp.id}
+                      className="neo-pill bg-red-100 text-red-900 border-red-600 px-3 py-1 text-xs font-extrabold inline-flex items-center gap-1.5"
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-[#0F172A]"
+                        style={{ backgroundColor: dp.color }}
+                      />
+                      📡 {dp.name} Offline
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Prominent 6-Digit Room Code for Fast Rejoin */}
+              <div className="rounded-2xl border-[3px] border-[#0F172A] bg-[#EEF6FF] px-4 py-3">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                  Re-enter Room Code to Reclaim Your Seat
+                </div>
+                <div className="font-display text-4xl font-black tracking-[0.22em] text-[#0284C7] mt-1">
+                  {room.code}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => resumeGameRef.current?.()}
+                className="neo-btn bg-[#22C55E] text-[#0F172A] w-full py-3.5 text-lg font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Play className="w-5 h-5 fill-current" />
+                Resume Game
+              </button>
+
+              {hud.disconnectedPlayers.length > 0 && (
+                <div className="rounded-xl border-2 border-[#0F172A] bg-sky-50 px-3.5 py-2.5 text-xs font-bold text-slate-700 flex items-start gap-2 text-left">
+                  <Bot className="w-4 h-4 text-[#0284C7] shrink-0 mt-0.5" />
+                  <span>
+                    If you resume now, <strong>Smart Bot AI</strong> will play for offline players.
+                    Whenever they re-enter code <strong>{room.code}</strong>, they instantly take
+                    back full control of their turn!
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         )}

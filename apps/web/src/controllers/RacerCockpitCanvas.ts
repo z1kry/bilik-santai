@@ -203,7 +203,7 @@ export class RacerCockpitCanvas {
     this.smoothCurve += (targetCurve - this.smoothCurve) * Math.min(1, dt * 4.5);
 
     const isMoped = vSpec.isMoped;
-    const horizonY = h * (isMoped ? 0.43 : 0.37);
+    const horizonY = h * (isMoped ? 0.42 : 0.33);
 
     // ─── LAYER 1: SKY GRADIENT + REAL SCROLLING PAINTED HORIZON BACKDROP ───
     const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
@@ -840,45 +840,94 @@ export class RacerCockpitCanvas {
       ctx.textBaseline = 'middle';
       ctx.fillText(`${st.mySpeedKmh}`, sx, sy);
     } else {
-      // 4-Wheel Malaysian Cars: full edge-to-edge real illustrated cabin!
-      const pad = 10;
+      // 4-Wheel Malaysian Cars: Match the EXACT 1st-person gameplay mockup proportions!
+      // Top ~62% = open windshield & live 2.5D road + rearview mirror/flag at top;
+      // Bottom ~38% = real illustrated dashboard, gauges & steering wheel (cropping footwell pedals below screen!)
+      const pad = 12;
       const dx = -pad + swayX;
-      const dy = -4 + rumbleY;
       const drawW = w + pad * 2;
-      const drawH = h + 10;
 
-      // Draw Live Rearview Mirror reflection behind the top-center mirror bezel cutout!
-      this.drawMirrorBox(
-        ctx,
-        dx + drawW * 0.425,
-        dy + drawH * 0.005,
-        drawW * 0.155,
-        drawH * 0.095,
-        st,
-        chasing,
-        now,
-      );
+      // 1) Draw Live Rearview Mirror reflection tightly clipped inside top-center mirror bezel!
+      const mirW = drawW * 0.145;
+      const mirH = h * 0.088;
+      const mirX = dx + drawW * 0.428;
+      const mirY = 3 + rumbleY * 0.4;
+      this.drawMirrorBox(ctx, mirX, mirY, mirW, mirH, st, chasing, now);
 
-      // Draw Real Illustrated Cockpit Frame PNG (with transparent windshield & mirrors!)
       if (cockpitImg) {
-        ctx.drawImage(cockpitImg, dx, dy, drawW, drawH);
+        const iw = cockpitImg.naturalWidth;
+        const ih = cockpitImg.naturalHeight;
+
+        // 2) Top Slice: Roof, A-pillar tops, Rearview Mirror bezel & hanging Malaysian flag / pandan leaves!
+        // Source top 30% of cockpit PNG -> rendered across top 34% of viewport
+        ctx.drawImage(
+          cockpitImg,
+          0,
+          0,
+          iw,
+          Math.round(ih * 0.30),
+          dx,
+          -2 + rumbleY * 0.4,
+          drawW,
+          h * 0.34,
+        );
+
+        // 3) Lower Cabin Slice: Real illustrated dashboard, gauges, tissue box, taxi meter & steering wheel!
+        // Source y = 26%..82% (cuts off lower footwell pedals & callout labels cleanly!) -> rendered at y = 55%..102%
+        const dashTopY = h * 0.54 + rumbleY;
+        const dashDrawH = h * 0.49;
+        ctx.drawImage(
+          cockpitImg,
+          0,
+          Math.round(ih * 0.25),
+          iw,
+          Math.round(ih * 0.59),
+          dx,
+          dashTopY,
+          drawW,
+          dashDrawH,
+        );
+
+        // 4) Connect Left & Right A-Pillars cleanly across the widened windshield window (y = 26%..62%)
+        ctx.drawImage(
+          cockpitImg,
+          0,
+          Math.round(ih * 0.18),
+          Math.round(iw * 0.22),
+          Math.round(ih * 0.22),
+          dx,
+          h * 0.24,
+          drawW * 0.22,
+          h * 0.36,
+        );
+        ctx.drawImage(
+          cockpitImg,
+          Math.round(iw * 0.78),
+          Math.round(ih * 0.18),
+          Math.round(iw * 0.22),
+          Math.round(ih * 0.22),
+          dx + drawW * 0.78,
+          h * 0.24,
+          drawW * 0.22,
+          h * 0.36,
+        );
       }
 
-      // Live glowing digital KM/H pill cleanly over the right-hand instrument cluster!
+      // 5) Live glowing digital KM/H badge right over the right-hand instrument cluster!
       const gx = dx + drawW * 0.725;
-      const gy = dy + drawH * 0.46;
-      ctx.fillStyle = 'rgba(7, 15, 32, 0.9)';
+      const gy = h * 0.715 + rumbleY;
+      ctx.fillStyle = 'rgba(7, 15, 32, 0.92)';
       ctx.beginPath();
       ctx.roundRect(gx - 28, gy - 12, 56, 24, 6);
       ctx.fill();
       ctx.strokeStyle = st.myNitroActive ? '#FF7A1A' : '#00D4FF';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
       ctx.fillStyle = '#FFFFFF';
       ctx.font = '900 13px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`${st.mySpeedKmh}`, gx, gy - 1);
+      ctx.fillText(`${st.mySpeedKmh}`, gx, gy - 0.5);
     }
     ctx.restore();
   }
@@ -906,7 +955,7 @@ export class RacerCockpitCanvas {
 
     if (!isMoped) {
       const sweep = Math.sin(this.wiperPhase) * 0.95;
-      const baseY = h * 0.48;
+      const baseY = h * 0.64;
       for (const anchorX of [w * 0.34, w * 0.64]) {
         ctx.save();
         ctx.translate(anchorX, baseY);
@@ -916,7 +965,7 @@ export class RacerCockpitCanvas {
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(0, -h * 0.36);
+        ctx.lineTo(0, -h * 0.42);
         ctx.stroke();
         ctx.restore();
       }

@@ -73,6 +73,12 @@ export function PlayerView({
     room.selectedGameId === 'masa-kembara' &&
     room.players.findIndex((p) => p.id === playerId) < 3;
 
+  const isRoyaleActivePlayer =
+    room.selectedGameId === 'lagenda-royale' &&
+    ((phoneState?.gameId === 'lagenda-royale' && phoneState.role !== 'spectator') ||
+      (phoneState?.gameId !== 'lagenda-royale' &&
+        room.players.findIndex((p) => p.id === playerId) < 2));
+
   const isJoystickGame =
     room.phase === 'playing' &&
     (room.selectedGameId === 'hexa-fall' ||
@@ -83,7 +89,8 @@ export function PlayerView({
       room.selectedGameId === 'santai-quest' ||
       room.selectedGameId === 'senja' ||
       isFightActivePlayer ||
-      isKembaraActivePlayer);
+      isKembaraActivePlayer ||
+      isRoyaleActivePlayer);
 
   const {
     isCssRotated,
@@ -390,6 +397,8 @@ export function PlayerView({
               phoneState?.gameId === 'lagenda-royale' ? phoneState : null
             }
             onInput={onInput}
+            rotationDeg={rotationDeg}
+            onFirstInteract={requestNativeLandscape}
           />
         )}
 

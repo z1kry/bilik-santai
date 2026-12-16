@@ -4,6 +4,7 @@ import type {
   PlayerInputPayload,
 } from '@bilik-santai/shared';
 import { triggerHaptic } from '../lib/sfx';
+import type { LandscapeRotation } from '../lib/useLandscapeMode';
 import {
   RoyalePhoneArenaCanvas,
   type PhoneAimPreview,
@@ -12,6 +13,8 @@ import {
 interface RoyaleDeckControllerProps {
   phoneState: LagendaRoyalePhoneState | null;
   onInput: (input: PlayerInputPayload) => void;
+  rotationDeg?: LandscapeRotation;
+  onFirstInteract?: () => void;
 }
 
 const RARITY_CARD_STYLE: Record<string, string> = {
@@ -24,6 +27,8 @@ const RARITY_CARD_STYLE: Record<string, string> = {
 export function RoyaleDeckController({
   phoneState,
   onInput,
+  rotationDeg = 0,
+  onFirstInteract,
 }: RoyaleDeckControllerProps) {
   const [selectedSlot, setSelectedSlot] = useState<number>(0);
   const [draggingCardSlot, setDraggingCardSlot] = useState<number | null>(null);
@@ -46,7 +51,7 @@ export function RoyaleDeckController({
   const activeCard =
     phoneState?.hand[activeSlot] ?? phoneState?.hand[0] ?? null;
 
-  // Mount & sync the 60 FPS Vertical Clash Royale Canvas during active battle
+  // Mount & sync the 60 FPS Landscape 16:9 Live Canvas during active battle
   useEffect(() => {
     if (!isActiveBattle || !phoneState) {
       arenaCanvasRef.current?.dispose();
@@ -90,60 +95,44 @@ export function RoyaleDeckController({
 
   if (!phoneState) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[#18110b] text-amber-50">
-        <div className="text-5xl mb-3 animate-bounce">🏰</div>
-        <h2 className="text-xl font-black text-amber-300">Lagenda Royale</h2>
-        <p className="text-sm text-amber-200/70 mt-1">
+      <div
+        onPointerDown={onFirstInteract}
+        className="flex-1 flex flex-col items-center justify-center p-4 text-center bg-[#18110b] text-amber-50"
+      >
+        <div className="text-4xl mb-2 animate-bounce">🏰</div>
+        <h2 className="text-lg font-black text-amber-300">Lagenda Royale</h2>
+        <p className="text-xs text-amber-200/70 mt-1">
           Connecting your deck to the Nusantara battleground...
         </p>
       </div>
     );
   }
 
-  // ==================== SETUP PHASE ====================
+  // ==================== SETUP PHASE (Landscape for P1/P2, Portrait for Spectators) ====================
   if (phoneState.phase === 'setup') {
-    return (
-      <div className="flex-1 flex flex-col justify-between p-5 bg-gradient-to-b from-[#22170e] to-[#120c07] text-amber-50 overflow-y-auto">
-        <div className="space-y-4 text-center pt-2">
-          <div className="text-5xl">
-            {isSpectator ? '🥁' : isP1 ? '🐯' : '🦅'}
-          </div>
-          <div
-            className={`inline-block px-3.5 py-1 rounded-full border text-xs font-black uppercase tracking-wider ${
-              isSpectator
-                ? 'bg-amber-400/20 border-amber-400 text-amber-300'
-                : isP1
-                  ? 'bg-sky-500/20 border-sky-400 text-sky-300'
-                  : 'bg-rose-500/20 border-rose-400 text-rose-300'
-            }`}
-          >
-            {isSpectator
-              ? 'Spectator & Kompang Crowd'
-              : isP1
-                ? 'P1 Harimau Blue • Vertical Clash Mode'
-                : 'P2 Helang Red • Vertical Clash Mode'}
-          </div>
-          <h2 className="text-2xl font-black text-amber-100">Lagenda Royale</h2>
-
-          <div className="mx-auto max-w-xs rounded-2xl overflow-hidden border-2 border-amber-500/80 shadow-xl">
-            <img
-              src={phoneState.arenaThumbUrl}
-              alt={phoneState.arenaName}
-              className="w-full aspect-video object-cover"
-            />
-            <div className="bg-stone-950/90 py-1.5 text-xs font-black text-amber-300">
-              🗺️ {phoneState.arenaName}
+    if (isSpectator) {
+      return (
+        <div className="flex-1 flex flex-col justify-between p-5 bg-gradient-to-b from-[#22170e] to-[#120c07] text-amber-50 overflow-y-auto">
+          <div className="space-y-4 text-center pt-2">
+            <div className="text-5xl">🥁</div>
+            <div className="inline-block px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-400 text-amber-300 text-xs font-black uppercase tracking-wider">
+              Spectator & Kompang Crowd
             </div>
+            <h2 className="text-2xl font-black text-amber-100">Lagenda Royale</h2>
+            <div className="mx-auto max-w-xs rounded-2xl overflow-hidden border-2 border-amber-500/80 shadow-xl">
+              <img
+                src={phoneState.arenaThumbUrl}
+                alt={phoneState.arenaName}
+                className="w-full aspect-video object-cover"
+              />
+              <div className="bg-stone-950/90 py-1.5 text-xs font-black text-amber-300">
+                🗺️ {phoneState.arenaName}
+              </div>
+            </div>
+            <p className="text-xs text-amber-200/75 max-w-xs mx-auto">
+              Cheer with Kompang bursts during battle and join the Winner-Stays-On challenger queue!
+            </p>
           </div>
-
-          <p className="text-xs text-amber-200/75 max-w-xs mx-auto">
-            {isSpectator
-              ? 'Cheer with Kompang bursts during battle and join the Winner-Stays-On challenger queue!'
-              : 'Play comfortably right on your phone (your Istana is always at the bottom!) while the TV shows the widescreen HD match.'}
-          </p>
-        </div>
-
-        {isSpectator && (
           <button
             onClick={() => {
               triggerHaptic(20);
@@ -159,28 +148,65 @@ export function RoyaleDeckController({
               ? `✅ Queued as Challenger #${phoneState.queuePosition ?? 1} (Tap to Leave)`
               : '⚔️ Join Winner-Stays-On Queue'}
           </button>
-        )}
+        </div>
+      );
+    }
+
+    // Active Duelist Landscape Setup Preview
+    return (
+      <div
+        onPointerDown={onFirstInteract}
+        className="flex-1 flex items-center justify-center gap-6 px-6 py-3 bg-gradient-to-r from-[#22170e] via-[#1a120b] to-[#120c07] text-amber-50 overflow-hidden"
+      >
+        <div className="w-[46%] max-w-sm rounded-2xl overflow-hidden border-2 border-amber-500/80 shadow-2xl shrink-0">
+          <img
+            src={phoneState.arenaThumbUrl}
+            alt={phoneState.arenaName}
+            className="w-full aspect-video object-cover"
+          />
+          <div className="bg-stone-950/90 py-1 text-center text-xs font-black text-amber-300">
+            🗺️ {phoneState.arenaName}
+          </div>
+        </div>
+        <div className="space-y-2.5 max-w-sm">
+          <div
+            className={`inline-block px-3 py-1 rounded-full border text-xs font-black uppercase tracking-wider ${
+              isP1
+                ? 'bg-sky-500/20 border-sky-400 text-sky-300'
+                : 'bg-rose-500/20 border-rose-400 text-rose-300'
+            }`}
+          >
+            {isP1 ? '🐯 P1 Harimau Blue (Left Side)' : '🦅 P2 Helang Red (Right Side)'}
+          </div>
+          <h2 className="text-2xl font-black text-amber-100">Lagenda Royale</h2>
+          <p className="text-xs text-amber-200/80">
+            Landscape Battle Mode ready! Waiting for the Host TV to launch Sesi Undian or Quick Battle...
+          </p>
+        </div>
       </div>
     );
   }
 
-  // ==================== DRAFT PHASE (ILLUSTRATED 4x4 SESI UNDIAN) ====================
+  // ==================== DRAFT PHASE (8x2 Spacious Landscape Grid for Duelists, 4x4 for Spectators) ====================
   if (phoneState.phase === 'draft' && phoneState.draft) {
     const d = phoneState.draft;
     return (
-      <div className="flex-1 flex flex-col gap-2.5 p-3 bg-gradient-to-b from-[#22170e] to-[#120c07] text-amber-50 overflow-hidden">
+      <div
+        onPointerDown={onFirstInteract}
+        className="flex-1 flex flex-col gap-2 p-2.5 bg-gradient-to-b from-[#22170e] to-[#120c07] text-amber-50 overflow-hidden"
+      >
         <div
-          className={`flex items-center justify-between px-3.5 py-2 rounded-2xl border-2 shrink-0 ${
+          className={`flex items-center justify-between px-3 py-1.5 rounded-xl border-2 shrink-0 ${
             d.isMyTurn
               ? 'bg-amber-400/20 border-amber-400 animate-pulse'
               : 'bg-stone-950/80 border-amber-900/60'
           }`}
         >
-          <div>
-            <div className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-              🏮 Sesi Undian Pasar Malam
-            </div>
-            <div className="text-sm font-black">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="text-xs font-black uppercase tracking-wider text-amber-300 shrink-0">
+              🏮 Sesi Undian
+            </span>
+            <span className="text-xs sm:text-sm font-black truncate">
               {isSpectator
                 ? d.activeTeam === 'p1'
                   ? `🐯 ${phoneState.p1Name} picking...`
@@ -188,21 +214,25 @@ export function RoyaleDeckController({
                 : d.isMyTurn
                   ? `YOUR PICK! (${d.picksLeftInTurn} left)`
                   : 'Opponent picking...'}
-            </div>
+            </span>
           </div>
-          <div className="text-right">
-            <div className="text-lg font-black font-mono text-amber-300">
-              {d.timerSec}s
-            </div>
+          <div className="flex items-center gap-3 shrink-0">
             {!isSpectator && (
-              <div className="text-[10px] font-bold text-amber-200/75">
+              <span className="text-xs font-bold text-amber-200/80">
                 Deck {d.myDeckCount}/8
-              </div>
+              </span>
             )}
+            <span className="px-2 py-0.5 rounded-full bg-amber-400 text-stone-950 text-xs font-black font-mono">
+              {d.timerSec}s
+            </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5 flex-1 min-h-0">
+        <div
+          className={`grid gap-1.5 flex-1 min-h-0 ${
+            isSpectator ? 'grid-cols-4' : 'grid-cols-8'
+          }`}
+        >
           {d.pool.map((card) => {
             const disabled = Boolean(card.pickedBy) || !d.isMyTurn || isSpectator;
             return (
@@ -210,6 +240,7 @@ export function RoyaleDeckController({
                 key={card.id}
                 disabled={disabled}
                 onClick={() => {
+                  onFirstInteract?.();
                   triggerHaptic(22);
                   onInput({
                     gameId: 'lagenda-royale',
@@ -235,7 +266,7 @@ export function RoyaleDeckController({
                 <span className="relative z-10 w-full bg-black/80 text-[9px] font-black text-amber-100 leading-tight py-0.5 px-0.5 truncate text-center">
                   {card.name.split(' ')[0]}
                 </span>
-                <span className="absolute top-0.5 right-0.5 z-10 w-5 h-5 rounded-full bg-amber-400 text-stone-950 text-[10px] font-black flex items-center justify-center shadow">
+                <span className="absolute top-0.5 right-0.5 z-10 w-4 h-4 rounded-full bg-amber-400 text-stone-950 text-[9px] font-black flex items-center justify-center shadow">
                   {card.cost}
                 </span>
                 {card.pickedBy && (
@@ -262,8 +293,8 @@ export function RoyaleDeckController({
       ((isP1 && phoneState.winnerSide === 'p1') ||
         (!isP1 && phoneState.winnerSide === 'p2'));
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-[#23180f] to-[#120c07] text-amber-50 space-y-4">
-        <div className="text-6xl">
+      <div className="flex-1 flex flex-col items-center justify-center p-5 text-center bg-gradient-to-b from-[#23180f] to-[#120c07] text-amber-50 space-y-2.5">
+        <div className="text-5xl">
           {isSpectator ? '🏆' : iWon ? '👑' : phoneState.winnerSide === 'draw' ? '🤝' : '💥'}
         </div>
         <h2 className="text-3xl font-black text-amber-300">
@@ -285,7 +316,7 @@ export function RoyaleDeckController({
     );
   }
 
-  // ==================== SPECTATOR BATTLE SCREEN ====================
+  // ==================== SPECTATOR BATTLE SCREEN (Portrait) ====================
   if (isSpectator) {
     const cheerButtons: Array<{
       kind: 'kompang' | 'horn' | 'fire' | 'clap';
@@ -358,7 +389,7 @@ export function RoyaleDeckController({
     );
   }
 
-  // ==================== NATIVE VERTICAL CLASH ROYALE PHONE BATTLE ====================
+  // ==================== LANDSCAPE 16:9 BATTLE + RIGHT-SIDE 2x2 THUMB DECK ====================
   const sendThrottledPreview = (slot: number, nx: number, ny: number, force = false) => {
     const now = performance.now();
     if (!force && now - lastPreviewTsRef.current < 65) return;
@@ -372,17 +403,18 @@ export function RoyaleDeckController({
     });
   };
 
-  // Gesture 1: Tap-or-Drag directly on the Vertical Arena Canvas
+  // Gesture 1: Tap-or-Drag directly on the Full-Height 16:9 Live Arena Canvas
   const handleArenaPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    onFirstInteract?.();
     const canvas = arenaCanvasRef.current;
     if (!canvas || !activeCard) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     arenaPointerActiveRef.current = true;
-    const pt = canvas.clientToArena(e.clientX, e.clientY, 0);
+    const pt = canvas.clientToArena(e.clientX, e.clientY, rotationDeg, 0);
     setAimPreview({
       card: activeCard,
-      vx: pt.vx,
-      vy: pt.vy,
+      ax: pt.ax,
+      ay: pt.ay,
       canAfford: phoneState.semangat >= activeCard.cost,
     });
     sendThrottledPreview(selectedSlot, pt.nx, pt.ny, true);
@@ -390,11 +422,11 @@ export function RoyaleDeckController({
 
   const handleArenaPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!arenaPointerActiveRef.current || !arenaCanvasRef.current || !activeCard) return;
-    const pt = arenaCanvasRef.current.clientToArena(e.clientX, e.clientY, 0);
+    const pt = arenaCanvasRef.current.clientToArena(e.clientX, e.clientY, rotationDeg, 0);
     setAimPreview({
       card: activeCard,
-      vx: pt.vx,
-      vy: pt.vy,
+      ax: pt.ax,
+      ay: pt.ay,
       canAfford: phoneState.semangat >= activeCard.cost,
     });
     sendThrottledPreview(selectedSlot, pt.nx, pt.ny);
@@ -403,7 +435,7 @@ export function RoyaleDeckController({
   const handleArenaPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!arenaPointerActiveRef.current || !arenaCanvasRef.current) return;
     arenaPointerActiveRef.current = false;
-    const pt = arenaCanvasRef.current.clientToArena(e.clientX, e.clientY, 0);
+    const pt = arenaCanvasRef.current.clientToArena(e.clientX, e.clientY, rotationDeg, 0);
     setAimPreview(null);
     if (activeCard && phoneState.semangat >= activeCard.cost) {
       triggerHaptic(28);
@@ -420,11 +452,12 @@ export function RoyaleDeckController({
     }
   };
 
-  // Gesture 2: Native Drag-from-Card straight onto the Vertical Arena!
+  // Gesture 2: Drag-from-Card leftward straight off the Right-Side Thumb Deck onto the Arena!
   const handleCardPointerDown = (
     slotIdx: number,
     e: React.PointerEvent<HTMLButtonElement>,
   ) => {
+    onFirstInteract?.();
     e.currentTarget.setPointerCapture(e.pointerId);
     triggerHaptic(12);
     setSelectedSlot(slotIdx);
@@ -448,13 +481,12 @@ export function RoyaleDeckController({
     orig.moved = true;
     setDraggingCardSlot(orig.slot);
 
-    // Offset aim 42px above thumb so finger never blocks target!
-    const pt = canvas.clientToArena(e.clientX, e.clientY, 42);
+    const pt = canvas.clientToArena(e.clientX, e.clientY, rotationDeg, 24);
     if (pt.inside) {
       setAimPreview({
         card,
-        vx: pt.vx,
-        vy: pt.vy,
+        ax: pt.ax,
+        ay: pt.ay,
         canAfford: phoneState.semangat >= card.cost,
       });
       sendThrottledPreview(orig.slot, pt.nx, pt.ny);
@@ -471,7 +503,7 @@ export function RoyaleDeckController({
 
     if (!orig || !orig.moved || !arenaCanvasRef.current) return;
     const card = phoneState.hand[orig.slot];
-    const pt = arenaCanvasRef.current.clientToArena(e.clientX, e.clientY, 42);
+    const pt = arenaCanvasRef.current.clientToArena(e.clientX, e.clientY, rotationDeg, 24);
     if (pt.inside && card && phoneState.semangat >= card.cost) {
       triggerHaptic(28);
       onInput({
@@ -490,8 +522,8 @@ export function RoyaleDeckController({
     `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col bg-[#120c07] text-amber-50 select-none overflow-hidden">
-      {/* FULL VERTICAL CLASH ROYALE LIVE BATTLEFIELD (~74% of phone height!) */}
+    <div className="flex-1 min-h-0 flex flex-row bg-[#0c0a09] text-amber-50 select-none overflow-hidden">
+      {/* LEFT: FULL-HEIGHT 16:9 HAND-DRAWN LIVE BATTLEFIELD */}
       <div
         ref={arenaHostRef}
         onPointerDown={handleArenaPointerDown}
@@ -502,20 +534,18 @@ export function RoyaleDeckController({
           setAimPreview(null);
           onInput({ gameId: 'lagenda-royale', action: 'cancel-preview' });
         }}
-        className="relative flex-1 min-h-0 w-full touch-none overflow-hidden bg-[#0f0b08]"
+        className="relative flex-1 min-w-0 h-full touch-none overflow-hidden bg-[#0c0a09]"
       >
-        {/* Slim Floating Top Scoreboard Overlay */}
-        <div className="pointer-events-none absolute top-1.5 inset-x-2 z-20 flex items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5 bg-stone-950/85 backdrop-blur-sm border border-amber-500/70 rounded-xl px-2.5 py-1 text-[11px] font-black shadow">
-            <span className={isP1 ? 'text-rose-300' : 'text-sky-300'}>
-              {isP1 ? `🦅 ${phoneState.p2Name}` : `🐯 ${phoneState.p1Name}`}
+        {/* Slim Floating Top Scoreboard Pill (zero obstruction of lanes/bridges!) */}
+        <div className="pointer-events-none absolute top-1.5 inset-x-2 z-20 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 bg-stone-950/85 backdrop-blur-sm border border-sky-400/75 rounded-xl px-2 py-0.5 text-[10px] font-black shadow">
+            <span className="text-sky-300">
+              🐯 {isP1 ? 'YOU' : phoneState.p1Name}
             </span>
-            <span className="text-amber-300">
-              {isP1 ? phoneState.p2Crowns : phoneState.p1Crowns}👑
-            </span>
+            <span className="text-amber-300">{phoneState.p1Crowns}👑</span>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-stone-950/90 backdrop-blur-sm border border-amber-400 rounded-xl px-2.5 py-1 shadow">
+          <div className="flex items-center gap-1.5 bg-stone-950/90 backdrop-blur-sm border border-amber-400 rounded-xl px-2.5 py-0.5 shadow">
             <span className="font-mono text-xs font-black text-amber-100">
               {formatSec(phoneState.secondsLeft)}
             </span>
@@ -530,44 +560,33 @@ export function RoyaleDeckController({
             >
               {phoneState.semangatRateLabel}
             </span>
+            {phoneState.musim !== 'none' && (
+              <span className="text-[9px] font-black text-sky-300 pl-1 border-l border-amber-800">
+                {phoneState.musim === 'hujan-lebat' ? '🌧️ +25%⚡' : '🍈 DURIAN!'}
+              </span>
+            )}
           </div>
-        </div>
 
-        {/* Active Musim Floating Pill */}
-        {phoneState.musim !== 'none' && (
-          <div className="pointer-events-none absolute top-10 inset-x-0 z-20 flex justify-center">
-            <span className="bg-sky-600/95 text-white text-[10px] font-black px-3 py-0.5 rounded-full border border-sky-200 shadow">
-              {phoneState.musimLabel}
+          <div className="flex items-center gap-1.5 bg-stone-950/85 backdrop-blur-sm border border-rose-400/75 rounded-xl px-2 py-0.5 text-[10px] font-black shadow">
+            <span className="text-amber-300">{phoneState.p2Crowns}👑</span>
+            <span className="text-rose-300">
+              {!isP1 ? 'YOU' : phoneState.p2Name} 🦅
             </span>
           </div>
-        )}
-
-        {/* Bottom-left YOUR Crown Badge */}
-        <div className="pointer-events-none absolute bottom-1.5 left-2 z-20 flex items-center gap-1 bg-stone-950/85 border border-amber-500/60 rounded-xl px-2 py-0.5 text-[10px] font-black">
-          <span className={isP1 ? 'text-sky-300' : 'text-rose-300'}>
-            {isP1 ? '🐯 YOU' : '🦅 YOU'}
-          </span>
-          <span className="text-amber-300">
-            {isP1 ? phoneState.p1Crowns : phoneState.p2Crowns}👑
-          </span>
         </div>
-
-        {/* Subtle Selected Card Tip Pill on bottom-right */}
-        {activeCard && (
-          <div className="pointer-events-none absolute bottom-1.5 right-2 z-20 max-w-[62%] truncate bg-stone-950/85 border border-amber-700/60 rounded-xl px-2 py-0.5 text-[10px] font-bold text-amber-200">
-            {activeCard.name}: {activeCard.shortTip}
-          </div>
-        )}
       </div>
 
-      {/* COMPACT BOTTOM CLASH ROYALE DECK TRAY (Semangat + 4 Draggable Cards + Next) */}
-      <div className="shrink-0 bg-gradient-to-b from-[#24180e] to-[#130c07] border-t-2 border-amber-500/80 px-2.5 pt-2 pb-2.5 space-y-2 shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
-        {/* Semangat Crystal Bar (0-10) */}
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-black text-amber-300 shrink-0">
-            ⚡ {phoneState.semangat.toFixed(1)}
-          </span>
-          <div className="relative flex-1 h-3.5 rounded-full bg-stone-950 border border-amber-700/80 overflow-hidden">
+      {/* RIGHT: ORNATE NUSANTARA 2x2 THUMB DECK (~200px) */}
+      <div className="w-[192px] sm:w-[216px] shrink-0 h-full bg-gradient-to-b from-[#24180e] to-[#130c07] border-l-2 border-amber-500/80 p-2 flex flex-col justify-between gap-1.5 shadow-[-8px_0_24px_rgba(0,0,0,0.65)]">
+        {/* Semangat Crystal Gauge */}
+        <div className="space-y-1 shrink-0">
+          <div className="flex items-center justify-between text-[11px] font-black">
+            <span className="text-amber-300">⚡ SEMANGAT</span>
+            <span className="font-mono text-amber-100">
+              {phoneState.semangat.toFixed(1)}/10
+            </span>
+          </div>
+          <div className="relative h-3 rounded-full bg-stone-950 border border-amber-700/80 overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-cyan-300 transition-all duration-100"
               style={{ width: `${(phoneState.semangat / 10) * 100}%` }}
@@ -578,74 +597,77 @@ export function RoyaleDeckController({
               ))}
             </div>
           </div>
-          <span className="text-[10px] font-bold text-amber-200/70 shrink-0">
-            Drag or Tap
-          </span>
         </div>
 
-        {/* 4 Illustrated Draggable/Tappable Cards + Next Mini Slot */}
-        <div className="flex items-stretch gap-1.5">
-          <div className="grid grid-cols-4 gap-1.5 flex-1">
-            {phoneState.hand.map((card, idx) => {
-              const selected = idx === activeSlot;
-              const ready = phoneState.semangat >= card.cost;
-              return (
-                <button
-                  key={`${card.id}-${idx}`}
-                  onPointerDown={(e) => handleCardPointerDown(idx, e)}
-                  onPointerMove={handleCardPointerMove}
-                  onPointerUp={handleCardPointerUp}
-                  onPointerCancel={() => {
-                    dragOriginRef.current = null;
-                    setDraggingCardSlot(null);
-                    setAimPreview(null);
-                  }}
-                  className={`relative h-[74px] rounded-2xl border-2 overflow-hidden flex flex-col items-center justify-end touch-none transition ${
-                    selected
-                      ? 'border-amber-300 ring-2 ring-amber-400/80 -translate-y-1.5 shadow-lg shadow-amber-500/30'
-                      : ready
-                        ? RARITY_CARD_STYLE[card.rarity]
-                        : 'border-stone-800 bg-stone-950 opacity-45 grayscale'
+        {/* 2x2 Illustrated Draggable / Tappable Card Grid */}
+        <div className="grid grid-cols-2 grid-rows-2 gap-1.5 flex-1 min-h-0">
+          {phoneState.hand.map((card, idx) => {
+            const selected = idx === activeSlot;
+            const ready = phoneState.semangat >= card.cost;
+            return (
+              <button
+                key={`${card.id}-${idx}`}
+                onPointerDown={(e) => handleCardPointerDown(idx, e)}
+                onPointerMove={handleCardPointerMove}
+                onPointerUp={handleCardPointerUp}
+                onPointerCancel={() => {
+                  dragOriginRef.current = null;
+                  setDraggingCardSlot(null);
+                  setAimPreview(null);
+                }}
+                className={`relative rounded-xl border-2 overflow-hidden flex flex-col items-center justify-end touch-none transition ${
+                  selected
+                    ? 'border-amber-300 ring-2 ring-amber-400/80 scale-[1.03] shadow-lg shadow-amber-500/30 z-10'
+                    : ready
+                      ? RARITY_CARD_STYLE[card.rarity]
+                      : 'border-stone-800 bg-stone-950 opacity-45 grayscale'
+                }`}
+              >
+                <img
+                  src={card.portraitUrl}
+                  alt={card.name}
+                  draggable={false}
+                  className="absolute inset-0 w-full h-full object-contain p-1 pb-4 pointer-events-none"
+                />
+                <span className="relative z-10 w-full bg-black/80 text-[9px] font-black text-amber-100 py-0.5 px-1 truncate text-center pointer-events-none">
+                  {card.name.split(' ')[0]}
+                </span>
+                <span
+                  className={`absolute top-1 right-1 z-10 w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shadow pointer-events-none ${
+                    ready
+                      ? 'bg-amber-400 text-stone-950'
+                      : 'bg-stone-700 text-stone-300'
                   }`}
                 >
-                  <img
-                    src={card.portraitUrl}
-                    alt={card.name}
-                    draggable={false}
-                    className="absolute inset-0 w-full h-full object-contain p-1 pb-3.5 pointer-events-none"
-                  />
-                  <span className="relative z-10 w-full bg-black/80 text-[9px] font-black text-amber-100 py-0.5 px-0.5 truncate text-center pointer-events-none">
-                    {card.name.split(' ')[0]}
-                  </span>
-                  <span
-                    className={`absolute top-1 right-1 z-10 w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center shadow pointer-events-none ${
-                      ready
-                        ? 'bg-amber-400 text-stone-950'
-                        : 'bg-stone-700 text-stone-300'
-                    }`}
-                  >
-                    {card.cost}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+                  {card.cost}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
+        {/* Bottom Info Row: Selected Hero Tip + Next Card Mini Slot */}
+        <div className="shrink-0 flex items-center gap-1.5 bg-stone-950/85 border border-amber-800/70 rounded-xl p-1.5">
           {phoneState.nextCard && (
-            <div className="w-12 rounded-2xl border border-amber-700/70 bg-stone-950/90 flex flex-col items-center justify-between p-1 text-center overflow-hidden">
-              <span className="text-[8px] font-black uppercase text-amber-400">
-                Next
-              </span>
+            <div className="w-10 h-10 rounded-lg border border-amber-700/70 bg-stone-900 flex flex-col items-center justify-center relative shrink-0 overflow-hidden">
               <img
                 src={phoneState.nextCard.portraitUrl}
                 alt={phoneState.nextCard.name}
-                className="w-9 h-9 object-contain"
+                className="w-8 h-8 object-contain"
               />
-              <span className="text-[9px] font-black text-amber-300">
-                {phoneState.nextCard.cost}⚡
+              <span className="absolute bottom-0 inset-x-0 bg-black/80 text-[7px] font-black text-amber-300 text-center">
+                NEXT {phoneState.nextCard.cost}⚡
               </span>
             </div>
           )}
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="text-[10px] font-black text-amber-300 truncate">
+              {activeCard?.name ?? 'Select Card'}
+            </div>
+            <div className="text-[9px] font-semibold text-amber-100/75 line-clamp-2">
+              {activeCard?.shortTip ?? 'Drag left or tap arena to deploy'}
+            </div>
+          </div>
         </div>
       </div>
     </div>

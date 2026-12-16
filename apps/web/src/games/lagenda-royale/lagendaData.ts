@@ -39,7 +39,6 @@ export interface LagendaArenaTheme {
   subtitle: string;
   emoji: string;
   imageUrl: string;
-  verticalUrl?: string;
   thumbUrl: string;
   ambientKind: 'sunmotes' | 'lanterns' | 'fireflies' | 'sparks';
   waterTint: string;
@@ -53,7 +52,6 @@ export const ARENA_THEMES: Record<LagendaArenaId, LagendaArenaTheme> = {
     subtitle: 'Coastal Stilt Village & Sampan Bridges',
     emoji: '🌴',
     imageUrl: '/lagenda-royale/arenas/kampung-nelayan.webp',
-    verticalUrl: '/lagenda-royale/arenas/kampung-nelayan-vertical.webp',
     thumbUrl: '/lagenda-royale/arenas/kampung-nelayan-thumb.webp',
     ambientKind: 'sunmotes',
     waterTint: 'rgba(125, 211, 252, 0.35)',
@@ -65,7 +63,6 @@ export const ARENA_THEMES: Record<LagendaArenaId, LagendaArenaTheme> = {
     subtitle: 'Glowing Night Market & Hawker Stalls',
     emoji: '🏮',
     imageUrl: '/lagenda-royale/arenas/pasar-malam.webp',
-    verticalUrl: '/lagenda-royale/arenas/pasar-malam-vertical.webp',
     thumbUrl: '/lagenda-royale/arenas/pasar-malam-thumb.webp',
     ambientKind: 'lanterns',
     waterTint: 'rgba(56, 189, 248, 0.28)',
@@ -77,7 +74,6 @@ export const ARENA_THEMES: Record<LagendaArenaId, LagendaArenaTheme> = {
     subtitle: 'Melaka Red Laterite Fortress & Sunset Sea',
     emoji: '🏰',
     imageUrl: '/lagenda-royale/arenas/kota-a-famosa.webp',
-    verticalUrl: '/lagenda-royale/arenas/kota-a-famosa-vertical.webp',
     thumbUrl: '/lagenda-royale/arenas/kota-a-famosa-thumb.webp',
     ambientKind: 'sunmotes',
     waterTint: 'rgba(103, 232, 249, 0.3)',

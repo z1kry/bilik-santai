@@ -55,28 +55,6 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
-    id: 'lumba-santai',
-    category: 'sports',
-    name: 'Lumba Santai',
-    tagline: 'Malaysian Street Racer — TV Overview + Illustrated 1st-Person Phone Cockpit',
-    description:
-      'Race up to 8 friends across 9 illustrated Malaysian circuits—KL Pasar Malam, SmartTAG Toll Plaza, Sepang F1, Genting Touge, Cameron Highlands, Jonker Street, Penang Bridge, Langkawi & Kampung Sawit! Pick from 8 local legends with authentic illustrated right-hand-drive phone cockpits, rearview mirrors, Durian Bombs, Teh Tarik Nitro & High-Beam Flashes!',
-    minPlayers: 1,
-    maxPlayers: 8,
-    durationLabel: '2–4 min',
-    controllerType: 'racer-cockpit',
-    controllerLabel: '1st-Person Cockpit + Wheel',
-    accentColor: '#FF7A1A',
-    emoji: '🏎️',
-    rules: {
-      goal: 'Cross the finish line first, rack up the highest Drift & Stunt combo, or survive Elimination across 16 Malaysian circuits!',
-      howToPlay:
-        'Hold your phone in Landscape for an authentic Malaysian 1st-person cockpit! Auto-accelerate is on—steer with the glowing Virtual Wheel (or Gyro Tilt), hold DRIFT around corners to charge Teh Tarik Nitro, tap BOOST to blast ahead, and hit ITEM for Durian Bombs, High-Beam Flash, Touch \'n Go Shield, or your Horn!',
-      howToWin:
-        'Win Single Races, dominate a 4-Race Malaysia Cup, be Last Racer Standing in Elimination, or top the Drift & Stunt Jam leaderboard to earn Raja Jalanraya honors!',
-    },
-  },
-  {
     id: 'lagenda-royale',
     category: 'arena',
     name: 'Lagenda Royale',

@@ -32,6 +32,7 @@ import { PlayerPickerController } from '../controllers/PlayerPickerController';
 import { PoolCueController } from '../controllers/PoolCueController';
 import { QuestPadController } from '../controllers/QuestPadController';
 import { QuizPadController } from '../controllers/QuizPadController';
+import { RacerCockpitController } from '../controllers/RacerCockpitController';
 import { ReactionButtonController } from '../controllers/ReactionButtonController';
 import { RoyaleDeckController } from '../controllers/RoyaleDeckController';
 import { SenjaPadController } from '../controllers/SenjaPadController';
@@ -88,6 +89,7 @@ export function PlayerView({
       room.selectedGameId === 'santai-brawl' ||
       room.selectedGameId === 'santai-quest' ||
       room.selectedGameId === 'senja' ||
+      room.selectedGameId === 'lumba-santai' ||
       isFightActivePlayer ||
       isKembaraActivePlayer ||
       isRoyaleActivePlayer);
@@ -397,6 +399,18 @@ export function PlayerView({
               phoneState?.gameId === 'lagenda-royale' ? phoneState : null
             }
             onInput={onInput}
+            rotationDeg={rotationDeg}
+            onFirstInteract={requestNativeLandscape}
+          />
+        )}
+
+        {room.selectedGameId === 'lumba-santai' && (
+          <RacerCockpitController
+            phoneState={
+              phoneState?.gameId === 'lumba-santai' ? phoneState : null
+            }
+            onInput={onInput}
+            onReact={onReact}
             rotationDeg={rotationDeg}
             onFirstInteract={requestNativeLandscape}
           />

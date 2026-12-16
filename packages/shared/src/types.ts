@@ -1,4 +1,5 @@
 export type GameId =
+  | 'lumba-santai'
   | 'lagenda-royale'
   | 'santai-piano'
   | 'santai-donkey'
@@ -51,7 +52,8 @@ export type ControllerType =
   | 'bingo-card'
   | 'donkey-hand'
   | 'piano-tiles'
-  | 'royale-deck';
+  | 'royale-deck'
+  | 'racer-cockpit';
 
 export type AccessoryId =
   | 'none'
@@ -693,7 +695,26 @@ export type PlayerInputPayload =
   | SantaiBingoInput
   | SantaiDonkeyInput
   | SantaiPianoInput
-  | LagendaRoyaleInput;
+  | LagendaRoyaleInput
+  | LumbaSantaiInput;
+
+export type LumbaVehicleId = 'V01' | 'V02' | 'V03' | 'V04' | 'V05' | 'V06' | 'V07' | 'V08';
+export type LumbaTrackId =
+  | 'T01' | 'T02' | 'T03' | 'T04'
+  | 'T05' | 'T06' | 'T07' | 'T08'
+  | 'T09' | 'T10' | 'T11' | 'T12'
+  | 'T13' | 'T14' | 'T15' | 'T16';
+export type LumbaCupId = 'klang-valley' | 'northern-heritage' | 'highlands-pro' | 'kampung-borneo';
+export type LumbaGameMode = 'grand-prix' | 'malaysia-cup' | 'elimination' | 'drift-jam';
+export type LumbaItemId = 'durian' | 'teh-tarik' | 'high-beam' | 'shield';
+export type LumbaPhase = 'garage' | 'countdown' | 'racing' | 'cup-standings' | 'podium';
+
+export type LumbaSantaiInput =
+  | { gameId: 'lumba-santai'; action: 'select-vehicle'; vehicleId: LumbaVehicleId }
+  | { gameId: 'lumba-santai'; action: 'toggle-ready' }
+  | { gameId: 'lumba-santai'; action: 'drive'; steer: number; drift: boolean; boost: boolean }
+  | { gameId: 'lumba-santai'; action: 'use-item' }
+  | { gameId: 'lumba-santai'; action: 'elim-hazard' };
 
 export type LagendaArenaId =
   | 'kampung-nelayan'
@@ -1215,7 +1236,95 @@ export type PhoneStateUpdate =
   | SantaiBingoPhoneState
   | SantaiDonkeyPhoneState
   | SantaiPianoPhoneState
-  | LagendaRoyalePhoneState;
+  | LagendaRoyalePhoneState
+  | LumbaSantaiPhoneState;
+
+export interface LumbaLiveCar {
+  id: string;
+  name: string;
+  color: string;
+  vehicleId: LumbaVehicleId;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  steer: number;
+  drift: boolean;
+  driftTier: 0 | 1 | 2 | 3;
+  nitro: boolean;
+  shield: boolean;
+  spunOut: boolean;
+  towed: boolean;
+  eliminated: boolean;
+  lap: number;
+  progress: number;
+  pos: number;
+  hearts: number;
+}
+
+export interface LumbaLiveDrop {
+  id: number;
+  kind: 'box' | 'durian';
+  x: number;
+  y: number;
+  z: number;
+  active: boolean;
+}
+
+export interface LumbaLiveHazard {
+  id: number;
+  kind: 'flood' | 'pothole' | 'crowd' | 'toll';
+  x: number;
+  y: number;
+  z: number;
+  yaw?: number;
+}
+
+export interface LumbaSantaiPhoneState {
+  gameId: 'lumba-santai';
+  phase: LumbaPhase;
+  mode: LumbaGameMode;
+  trackId: LumbaTrackId;
+  trackName: string;
+  cupName?: string;
+  cupRaceIndex?: number;
+  countdownVal?: number;
+  myId: string;
+  myVehicleId: LumbaVehicleId;
+  myReady: boolean;
+  myPos: number;
+  totalRacers: number;
+  myLap: number;
+  totalLaps: number;
+  mySpeedKmh: number;
+  myNitro: number;
+  myNitroActive: boolean;
+  myDriftTier: 0 | 1 | 2 | 3;
+  myDriftScore: number;
+  myHeldItem: LumbaItemId | null;
+  myShieldSec: number;
+  myBlindedSec: number;
+  myHighBeamWarn: boolean;
+  myTowed: boolean;
+  mySpunOut: boolean;
+  myFinished: boolean;
+  myHearts: number;
+  myEliminated: boolean;
+  rainIntensity: number;
+  fogIntensity: number;
+  timeLeftSec?: number;
+  popupText?: string;
+  popupTone?: 'drift' | 'nitro' | 'item' | 'warn' | 'win';
+  hornSeq?: number;
+  cars: LumbaLiveCar[];
+  drops: LumbaLiveDrop[];
+  hazards: LumbaLiveHazard[];
+  garagePlayers?: { id: string; name: string; color: string; vehicleId: LumbaVehicleId; ready: boolean }[];
+  winnerName?: string;
+  myAwardTitle?: string;
+  vibrate?: number;
+}
 
 export interface LagendaLiveTower {
   id: string;

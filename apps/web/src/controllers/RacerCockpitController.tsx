@@ -9,7 +9,7 @@ import { triggerHaptic } from '../lib/sfx';
 import { LUMBA_ITEMS, LUMBA_VEHICLES, VEHICLES_BY_ID } from '../games/lumba-santai/vehicleData';
 import { getBuiltTrackCurve } from '../games/lumba-santai/trackData';
 import { lumbaAudio } from '../games/lumba-santai/racerAudio';
-import { RacerCockpitCanvas } from './RacerCockpitCanvas';
+import { RacerCockpitCanvas, type LumbaCameraMode } from './RacerCockpitCanvas';
 
 interface RacerCockpitControllerProps {
   phoneState: LumbaSantaiPhoneState | null;
@@ -34,6 +34,7 @@ export function RacerCockpitController({
   const [driftHeld, setDriftHeld] = useState(false);
   const [boostHeld, setBoostHeld] = useState(false);
   const [gyroEnabled, setGyroEnabled] = useState(false);
+  const [camMode, setCamMode] = useState<LumbaCameraMode>('cockpit');
 
   const steerRef = useRef(0);
   const driftRef = useRef(false);
@@ -55,10 +56,11 @@ export function RacerCockpitController({
 
   const isDrivingPhase = phoneState?.phase === 'countdown' || phoneState?.phase === 'racing';
 
-  // Mount Illustrated 2.5D Artwork Cockpit Canvas during countdown/racing
+  // Mount Smooth Cinematic Arcade Cockpit/Chase Canvas during countdown/racing
   useEffect(() => {
     if (!isDrivingPhase || !mountRef.current) return;
     const engine = new RacerCockpitCanvas(mountRef.current);
+    engine.setCameraMode(camMode);
     cockpitRef.current = engine;
     return () => {
       engine.dispose();
@@ -67,6 +69,10 @@ export function RacerCockpitController({
       audioStartedRef.current = null;
     };
   }, [isDrivingPhase]);
+
+  useEffect(() => {
+    cockpitRef.current?.setCameraMode(camMode);
+  }, [camMode]);
 
   // Push incoming 20 Hz Host snapshot into cockpit engine, haptics, horn audio, and minimap!
   useEffect(() => {
@@ -402,9 +408,25 @@ export function RacerCockpitController({
         </div>
       </div>
 
-      {/* ─── TOP-RIGHT HUD: ITALIC LAP + FIERY 4-BAR FLAME NITRO + GYRO ─── */}
+      {/* ─── TOP-RIGHT HUD: CAM TOGGLE + GYRO + ITALIC LAP + FIERY 4-BAR FLAME NITRO ─── */}
       <div className="absolute top-2 right-2.5 z-10 flex flex-col items-end gap-1.5">
         <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              ensureInteract();
+              triggerHaptic(14);
+              setCamMode((m) => (m === 'cockpit' ? 'chase' : 'cockpit'));
+            }}
+            className={`px-2 py-0.5 rounded-full border text-[10px] font-black cursor-pointer transition ${
+              camMode === 'chase'
+                ? 'bg-[#00D4FF] text-[#0F172A] border-white shadow-[0_0_10px_rgba(0,212,255,0.7)]'
+                : 'bg-[#0F172A]/82 text-slate-200 border-slate-500'
+            }`}
+          >
+            {camMode === 'cockpit' ? '👁️ Cam: Cockpit' : '🏎️ Cam: Chase'}
+          </button>
+
           <button
             type="button"
             onClick={() => {

@@ -34,6 +34,7 @@ export interface LumbaTrackSpec {
   driftTag: string;
   primaryHazard: string;
   thumbUrl?: string;
+  backdropUrl?: string;
   landmark: TrackLandmarkKind;
   skyTop: string;
   skyHorizon: string;
@@ -64,32 +65,29 @@ export interface LumbaCupSpec {
 export const LUMBA_CUPS: LumbaCupSpec[] = [
   {
     id: 'klang-valley',
-    name: 'Klang Valley Cup',
+    name: 'Klang Valley & Pro Cup',
     emoji: '🏙️',
     accent: '#00D4FF',
-    tracks: ['T01', 'T05', 'T10', 'T14'],
-  },
-  {
-    id: 'northern-heritage',
-    name: 'Northern & Heritage Cup',
-    emoji: '🌉',
-    accent: '#FF7A1A',
-    tracks: ['T06', 'T12', 'T02', 'T13'],
+    tracks: ['T05', 'T01', 'T11'],
   },
   {
     id: 'highlands-pro',
-    name: 'Highlands & Pro Speed Cup',
+    name: 'Highlands & Heritage Cup',
     emoji: '⛰️',
     accent: '#22C55E',
-    tracks: ['T03', 'T09', 'T11', 'T07'],
+    tracks: ['T03', 'T09', 'T08'],
   },
   {
-    id: 'kampung-borneo',
-    name: 'Kampung, Melaka & Borneo Cup',
-    emoji: '🌴',
-    accent: '#FFC83D',
-    tracks: ['T04', 'T08', 'T15', 'T16'],
+    id: 'northern-heritage',
+    name: 'Coastal & Kampung Cup',
+    emoji: '🌉',
+    accent: '#FF7A1A',
+    tracks: ['T06', 'T12', 'T04'],
   },
+];
+
+export const FEATURED_TRACK_IDS: LumbaTrackId[] = [
+  'T01', 'T03', 'T04', 'T05', 'T06', 'T08', 'T09', 'T11', 'T12',
 ];
 
 export const LUMBA_TRACKS: LumbaTrackSpec[] = [

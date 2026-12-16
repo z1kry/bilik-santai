@@ -609,7 +609,9 @@ export function LumbaSantaiHost({
           }
           setLeaderboard(finalRows);
 
-          if (world.mode === 'malaysia-cup' && cupIdxRef.current < 3) {
+          const cupTrackCount =
+            LUMBA_CUPS.find((c) => c.id === cupRef.current)?.tracks.length ?? 3;
+          if (world.mode === 'malaysia-cup' && cupIdxRef.current < cupTrackCount - 1) {
             phaseRef.current = 'cup-standings';
             setPhase('cup-standings');
           } else {
@@ -819,7 +821,7 @@ export function LumbaSantaiHost({
           </span>
           {mode === 'malaysia-cup' && (
             <span className="neo-pill bg-[#00D4FF] text-[#0F172A] px-2.5 py-0.5 text-xs font-extrabold">
-              {activeCupSpec.emoji} Race {cupRaceIdx + 1}/4
+              {activeCupSpec.emoji} Race {cupRaceIdx + 1}/{activeCupSpec.tracks.length}
             </span>
           )}
           {phase === 'racing' && mode === 'drift-jam' && (
@@ -908,7 +910,7 @@ export function LumbaSantaiHost({
                     {(
                       [
                         { id: 'grand-prix', label: '3-Lap Grand Prix', sub: 'Classic Race', emoji: '🏁' },
-                        { id: 'malaysia-cup', label: 'Malaysia Cup', sub: '4-Race Series', emoji: '🏆' },
+                        { id: 'malaysia-cup', label: 'Malaysia Cup', sub: '3-Race Series', emoji: '🏆' },
                         { id: 'elimination', label: 'Elimination', sub: '3 Hearts Survival', emoji: '💀' },
                         { id: 'drift-jam', label: 'Drift & Stunt', sub: '2-Min Score Jam', emoji: '🔥' },
                       ] as const
@@ -937,7 +939,7 @@ export function LumbaSantaiHost({
                 <div className="neo-card bg-[#0F172A] border-[#00D4FF]/50 p-3.5 space-y-3">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <span className="font-display text-sm font-black uppercase tracking-wider text-[#00D4FF]">
-                      2. Choose Malaysian Circuit (16 Tracks · 4 Regional Cups)
+                      2. Choose Malaysian Circuit (9 Illustrated Tracks · 3 Cups)
                     </span>
                     <div className="flex gap-1.5 flex-wrap">
                       {LUMBA_CUPS.map((cup) => (
@@ -960,8 +962,8 @@ export function LumbaSantaiHost({
                     </div>
                   </div>
 
-                  {/* 4 Track Cards in Active Cup */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {/* 3 Illustrated Track Cards in Active Cup */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {activeCupSpec.tracks.map((tid) => {
                       const t = TRACKS_BY_ID[tid];
                       const active = selectedTrack === tid;
@@ -1148,7 +1150,7 @@ export function LumbaSantaiHost({
               <div className="text-center space-y-1">
                 <div className="neo-pill bg-[#FFC83D] text-[#0F172A] px-3.5 py-0.5 text-xs font-black inline-flex">
                   {phase === 'cup-standings'
-                    ? `🏆 ${activeCupSpec.name} · Race ${cupRaceIdx + 1}/4 Complete`
+                    ? `🏆 ${activeCupSpec.name} · Race ${cupRaceIdx + 1}/${activeCupSpec.tracks.length} Complete`
                     : '🏆 LUMBA SANTAI · MALAYSIAN STREET PODIUM'}
                 </div>
                 <h2 className="font-display text-3xl font-black text-white">

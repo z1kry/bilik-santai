@@ -1,10 +1,9 @@
-import * as THREE from 'three';
 import type { LumbaSantaiPhoneState, LumbaTrackId, LumbaVehicleId } from '@bilik-santai/shared';
 import { VEHICLES_BY_ID } from '../games/lumba-santai/vehicleData';
-import { TRACKS_BY_ID } from '../games/lumba-santai/trackData';
-import { buildTrack3DScene, createVehicleRig, type BuiltTrackScene, type VehicleRig } from '../games/lumba-santai/racerModels';
+import { getBuiltTrackCurve, TRACKS_BY_ID } from '../games/lumba-santai/trackData';
 
 interface InterpCar {
+  id: string;
   x: number;
   y: number;
   z: number;
@@ -22,6 +21,7 @@ interface InterpCar {
   nitro: boolean;
   shield: boolean;
   eliminated: boolean;
+  progress: number;
 }
 
 function lerpAngle(a: number, b: number, t: number): number {
@@ -30,47 +30,42 @@ function lerpAngle(a: number, b: number, t: number): number {
   return a + diff * t;
 }
 
+const imageCache = new Map<string, HTMLImageElement>();
+
+function getImage(url: string): HTMLImageElement | null {
+  let img = imageCache.get(url);
+  if (!img) {
+    img = new Image();
+    img.src = url;
+    imageCache.set(url, img);
+  }
+  return img.complete && img.naturalWidth > 0 ? img : null;
+}
+
 /**
- * Hybrid Phone 1st-Person Cockpit Engine:
- * - Bottom layer: Lightweight Three.js 3D forward track + rival vehicles (or 2D Lite fallback)
- * - Top layer: Crisp 60 FPS Canvas2D Right-Hand-Drive Malaysian Cockpit / Moped Handlebar overlay
- *   with rotating steering wheel / leaning handlebars, live speedo & RPM, working monsoon wipers,
- *   swaying Jalur Gemilang / pandan leaves, live rearview / dual moped side mirrors, nitro aura & confetti!
+ * Artwork-First Illustrated 2.5D Phone Cockpit Engine:
+ * - Zero blocky low-poly 3D cubes!
+ * - Layer 1: Scrolling real painted Malaysian skyline backdrop (backdrops/T01..T12.webp)
+ * - Layer 2: 60 FPS curved perspective road with wet neon reflections, kerbs, glowing green chevrons,
+ *            roadside stalls/lanterns/palms, color-coded Malaysian Toll Gantries & Finish archway
+ * - Layer 3: Real transparent rival vehicle sprites from all 8 turnaround sheets (rear + 3/4 rear)
+ *            with drift sparks, twin nitro exhaust flames & Touch 'n Go shield domes
+ * - Layer 4: Live rearview / dual moped side mirror reflections using real Front turnaround sprites
+ * - Layer 5: Real transparent-windshield cockpit / handlebar artwork from Volume 1 & Volume 2 sheets
+ *            with live KM/H cluster readout, monsoon rain wipers, nitro edge streaks & confetti!
  */
 export class RacerCockpitCanvas {
   private container: HTMLDivElement;
-  private webglWrap: HTMLDivElement;
-  private hudCanvas: HTMLCanvasElement;
+  private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
 
-  private renderer: THREE.WebGLRenderer | null = null;
-  private scene: THREE.Scene | null = null;
-  private camera: THREE.PerspectiveCamera | null = null;
-  private trackScene: BuiltTrackScene | null = null;
-  private activeTrackId: LumbaTrackId | null = null;
-
-  private rigs = new Map<string, VehicleRig>();
-  private interpCars = new Map<string, InterpCar>();
-  private dropMeshes = new Map<number, THREE.Mesh>();
-  private boxGeo = new THREE.BoxGeometry(2.0, 2.0, 2.0);
-  private boxMat = new THREE.MeshStandardMaterial({
-    color: '#38BDF8',
-    emissive: '#A855F7',
-    emissiveIntensity: 0.7,
-    transparent: true,
-    opacity: 0.85,
-  });
-  private durianGeo = new THREE.DodecahedronGeometry(1.1, 0);
-  private durianMat = new THREE.MeshStandardMaterial({ color: '#84CC16', emissive: '#FACC15', emissiveIntensity: 0.25 });
-
   private state: LumbaSantaiPhoneState | null = null;
+  private interpCars = new Map<string, InterpCar>();
   private localSteer = 0;
   private localDrift = false;
-  private liteMode = false;
-  private flagAngle = 0;
-  private flagVel = 0;
-  private wiperPhase = 0;
   private roadScroll = 0;
+  private smoothCurve = 0;
+  private wiperPhase = 0;
   private rafId = 0;
   private lastNow = performance.now();
   private ro: ResizeObserver;
@@ -80,53 +75,24 @@ export class RacerCockpitCanvas {
     this.container = container;
     this.container.innerHTML = '';
 
-    this.webglWrap = document.createElement('div');
-    this.webglWrap.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;overflow:hidden;';
-    this.container.appendChild(this.webglWrap);
+    this.canvas = document.createElement('canvas');
+    this.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+    this.container.appendChild(this.canvas);
+    this.ctx = this.canvas.getContext('2d')!;
 
-    this.hudCanvas = document.createElement('canvas');
-    this.hudCanvas.style.cssText =
-      'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;';
-    this.container.appendChild(this.hudCanvas);
-    this.ctx = this.hudCanvas.getContext('2d')!;
-
-    this.initWebGL();
+    // Pre-warm common vehicle sprites
+    const vids: LumbaVehicleId[] = ['V01', 'V02', 'V03', 'V04', 'V05', 'V06', 'V07', 'V08'];
+    for (const v of vids) {
+      getImage(`/lumba-santai/sprites/${v}_rear.png`);
+      getImage(`/lumba-santai/sprites/${v}_rear34.png`);
+      getImage(`/lumba-santai/sprites/${v}_front.png`);
+    }
 
     this.ro = new ResizeObserver(() => this.handleResize());
     this.ro.observe(this.container);
     this.handleResize();
 
     this.rafId = requestAnimationFrame(this.tick);
-  }
-
-  private initWebGL() {
-    try {
-      const w = this.container.clientWidth || 640;
-      const h = this.container.clientHeight || 360;
-      const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
-      renderer.setSize(w, h);
-      this.webglWrap.innerHTML = '';
-      this.webglWrap.appendChild(renderer.domElement);
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(64, w / h, 0.3, 380);
-      scene.add(new THREE.HemisphereLight('#FFF7ED', '#1E293B', 1.1));
-      const sun = new THREE.DirectionalLight('#FFFFFF', 1.25);
-      sun.position.set(40, 90, 50);
-      scene.add(sun);
-
-      this.renderer = renderer;
-      this.scene = scene;
-      this.camera = camera;
-    } catch {
-      this.liteMode = true;
-    }
-  }
-
-  setLiteMode(lite: boolean) {
-    this.liteMode = lite;
-    this.webglWrap.style.display = lite ? 'none' : 'block';
   }
 
   setLocalInput(steer: number, drift: boolean) {
@@ -136,19 +102,15 @@ export class RacerCockpitCanvas {
 
   updateState(next: LumbaSantaiPhoneState) {
     this.state = next;
+    // Warm active cockpit & track backdrop immediately
+    getImage(`/lumba-santai/cockpits/${next.myVehicleId}.png`);
+    getImage(`/lumba-santai/backdrops/${next.trackId}.webp`);
 
-    // Build / switch 3D track if needed
-    if (!this.liteMode && this.scene && this.activeTrackId !== next.trackId) {
-      this.loadTrack(next.trackId);
-    }
-
-    // Update target poses for 60 FPS smooth interpolation
-    const seen = new Set<string>();
     for (const c of next.cars) {
-      seen.add(c.id);
       const ex = this.interpCars.get(c.id);
       if (!ex) {
         this.interpCars.set(c.id, {
+          id: c.id,
           x: c.x,
           y: c.y,
           z: c.z,
@@ -166,6 +128,7 @@ export class RacerCockpitCanvas {
           nitro: c.nitro,
           shield: c.shield,
           eliminated: c.eliminated,
+          progress: c.progress,
         });
       } else {
         ex.tx = c.x;
@@ -179,68 +142,18 @@ export class RacerCockpitCanvas {
         ex.nitro = c.nitro;
         ex.shield = c.shield;
         ex.eliminated = c.eliminated;
-      }
-
-      if (this.scene && c.id !== next.myId && !this.rigs.has(c.id)) {
-        const rig = createVehicleRig(c.vehicleId, c.color);
-        this.scene.add(rig.group);
-        this.rigs.set(c.id, rig);
+        ex.progress = c.progress;
       }
     }
-
-    // Sync Mystery Boxes & Durians in 3D scene
-    if (this.scene) {
-      const activeIds = new Set<number>();
-      for (const d of next.drops) {
-        if (!d.active) continue;
-        activeIds.add(d.id);
-        let m = this.dropMeshes.get(d.id);
-        if (!m) {
-          m = new THREE.Mesh(
-            d.kind === 'box' ? this.boxGeo : this.durianGeo,
-            d.kind === 'box' ? this.boxMat : this.durianMat,
-          );
-          this.scene.add(m);
-          this.dropMeshes.set(d.id, m);
-        }
-        m.position.set(d.x, d.y, d.z);
-      }
-      for (const [id, m] of this.dropMeshes.entries()) {
-        if (!activeIds.has(id)) {
-          this.scene.remove(m);
-          this.dropMeshes.delete(id);
-        }
-      }
-    }
-  }
-
-  private loadTrack(trackId: LumbaTrackId) {
-    if (!this.scene) return;
-    if (this.trackScene) {
-      this.scene.remove(this.trackScene.root);
-      this.trackScene.dispose();
-    }
-    const spec = TRACKS_BY_ID[trackId];
-    this.scene.background = new THREE.Color(spec.skyTop);
-    this.scene.fog = new THREE.FogExp2(spec.fogColor, spec.fogDensity * (1 + spec.fogIntensity * 0.6));
-    this.trackScene = buildTrack3DScene(trackId, true);
-    this.scene.add(this.trackScene.root);
-    this.activeTrackId = trackId;
   }
 
   private handleResize() {
-    const w = Math.max(240, this.container.clientWidth || 640);
-    const h = Math.max(160, this.container.clientHeight || 360);
+    const w = Math.max(320, this.container.clientWidth || 640);
+    const h = Math.max(180, this.container.clientHeight || 360);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.hudCanvas.width = Math.round(w * dpr);
-    this.hudCanvas.height = Math.round(h * dpr);
+    this.canvas.width = Math.round(w * dpr);
+    this.canvas.height = Math.round(h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    if (this.renderer && this.camera) {
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(w, h);
-    }
   }
 
   private tick = (now: number) => {
@@ -249,11 +162,12 @@ export class RacerCockpitCanvas {
     const dt = Math.max(0.001, Math.min(0.05, (now - this.lastNow) / 1000));
     this.lastNow = now;
 
-    const st = this.state;
     const w = this.container.clientWidth || 640;
     const h = this.container.clientHeight || 360;
+    const ctx = this.ctx;
+    const st = this.state;
 
-    // Interpolate all racers smoothly at 60 FPS
+    // Smooth 60 FPS pose interpolation
     const alpha = Math.min(1, dt * 16);
     for (const c of this.interpCars.values()) {
       c.x += (c.tx - c.x) * alpha;
@@ -262,154 +176,711 @@ export class RacerCockpitCanvas {
       c.yaw = lerpAngle(c.yaw, c.tyaw, alpha);
     }
 
-    const me = st ? this.interpCars.get(st.myId) : undefined;
-    const speedKmh = st?.mySpeedKmh ?? 0;
-    this.roadScroll += (speedKmh * 0.04 + 0.5) * dt;
-
-    // Swaying Jalur Gemilang / Pandan Leaf pendulum physics reacting to steering & drift G-force
-    const targetForce = -this.localSteer * (this.localDrift ? 0.65 : 0.34);
-    const springAcc = (targetForce - this.flagAngle) * 28 - this.flagVel * 5.2;
-    this.flagVel += springAcc * dt;
-    this.flagAngle = Math.max(-0.75, Math.min(0.75, this.flagAngle + this.flagVel * dt));
-
-    if ((st?.rainIntensity ?? 0) > 0.2) {
-      this.wiperPhase += dt * 4.4;
+    if (!st) {
+      ctx.fillStyle = '#0B132B';
+      ctx.fillRect(0, 0, w, h);
+      return;
     }
 
-    // ─── LAYER 1: 3D Forward Road Render (or Lite 2D Road) ──────────
-    if (!this.liteMode && this.renderer && this.scene && this.camera && me && st) {
-      if (this.trackScene) {
-        if (this.trackScene.monorailMesh) {
-          this.trackScene.monorailMesh.position.x = -110 + ((now * 0.025) % 220);
-        }
-        this.trackScene.chevronMat.opacity = 0.7 + Math.sin(now * 0.008) * 0.25;
-        const showFw = st.myLap >= st.totalLaps || st.myFinished;
-        this.trackScene.fireworkGroups.forEach((fg, idx) => {
-          fg.visible = showFw;
-          if (showFw) {
-            fg.scale.setScalar(0.4 + ((now * 0.0014 + idx * 0.27) % 1) * 1.4);
-          }
-        });
-      }
+    const me = this.interpCars.get(st.myId);
+    const tSpec = TRACKS_BY_ID[st.trackId];
+    const vSpec = VEHICLES_BY_ID[st.myVehicleId] ?? VEHICLES_BY_ID.V01;
+    const built = getBuiltTrackCurve(st.trackId);
 
-      // Sync rival 3D rigs
-      for (const [id, rig] of this.rigs.entries()) {
-        const c = this.interpCars.get(id);
-        if (!c) continue;
-        rig.group.visible = !c.eliminated;
-        rig.group.position.set(c.x, c.y, c.z);
-        rig.group.rotation.y = c.yaw;
-        rig.shieldMesh.visible = c.shield;
-        for (const fl of rig.nitroFlames) fl.visible = c.nitro;
-        for (const sp of rig.sparkPoints) sp.visible = c.drift && c.driftTier > 0;
-      }
-      for (const m of this.dropMeshes.values()) {
-        m.rotation.y += dt * 2.2;
-      }
+    const speedKmh = st.mySpeedKmh;
+    this.roadScroll += (speedKmh * 0.055 + 0.6) * dt;
+    if (st.rainIntensity > 0.2) this.wiperPhase += dt * 4.6;
 
-      // Place 1st-person driver camera inside cockpit/handlebars!
-      const isMoped = VEHICLES_BY_ID[st.myVehicleId]?.isMoped;
-      const eyeH = isMoped ? 1.82 : 1.56;
-      const fwdX = Math.sin(me.yaw);
-      const fwdZ = Math.cos(me.yaw);
-      this.camera.position.set(me.x + fwdX * 0.45, me.y + eyeH, me.z + fwdZ * 0.45);
-      this.camera.lookAt(me.x + fwdX * 36, me.y + eyeH - 0.55, me.z + fwdZ * 36);
-      // Dynamic FOV surge on Nitro Boost!
-      const targetFov = st.myNitroActive ? 78 : 64 + Math.min(6, speedKmh / 45);
-      this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 7);
-      this.camera.updateProjectionMatrix();
-      this.camera.rotation.z += (isMoped ? -this.localSteer * 0.14 : -this.localSteer * 0.03);
+    // Sample upcoming track curvature for authentic curving 2.5D perspective road!
+    let targetCurve = 0;
+    if (me) {
+      const curT = ((me.progress % 1) + 1) % 1;
+      const tan0 = built.curve.getTangentAt(curT);
+      const tan1 = built.curve.getTangentAt((curT + 0.045) % 1);
+      const cross = tan0.x * tan1.z - tan0.z * tan1.x;
+      targetCurve = Math.max(-1.3, Math.min(1.3, cross * 2.8));
+    }
+    this.smoothCurve += (targetCurve - this.smoothCurve) * Math.min(1, dt * 4.5);
 
-      this.renderer.render(this.scene, this.camera);
+    const isMoped = vSpec.isMoped;
+    const horizonY = h * (isMoped ? 0.43 : 0.37);
+
+    // ─── LAYER 1: SKY GRADIENT + REAL SCROLLING PAINTED HORIZON BACKDROP ───
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, tSpec.skyTop);
+    skyGrad.addColorStop(1, tSpec.skyHorizon);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, horizonY + 8);
+
+    const backdropImg = getImage(`/lumba-santai/backdrops/${st.trackId}.webp`);
+    if (backdropImg) {
+      const panoH = Math.round(horizonY * 0.86);
+      const panoW = Math.round(panoH * (backdropImg.naturalWidth / backdropImg.naturalHeight));
+      const panSpeed = ((me?.yaw ?? 0) * 190 - this.smoothCurve * 45);
+      const offsetX = -(((panSpeed % panoW) + panoW) % panoW);
+      const drawY = horizonY - panoH + 6;
+      for (let x = offsetX; x < w; x += panoW) {
+        ctx.drawImage(backdropImg, x, drawY, panoW + 1, panoH);
+      }
+      // Soft atmospheric feather at top edge of panorama so it blends seamlessly into skyTop
+      const topBlend = ctx.createLinearGradient(0, drawY, 0, drawY + 26);
+      topBlend.addColorStop(0, tSpec.skyTop);
+      topBlend.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = topBlend;
+      ctx.fillRect(0, drawY, w, 26);
     }
 
-    // ─── LAYER 2: 2D Malaysian Cockpit / Handlebar + VFX Overlay ────
-    const ctx = this.ctx;
-    ctx.clearRect(0, 0, w, h);
-
-    if (this.liteMode && st) {
-      this.drawLiteRoadBackground(ctx, w, h, st);
+    // Victory / Final Lap Sky Fireworks!
+    if (st.myLap >= st.totalLaps || st.myFinished) {
+      this.drawSkyFireworks(ctx, w, horizonY, now);
     }
 
-    if (!st) return;
+    // ─── LAYER 2: 60 FPS CURVED 2.5D PERSPECTIVE ROAD + CHEVRONS + PROPS ───
+    const playerLatNorm = me ? this.computeMyLateralNorm(built, me) : 0;
+    this.drawPerspectiveRoad(ctx, w, h, horizonY, st, tSpec, playerLatNorm, now);
 
-    // Raindrops & sweeping windshield wipers on Monsoon Rain circuits!
+    // ─── LAYER 3: REAL ILLUSTRATED RIVAL SPRITES, MYSTERY CUBES & DURIANS ───
+    if (me) {
+      this.drawRoadObjectsAndRivals(ctx, w, h, horizonY, st, me, playerLatNorm, now);
+    }
+
+    // ─── LAYER 4: MONSOON RAIN STREAKS & WIPERS (BEHIND COCKPIT FRAME) ───
     if (st.rainIntensity > 0.2) {
-      this.drawRainAndWipers(ctx, w, h, st.rainIntensity, VEHICLES_BY_ID[st.myVehicleId].isMoped, now);
+      this.drawRainAndWipers(ctx, w, h, st.rainIntensity, isMoped, now);
     }
 
-    // Golden fiery screen-edge Nitro wind streaks
+    // Nitro golden edge speed streaks & Shield cyan shimmer
     if (st.myNitroActive) {
       this.drawNitroEdgeStreaks(ctx, w, h, now);
     }
-
-    // Touch 'n Go cyan translucent Shield dome shimmer
     if (st.myShieldSec > 0) {
-      const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.25, w * 0.5, h * 0.5, w * 0.62);
-      grad.addColorStop(0, 'rgba(0,212,255,0)');
-      grad.addColorStop(1, 'rgba(0,212,255,0.28)');
-      ctx.fillStyle = grad;
+      const shGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.24, w * 0.5, h * 0.5, w * 0.62);
+      shGrad.addColorStop(0, 'rgba(0,212,255,0)');
+      shGrad.addColorStop(1, 'rgba(0,212,255,0.32)');
+      ctx.fillStyle = shGrad;
       ctx.fillRect(0, 0, w, h);
     }
-
-    // High-Beam Flash white blinding strobe!
     if (st.myBlindedSec > 0) {
-      const alphaFlash = Math.min(0.72, st.myBlindedSec * 0.28) * (0.75 + Math.sin(now * 0.03) * 0.25);
-      ctx.fillStyle = `rgba(255,255,245,${alphaFlash})`;
+      const fa = Math.min(0.75, st.myBlindedSec * 0.3) * (0.75 + Math.sin(now * 0.03) * 0.25);
+      ctx.fillStyle = `rgba(255,255,245,${fa})`;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Draw Bespoke Right-Hand-Drive Car Cockpit OR Moped Handlebars!
-    const vSpec = VEHICLES_BY_ID[st.myVehicleId] ?? VEHICLES_BY_ID.V01;
-    if (vSpec.isMoped) {
-      this.drawMopedHandlebars(ctx, w, h, st, me, now);
-    } else {
-      this.drawCarCockpit(ctx, w, h, st, me, now);
-    }
+    // ─── LAYER 5: LIVE REARVIEW / SIDE MIRRORS + REAL ILLUSTRATED COCKPIT ARTWORK ───
+    this.drawCockpitAndMirrors(ctx, w, h, st, me, vSpec.isMoped, now);
 
-    // Victory Confetti Shower when finished!
+    // Victory Confetti Shower
     if (st.myFinished) {
       this.drawVictoryConfetti(ctx, w, h, now);
     }
   };
 
-  private drawLiteRoadBackground(ctx: CanvasRenderingContext2D, w: number, h: number, st: LumbaSantaiPhoneState) {
-    const spec = TRACKS_BY_ID[st.trackId];
-    const horizon = h * 0.46;
-    const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-    sky.addColorStop(0, spec.skyTop);
-    sky.addColorStop(1, spec.skyHorizon);
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, horizon);
+  private computeMyLateralNorm(built: ReturnType<typeof getBuiltTrackCurve>, me: InterpCar): number {
+    const curT = ((me.progress % 1) + 1) % 1;
+    const pt = built.curve.getPointAt(curT);
+    const tan = built.curve.getTangentAt(curT).normalize();
+    const rightX = -tan.z;
+    const rightZ = tan.x;
+    const lat = (me.x - pt.x) * rightX + (me.z - pt.z) * rightZ;
+    return Math.max(-1, Math.min(1, lat / (built.spec.roadWidth * 0.5)));
+  }
 
-    ctx.fillStyle = spec.groundColor;
-    ctx.fillRect(0, horizon, w, h - horizon);
+  private projectRoadPoint(
+    w: number,
+    h: number,
+    horizonY: number,
+    depth01: number, // 0 = horizon, 1 = bottom of screen
+    laneNorm: number, // -1..+1 relative to road half-width
+    playerLatNorm: number,
+  ) {
+    const p = Math.max(0.01, Math.min(1.15, depth01));
+    const y = horizonY + p * p * (h - horizonY);
+    const roadHalfW = w * (0.045 + p * p * 0.52);
+    const curveShift = this.smoothCurve * (1 - p) * (1 - p) * w * 0.24;
+    const camShift = -playerLatNorm * roadHalfW * 0.68;
+    const centerX = w * 0.5 + curveShift + camShift;
+    const x = centerX + laneNorm * roadHalfW;
+    return { x, y, roadHalfW, centerX, scale: p };
+  }
 
-    // Perspective road trapezoid
-    const shift = -this.localSteer * w * 0.14;
-    ctx.fillStyle = spec.roadColor;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.42 + shift, horizon);
-    ctx.lineTo(w * 0.58 + shift, horizon);
-    ctx.lineTo(w * 0.92, h);
-    ctx.lineTo(w * 0.08, h);
-    ctx.closePath();
-    ctx.fill();
+  private drawPerspectiveRoad(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    horizonY: number,
+    st: LumbaSantaiPhoneState,
+    tSpec: (typeof TRACKS_BY_ID)[LumbaTrackId],
+    playerLatNorm: number,
+    now: number,
+  ) {
+    const strips = 48;
+    const roadBase = tSpec.roadColor;
+    const isWet = tSpec.surface === 'wet';
+    const isMud = tSpec.surface === 'mud';
+    const isBrick = tSpec.surface === 'brick';
 
-    // Scrolling green boost chevrons
-    for (let i = 0; i < 6; i++) {
-      const p = ((this.roadScroll * 0.45 + i / 6) % 1);
-      const y = horizon + p * p * (h - horizon);
-      const rw = (w * 0.06 + p * p * w * 0.24);
-      const cx = w * 0.5 + shift * (1 - p);
-      ctx.strokeStyle = 'rgba(74, 222, 128, 0.72)';
+    for (let i = 0; i < strips; i++) {
+      const p0 = i / strips;
+      const p1 = (i + 1) / strips;
+      const r0 = this.projectRoadPoint(w, h, horizonY, p0, 0, playerLatNorm);
+      const r1 = this.projectRoadPoint(w, h, horizonY, p1, 0, playerLatNorm);
+
+      // Perspective z-distance for alternating rumble strip band
+      const zWorld = 1 / Math.max(0.04, p0);
+      const band = Math.floor(zWorld * 0.75 + this.roadScroll * 1.45) % 2 === 0;
+
+      // Ground / Shoulder
+      ctx.fillStyle = band ? tSpec.groundColor : this.shadeHex(tSpec.groundColor, 14);
+      ctx.fillRect(0, r0.y, w, Math.ceil(r1.y - r0.y) + 1);
+
+      // Kerb / Barrier outer strips
+      const k0 = r0.roadHalfW * 1.12;
+      const k1 = r1.roadHalfW * 1.12;
+      ctx.fillStyle = band ? tSpec.kerbA : tSpec.kerbB;
+      ctx.beginPath();
+      ctx.moveTo(r0.centerX - k0, r0.y);
+      ctx.lineTo(r0.centerX + k0, r0.y);
+      ctx.lineTo(r1.centerX + k1, r1.y + 1);
+      ctx.lineTo(r1.centerX - k1, r1.y + 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Road Surface
+      const surfaceCol = isMud
+        ? band ? '#7C4523' : '#6D3B1E'
+        : isBrick
+          ? band ? '#6B382E' : '#5E3027'
+          : band ? roadBase : this.shadeHex(roadBase, 8);
+      ctx.fillStyle = surfaceCol;
+      ctx.beginPath();
+      ctx.moveTo(r0.centerX - r0.roadHalfW, r0.y);
+      ctx.lineTo(r0.centerX + r0.roadHalfW, r0.y);
+      ctx.lineTo(r1.centerX + r1.roadHalfW, r1.y + 1);
+      ctx.lineTo(r1.centerX - r1.roadHalfW, r1.y + 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Wet neon reflection sheen on monsoon / city twilight tracks
+      if (isWet && i > 6) {
+        ctx.fillStyle = band ? 'rgba(56,189,248,0.08)' : 'rgba(250,204,21,0.06)';
+        ctx.beginPath();
+        ctx.moveTo(r0.centerX - r0.roadHalfW * 0.72, r0.y);
+        ctx.lineTo(r0.centerX + r0.roadHalfW * 0.72, r0.y);
+        ctx.lineTo(r1.centerX + r1.roadHalfW * 0.72, r1.y + 1);
+        ctx.lineTo(r1.centerX - r1.roadHalfW * 0.72, r1.y + 1);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Dashed Lane Markings + Outer White Lines
+      if (band && !isMud) {
+        ctx.fillStyle = 'rgba(248,250,252,0.65)';
+        for (const lf of [-0.33, 0.33]) {
+          const lx0 = r0.centerX + lf * r0.roadHalfW;
+          const lx1 = r1.centerX + lf * r1.roadHalfW;
+          const lw0 = Math.max(1, r0.roadHalfW * 0.025);
+          const lw1 = Math.max(1.5, r1.roadHalfW * 0.025);
+          ctx.beginPath();
+          ctx.moveTo(lx0 - lw0, r0.y);
+          ctx.lineTo(lx0 + lw0, r0.y);
+          ctx.lineTo(lx1 + lw1, r1.y + 1);
+          ctx.lineTo(lx1 - lw1, r1.y + 1);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+
+    // Glowing Neon Green Floor Boost Chevrons (>>>) matching all 3 gameplay videos!
+    for (let ci = 0; ci < 5; ci++) {
+      const p = ((this.roadScroll * 0.34 + ci / 5) % 1);
+      if (p < 0.1) continue;
+      const pt = this.projectRoadPoint(w, h, horizonY, p, 0, playerLatNorm);
+      const cw = pt.roadHalfW * 0.36;
+      const ch = 6 + p * 18;
+      ctx.save();
+      ctx.strokeStyle = `rgba(74, 222, 128, ${0.42 + p * 0.45})`;
+      ctx.shadowColor = '#22C55E';
+      ctx.shadowBlur = 10;
       ctx.lineWidth = 2 + p * 4;
       ctx.beginPath();
-      ctx.moveTo(cx - rw * 0.5, y + 6 * p);
-      ctx.lineTo(cx, y - 8 * p);
-      ctx.lineTo(cx + rw * 0.5, y + 6 * p);
+      ctx.moveTo(pt.x - cw * 0.5, pt.y + ch * 0.4);
+      ctx.lineTo(pt.x, pt.y - ch * 0.5);
+      ctx.lineTo(pt.x + cw * 0.5, pt.y + ch * 0.4);
       ctx.stroke();
+      ctx.restore();
     }
+
+    // Roadside Iconic Scenery Props rushing past (Stalls / Lanterns / Palms / Streetlamps)
+    for (let pi = 0; pi < 6; pi++) {
+      const p = ((this.roadScroll * 0.28 + pi / 6) % 1);
+      if (p < 0.08) continue;
+      for (const side of [-1, 1] as const) {
+        const pt = this.projectRoadPoint(w, h, horizonY, p, side * 1.32, playerLatNorm);
+        const s = 14 + p * 74;
+        if (tSpec.landmark === 'kampung-sawit' || tSpec.landmark === 'langkawi-eagle') {
+          // Palm tree silhouette
+          ctx.fillStyle = '#5C2D16';
+          ctx.fillRect(pt.x - s * 0.06, pt.y - s, s * 0.12, s);
+          ctx.fillStyle = '#15803D';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y - s, s * 0.42, Math.PI, 0);
+          ctx.fill();
+        } else if (tSpec.landmark === 'kl-pasar' || tSpec.landmark === 'jonker-street') {
+          // Glowing Pasar Malam / Jonker Red Lantern stall
+          const col = tSpec.landmark === 'jonker-street' ? '#DC2626' : pi % 2 === 0 ? '#F59E0B' : '#0284C7';
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(pt.x - s * 0.55, pt.y - s * 0.45);
+          ctx.lineTo(pt.x, pt.y - s * 0.85);
+          ctx.lineTo(pt.x + s * 0.55, pt.y - s * 0.45);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+          ctx.fillRect(pt.x - s * 0.4, pt.y - s * 0.45, s * 0.8, s * 0.45);
+        } else {
+          // Highway glowing streetlamp + chevron board
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(pt.x - s * 0.04, pt.y - s, s * 0.08, s);
+          ctx.fillStyle = '#FEF08A';
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y - s, s * 0.12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Overhead Color-Coded Malaysian Toll Plaza Gantry on KL Expressway (T05) when approaching t ≈ 0.48!
+    const me = this.interpCars.get(st.myId);
+    if (me && tSpec.hasTollPlaza) {
+      const curT = ((me.progress % 1) + 1) % 1;
+      const distToll = ((0.48 - curT + 1) % 1);
+      if (distToll > 0.002 && distToll < 0.14) {
+        const depth = 1 - distToll / 0.14;
+        this.drawOverheadTollGantry(ctx, w, h, horizonY, depth, playerLatNorm);
+      }
+    }
+
+    // Overhead Illuminated FINISH / VICTORY Archway when approaching Start/Finish line!
+    if (me) {
+      const curT = ((me.progress % 1) + 1) % 1;
+      const distFin = ((1.0 - curT) % 1);
+      if (distFin > 0.002 && distFin < 0.12) {
+        const depth = 1 - distFin / 0.12;
+        this.drawFinishArchway(ctx, w, h, horizonY, depth, playerLatNorm, st.myLap >= st.totalLaps, now);
+      }
+    }
+  }
+
+  private drawOverheadTollGantry(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    horizonY: number,
+    depth: number,
+    playerLatNorm: number,
+  ) {
+    const pt = this.projectRoadPoint(w, h, horizonY, depth, 0, playerLatNorm);
+    const gw = pt.roadHalfW * 2.25;
+    const gh = 22 + depth * 95;
+    const gy = pt.y - gh;
+    const x0 = pt.centerX - gw * 0.5;
+
+    ctx.save();
+    // Pillars
+    ctx.fillStyle = '#334155';
+    for (const frac of [0, 0.25, 0.5, 0.75, 1]) {
+      ctx.fillRect(x0 + gw * frac - 3 * depth, gy, 6 * depth, gh);
+    }
+    // Overhead beam
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(x0, gy - 12 * depth, gw, 26 * depth);
+    // 4 Authentic Malaysian Toll Lane Signs!
+    const signs = [
+      { label: 'SMARTTAG', bg: '#FACC15', fg: '#0F172A' },
+      { label: "TOUCH 'N GO", bg: '#0284C7', fg: '#FFFFFF' },
+      { label: 'RFID', bg: '#EA580C', fg: '#FFFFFF' },
+      { label: 'TUNAI', bg: '#16A34A', fg: '#FFFFFF' },
+    ];
+    signs.forEach((s, idx) => {
+      const sw = gw * 0.22;
+      const sx = x0 + gw * (0.015 + idx * 0.25);
+      const sh = Math.max(8, 18 * depth);
+      ctx.fillStyle = s.bg;
+      ctx.fillRect(sx, gy - 8 * depth, sw, sh);
+      if (depth > 0.28) {
+        ctx.fillStyle = s.fg;
+        ctx.font = `900 ${Math.max(7, Math.round(10 * depth))}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(s.label, sx + sw * 0.5, gy - 8 * depth + sh * 0.5);
+      }
+    });
+    ctx.restore();
+  }
+
+  private drawFinishArchway(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    horizonY: number,
+    depth: number,
+    playerLatNorm: number,
+    isFinalLap: boolean,
+    now: number,
+  ) {
+    const pt = this.projectRoadPoint(w, h, horizonY, depth, 0, playerLatNorm);
+    const gw = pt.roadHalfW * 2.2;
+    const gh = 26 + depth * 110;
+    const gy = pt.y - gh;
+    const x0 = pt.centerX - gw * 0.5;
+
+    ctx.save();
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(x0, gy, 8 * depth, gh);
+    ctx.fillRect(x0 + gw - 8 * depth, gy, 8 * depth, gh);
+    ctx.fillRect(x0, gy, gw, 24 * depth);
+    ctx.strokeStyle = Math.sin(now * 0.015) > 0 ? '#00D4FF' : '#EC4899';
+    ctx.lineWidth = Math.max(2, 4 * depth);
+    ctx.strokeRect(x0, gy, gw, 24 * depth);
+    if (depth > 0.24) {
+      ctx.fillStyle = '#FFC83D';
+      ctx.font = `900 ${Math.max(8, Math.round(14 * depth))}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        isFinalLap ? 'LUMBA SANTAI · VICTORY / FINISH!' : 'LUMBA SANTAI · START / FINISH',
+        pt.centerX,
+        gy + 12 * depth,
+      );
+    }
+    ctx.restore();
+  }
+
+  private drawRoadObjectsAndRivals(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    horizonY: number,
+    st: LumbaSantaiPhoneState,
+    me: InterpCar,
+    playerLatNorm: number,
+    now: number,
+  ) {
+    const built = getBuiltTrackCurve(st.trackId);
+    const roadHalf = built.spec.roadWidth * 0.5;
+    const fwdX = Math.sin(me.yaw);
+    const fwdZ = Math.cos(me.yaw);
+    const rightX = -fwdZ;
+    const rightZ = fwdX;
+
+    type DrawEntry = { dist: number; draw: () => void };
+    const entries: DrawEntry[] = [];
+
+    // 1) Floating Holographic '?' Mystery Cubes & Spiky Durian Bombs
+    for (const d of st.drops) {
+      if (!d.active) continue;
+      const dx = d.x - me.x;
+      const dz = d.z - me.z;
+      const along = dx * fwdX + dz * fwdZ;
+      if (along < 3.5 || along > 88) continue;
+      const lat = dx * rightX + dz * rightZ;
+      const depth = Math.max(0.06, Math.min(1.0, 1 - along / 90));
+      const laneNorm = Math.max(-1.1, Math.min(1.1, playerLatNorm + lat / roadHalf));
+
+      entries.push({
+        dist: along,
+        draw: () => {
+          const pt = this.projectRoadPoint(w, h, horizonY, depth, laneNorm, playerLatNorm);
+          const sz = 14 + depth * 38;
+          const bob = Math.sin(now * 0.006 + d.id) * 4 * depth;
+          ctx.save();
+          if (d.kind === 'box') {
+            // Glowing holographic purple/cyan '?' cube matching all 3 videos!
+            const grad = ctx.createLinearGradient(pt.x - sz * 0.5, pt.y - sz, pt.x + sz * 0.5, pt.y);
+            grad.addColorStop(0, 'rgba(56,189,248,0.88)');
+            grad.addColorStop(1, 'rgba(168,85,247,0.88)');
+            ctx.fillStyle = grad;
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = Math.max(1.5, 2.5 * depth);
+            ctx.shadowColor = '#00D4FF';
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.roundRect(pt.x - sz * 0.5, pt.y - sz + bob, sz, sz, 6 * depth);
+            ctx.fill();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `900 ${Math.round(sz * 0.7)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('?', pt.x, pt.y - sz * 0.5 + bob);
+          } else {
+            // Spiky golden-green Durian Bomb!
+            ctx.fillStyle = '#84CC16';
+            ctx.strokeStyle = '#FACC15';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y - sz * 0.45, sz * 0.44, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.font = `${Math.round(sz * 0.72)}px system-ui, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🥭', pt.x, pt.y - sz * 0.45);
+          }
+          ctx.restore();
+        },
+      });
+    }
+
+    // 2) Real Illustrated Rival Vehicle Cutout Sprites (Rear / 3/4-Rear from Turnaround Sheets!)
+    for (const c of this.interpCars.values()) {
+      if (c.id === st.myId || c.eliminated) continue;
+      const dx = c.x - me.x;
+      const dz = c.z - me.z;
+      const along = dx * fwdX + dz * fwdZ;
+      if (along < 3.0 || along > 92) continue;
+      const lat = dx * rightX + dz * rightZ;
+      const depth = Math.max(0.06, Math.min(1.02, 1 - along / 94));
+      const laneNorm = Math.max(-1.15, Math.min(1.15, playerLatNorm + lat / roadHalf));
+
+      entries.push({
+        dist: along,
+        draw: () => {
+          const pt = this.projectRoadPoint(w, h, horizonY, depth, laneNorm, playerLatNorm);
+          const vSpec = VEHICLES_BY_ID[c.vehicleId] ?? VEHICLES_BY_ID.V01;
+          const use34 = c.drift || Math.abs(lat) > 2.4;
+          const sprite = getImage(
+            `/lumba-santai/sprites/${c.vehicleId}_${use34 ? 'rear34' : 'rear'}.png`,
+          );
+          const drawH = (vSpec.isMoped ? 34 : 38) + depth * depth * (vSpec.isMoped ? 132 : 148);
+          const aspect = sprite ? sprite.naturalWidth / sprite.naturalHeight : 1.35;
+          const drawW = drawH * aspect;
+
+          ctx.save();
+          // Ground contact shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.48)';
+          ctx.beginPath();
+          ctx.ellipse(pt.x, pt.y + 2, drawW * 0.45, drawH * 0.12, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Drift magenta/amber/cyan spark trails behind tires!
+          if (c.drift && c.driftTier > 0) {
+            const spCol = c.driftTier === 3 ? '#22D3EE' : c.driftTier === 2 ? '#EC4899' : '#FACC15';
+            ctx.fillStyle = spCol;
+            ctx.shadowColor = spCol;
+            ctx.shadowBlur = 10;
+            for (let s = 0; s < 6; s++) {
+              const sx = pt.x + ((s - 2.5) * drawW * 0.16) + Math.sin(now * 0.03 + s) * 8;
+              const sy = pt.y - 4 - ((now * 0.06 + s * 9) % 16);
+              ctx.fillRect(sx, sy, 4 * depth + 2, 2.5 * depth + 1);
+            }
+            ctx.shadowBlur = 0;
+          }
+
+          // Twin fiery nitro exhaust flames!
+          if (c.nitro) {
+            ctx.fillStyle = '#FF7A1A';
+            ctx.shadowColor = '#FACC15';
+            ctx.shadowBlur = 12;
+            const fLen = (14 + Math.sin(now * 0.05) * 6) * depth;
+            for (const fx of vSpec.isMoped ? [0] : [-drawW * 0.22, drawW * 0.22]) {
+              ctx.beginPath();
+              ctx.ellipse(pt.x + fx, pt.y - drawH * 0.16, 4 + 5 * depth, fLen * 0.4, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+          }
+
+          // Draw real transparent Turnaround Vehicle Sprite!
+          if (sprite) {
+            ctx.translate(pt.x, pt.y);
+            // Flip 3/4 rear sprite cleanly when car sits on right flank / drifts right!
+            const flipX = use34 && (lat > 0 || c.steer > 0.2) ? -1 : 1;
+            ctx.scale(flipX, 1);
+            ctx.drawImage(sprite, -drawW * 0.5, -drawH, drawW, drawH);
+          }
+
+          // Touch 'n Go translucent cyan shield bubble
+          if (c.shield) {
+            ctx.strokeStyle = '#00D4FF';
+            ctx.fillStyle = 'rgba(0,212,255,0.22)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.ellipse(0, -drawH * 0.5, drawW * 0.56, drawH * 0.58, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        },
+      });
+    }
+
+    // Painter's algorithm: far -> near
+    entries.sort((a, b) => b.dist - a.dist);
+    for (const e of entries) e.draw();
+  }
+
+  private getChasingRivals(st: LumbaSantaiPhoneState, me?: InterpCar) {
+    if (!me) return [];
+    const fwdX = Math.sin(me.yaw);
+    const fwdZ = Math.cos(me.yaw);
+    const rightX = -fwdZ;
+    const rightZ = fwdX;
+    const behind: { lat: number; dist: number; vehicleId: LumbaVehicleId }[] = [];
+
+    for (const c of this.interpCars.values()) {
+      if (c.id === st.myId || c.eliminated) continue;
+      const dx = c.x - me.x;
+      const dz = c.z - me.z;
+      const along = dx * fwdX + dz * fwdZ;
+      if (along < -2.2 && along > -58) {
+        const lat = dx * rightX + dz * rightZ;
+        behind.push({ lat, dist: -along, vehicleId: c.vehicleId });
+      }
+    }
+    return behind.sort((a, b) => b.dist - a.dist);
+  }
+
+  private drawMirrorBox(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    mw: number,
+    mh: number,
+    st: LumbaSantaiPhoneState,
+    rivals: { lat: number; dist: number; vehicleId: LumbaVehicleId }[],
+    now: number,
+  ) {
+    const tSpec = TRACKS_BY_ID[st.trackId];
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, mw, mh, 8);
+    ctx.clip();
+
+    // Sky + receding road inside mirror
+    ctx.fillStyle = tSpec.skyHorizon;
+    ctx.fillRect(x, y, mw, mh * 0.48);
+    ctx.fillStyle = tSpec.roadColor;
+    ctx.fillRect(x, y + mh * 0.48, mw, mh * 0.52);
+
+    // Draw real Front-View Turnaround Rival Sprites chasing behind!
+    for (const rv of rivals) {
+      const sprite = getImage(`/lumba-santai/sprites/${rv.vehicleId}_front.png`);
+      const sc = Math.max(0.28, Math.min(1.0, 13 / rv.dist));
+      const rx = x + mw * 0.5 - (rv.lat / 9.5) * (mw * 0.36);
+      const ry = y + mh * 0.58 + sc * mh * 0.24;
+      const sh = mh * 0.58 * sc;
+      const sw = sprite ? sh * (sprite.naturalWidth / sprite.naturalHeight) : sh * 1.25;
+      if (sprite) {
+        ctx.drawImage(sprite, rx - sw * 0.5, ry - sh * 0.65, sw, sh);
+      }
+      // Glowing headlights facing us!
+      ctx.fillStyle = '#FEF08A';
+      ctx.fillRect(rx - sw * 0.32, ry - sh * 0.14, 3 * sc + 1, 2.5 * sc + 1);
+      ctx.fillRect(rx + sw * 0.22, ry - sh * 0.14, 3 * sc + 1, 2.5 * sc + 1);
+    }
+
+    if (st.myHighBeamWarn) {
+      ctx.fillStyle = `rgba(255,255,220,${0.38 + Math.sin(now * 0.04) * 0.28})`;
+      ctx.fillRect(x, y, mw, mh);
+    }
+    ctx.restore();
+  }
+
+  private drawCockpitAndMirrors(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+    st: LumbaSantaiPhoneState,
+    me: InterpCar | undefined,
+    isMoped: boolean,
+    now: number,
+  ) {
+    const cockpitImg = getImage(`/lumba-santai/cockpits/${st.myVehicleId}.png`);
+    const chasing = this.getChasingRivals(st, me);
+
+    // Subtle tactile road rumble + steering lean!
+    const rumbleY = st.mySpeedKmh > 15 ? Math.sin(now * 0.045) * (st.myDriftTier > 0 ? 2.2 : 0.9) : 0;
+    const swayX = -this.localSteer * (this.localDrift ? 7 : 3);
+
+    ctx.save();
+    if (isMoped) {
+      // Mopeds (V04 Kapcai / V05 Delivery Scooter): lean smoothly into curves!
+      const drawW = Math.min(w * 0.92, h * 1.95);
+      const drawH = drawW * (420 / 960);
+      const dx = (w - drawW) * 0.5;
+      const dy = h - drawH * 0.94 + rumbleY;
+
+      ctx.translate(w * 0.5, h);
+      ctx.rotate(this.localSteer * 0.14);
+      ctx.translate(-w * 0.5, -h);
+
+      // Draw Live Dual Oval Side Mirrors behind the transparent mirror lenses!
+      const leftChasers = chasing.filter((c) => c.lat <= 2.5);
+      const rightChasers = chasing.filter((c) => c.lat >= -2.5);
+      this.drawMirrorBox(ctx, dx + drawW * 0.09, dy + drawH * 0.05, drawW * 0.15, drawH * 0.22, st, leftChasers, now);
+      this.drawMirrorBox(ctx, dx + drawW * 0.76, dy + drawH * 0.05, drawW * 0.15, drawH * 0.22, st, rightChasers, now);
+
+      if (cockpitImg) {
+        ctx.drawImage(cockpitImg, dx, dy, drawW, drawH);
+      }
+
+      // Live glowing digital KM/H badge right over the moped LCD speedo!
+      const sx = dx + drawW * 0.525;
+      const sy = dy + drawH * 0.42;
+      ctx.fillStyle = 'rgba(8, 20, 42, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(sx - 26, sy - 11, 52, 22, 5);
+      ctx.fill();
+      ctx.fillStyle = st.myNitroActive ? '#FF7A1A' : '#38BDF8';
+      ctx.font = '900 14px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${st.mySpeedKmh}`, sx, sy);
+    } else {
+      // 4-Wheel Malaysian Cars: full edge-to-edge real illustrated cabin!
+      const pad = 10;
+      const dx = -pad + swayX;
+      const dy = -4 + rumbleY;
+      const drawW = w + pad * 2;
+      const drawH = h + 10;
+
+      // Draw Live Rearview Mirror reflection behind the top-center mirror bezel cutout!
+      this.drawMirrorBox(
+        ctx,
+        dx + drawW * 0.425,
+        dy + drawH * 0.005,
+        drawW * 0.155,
+        drawH * 0.095,
+        st,
+        chasing,
+        now,
+      );
+
+      // Draw Real Illustrated Cockpit Frame PNG (with transparent windshield & mirrors!)
+      if (cockpitImg) {
+        ctx.drawImage(cockpitImg, dx, dy, drawW, drawH);
+      }
+
+      // Live glowing digital KM/H pill cleanly over the right-hand instrument cluster!
+      const gx = dx + drawW * 0.725;
+      const gy = dy + drawH * 0.46;
+      ctx.fillStyle = 'rgba(7, 15, 32, 0.9)';
+      ctx.beginPath();
+      ctx.roundRect(gx - 28, gy - 12, 56, 24, 6);
+      ctx.fill();
+      ctx.strokeStyle = st.myNitroActive ? '#FF7A1A' : '#00D4FF';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 13px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${st.mySpeedKmh}`, gx, gy - 1);
+    }
+    ctx.restore();
   }
 
   private drawRainAndWipers(
@@ -421,32 +892,31 @@ export class RacerCockpitCanvas {
     now: number,
   ) {
     ctx.save();
-    ctx.strokeStyle = `rgba(186, 230, 253, ${0.35 * intensity})`;
-    ctx.lineWidth = 1.5;
-    const count = Math.round(48 * intensity);
+    ctx.strokeStyle = `rgba(186, 230, 253, ${0.42 * intensity})`;
+    ctx.lineWidth = 1.6;
+    const count = Math.round(52 * intensity);
     for (let i = 0; i < count; i++) {
       const rx = ((i * 73 + now * 0.18) % (w + 60)) - 30;
-      const ry = ((i * 119 + now * 0.75) % (h * 0.78));
+      const ry = ((i * 119 + now * 0.8) % (h * 0.65));
       ctx.beginPath();
       ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 9, ry + 26);
+      ctx.lineTo(rx - 10, ry + 28);
       ctx.stroke();
     }
 
-    // Animated Dual Windshield Wipers on 4-wheel cars!
     if (!isMoped) {
-      const sweep = Math.sin(this.wiperPhase) * 0.95; // sweeps cleanly across windshield
-      const baseY = h * 0.67;
+      const sweep = Math.sin(this.wiperPhase) * 0.95;
+      const baseY = h * 0.48;
       for (const anchorX of [w * 0.34, w * 0.64]) {
         ctx.save();
         ctx.translate(anchorX, baseY);
         ctx.rotate(-0.55 + sweep * 0.75);
         ctx.strokeStyle = '#0F172A';
-        ctx.lineWidth = 4.5;
+        ctx.lineWidth = 5;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(0, -h * 0.34);
+        ctx.lineTo(0, -h * 0.36);
         ctx.stroke();
         ctx.restore();
       }
@@ -456,16 +926,16 @@ export class RacerCockpitCanvas {
 
   private drawNitroEdgeStreaks(ctx: CanvasRenderingContext2D, w: number, h: number, now: number) {
     ctx.save();
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 16; i++) {
       const side = i % 2 === 0 ? 0 : 1;
-      const y = ((i * 57 + now * 0.12) % h);
-      const len = 36 + ((i * 19) % 45);
+      const y = ((i * 53 + now * 0.14) % h);
+      const len = 42 + ((i * 23) % 52);
       const x = side === 0 ? 0 : w - len;
       const grad = ctx.createLinearGradient(x, y, x + len, y);
-      grad.addColorStop(0, side === 0 ? 'rgba(255,122,26,0.75)' : 'rgba(255,200,61,0)');
-      grad.addColorStop(1, side === 0 ? 'rgba(255,200,61,0)' : 'rgba(255,122,26,0.75)');
+      grad.addColorStop(0, side === 0 ? 'rgba(255,122,26,0.85)' : 'rgba(255,200,61,0)');
+      grad.addColorStop(1, side === 0 ? 'rgba(255,200,61,0)' : 'rgba(255,122,26,0.85)');
       ctx.strokeStyle = grad;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x + len, y);
@@ -474,533 +944,29 @@ export class RacerCockpitCanvas {
     ctx.restore();
   }
 
-  private getChasingRivals(st: LumbaSantaiPhoneState, me?: InterpCar) {
-    if (!me) return [];
-    const fwdX = Math.sin(me.yaw);
-    const fwdZ = Math.cos(me.yaw);
-    const rightX = -fwdZ;
-    const rightZ = fwdX;
-    const behind: { lat: number; dist: number; color: string; isMoped: boolean }[] = [];
-
-    for (const [id, c] of this.interpCars.entries()) {
-      if (id === st.myId || c.eliminated) continue;
-      const dx = c.x - me.x;
-      const dz = c.z - me.z;
-      const along = dx * fwdX + dz * fwdZ;
-      if (along < -2.2 && along > -55) {
-        const lat = dx * rightX + dz * rightZ;
-        behind.push({
-          lat,
-          dist: -along,
-          color: VEHICLES_BY_ID[c.vehicleId]?.primaryColor ?? c.color,
-          isMoped: VEHICLES_BY_ID[c.vehicleId]?.isMoped ?? false,
-        });
-      }
-    }
-    return behind.sort((a, b) => b.dist - a.dist);
-  }
-
-  private drawCarCockpit(
-    ctx: CanvasRenderingContext2D,
-    w: number,
-    h: number,
-    st: LumbaSantaiPhoneState,
-    me: InterpCar | undefined,
-    now: number,
-  ) {
-    const vSpec = VEHICLES_BY_ID[st.myVehicleId] ?? VEHICLES_BY_ID.V01;
-    const props = vSpec.cockpitProps;
-    const dashY = h * 0.67;
-
-    ctx.save();
-
-    // Roof headliner + Left & Right Vehicle-Colored A-Pillars
-    ctx.fillStyle = '#111827';
-    ctx.fillRect(0, 0, w, h * 0.055);
-
-    ctx.fillStyle = vSpec.interiorColor;
-    ctx.strokeStyle = '#0F172A';
-    ctx.lineWidth = 3;
-    // Left A-pillar
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(w * 0.11, 0);
-    ctx.lineTo(w * 0.21, dashY);
-    ctx.lineTo(0, dashY);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Right A-pillar
-    ctx.beginPath();
-    ctx.moveTo(w, 0);
-    ctx.lineTo(w * 0.89, 0);
-    ctx.lineTo(w * 0.79, dashY);
-    ctx.lineTo(w, dashY);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Modified Tuner A-pillar gauge pod!
-    if (props.hasGaugePod) {
-      for (const gy of [h * 0.45, h * 0.56]) {
-        const gx = w * 0.815;
-        ctx.fillStyle = '#0F172A';
+  private drawSkyFireworks(ctx: CanvasRenderingContext2D, w: number, horizonY: number, now: number) {
+    const colors = ['#FFC83D', '#00D4FF', '#EC4899', '#22C55E', '#FF7A1A'];
+    for (let i = 0; i < 4; i++) {
+      const phase = ((now * 0.0012 + i * 0.27) % 1);
+      const cx = w * (0.24 + i * 0.18);
+      const cy = horizonY * (0.35 + (i % 2) * 0.25);
+      const r = phase * 36;
+      const alpha = Math.max(0, 1 - phase);
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.globalAlpha = alpha;
+      for (let j = 0; j < 10; j++) {
+        const a = (j / 10) * Math.PI * 2;
         ctx.beginPath();
-        ctx.arc(gx, gy, 13, 0, Math.PI * 2);
+        ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2.6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#22D3EE';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.strokeStyle = '#EF4444';
-        ctx.beginPath();
-        ctx.moveTo(gx, gy);
-        ctx.lineTo(gx + Math.cos(-1.8 + (st.mySpeedKmh / 210) * 2.8) * 9, gy + Math.sin(-1.8 + (st.mySpeedKmh / 210) * 2.8) * 9);
-        ctx.stroke();
       }
     }
-
-    // Green Probationary 'P' Sticker (bottom-left windshield corner, authentic Malaysian placement!)
-    if (props.hasPSticker) {
-      const px = w * 0.22;
-      const py = dashY - 34;
-      ctx.fillStyle = '#16A34A';
-      ctx.fillRect(px, py, 28, 28);
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(px + 2, py + 2, 24, 24);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 18px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('P', px + 14, py + 15);
-    }
-
-    // SmartTAG Windshield Sensor Sticker (top-right)
-    if (props.hasSmartTag || st.trackId === 'T05') {
-      const sx = w * 0.64;
-      const sy = h * 0.08;
-      ctx.fillStyle = '#E2E8F0';
-      ctx.fillRect(sx, sy, 58, 22);
-      ctx.fillStyle = '#0284C7';
-      ctx.fillRect(sx + 3, sy + 3, 52, 8);
-      ctx.fillStyle = '#FACC15';
-      ctx.font = '900 8px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('SmartTAG', sx + 29, sy + 9);
-    }
-
-    // Live Top-Center Rearview Mirror + Swaying Jalur Gemilang / Pandan Leaves!
-    const mw = Math.min(185, w * 0.25);
-    const mh = 44;
-    const mx = w * 0.5 - mw * 0.5;
-    const my = h * 0.065;
-
-    // Hanging Jalur Gemilang (+ Pandan bundle for Kampung Pickup)
-    ctx.save();
-    ctx.translate(w * 0.5, my + mh);
-    ctx.rotate(this.flagAngle);
-    ctx.strokeStyle = '#94A3B8';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, 14);
-    ctx.stroke();
-
-    if (props.hasPandanLeaves) {
-      // Swaying Pandan Leaf Freshener bundle!
-      ctx.fillStyle = '#22C55E';
-      for (const a of [-0.32, -0.1, 0.12, 0.34]) {
-        ctx.save();
-        ctx.translate(-12, 12);
-        ctx.rotate(a);
-        ctx.fillRect(-3, 0, 6, 30);
-        ctx.restore();
-      }
-    }
-
-    // Mini Malaysian Flag (Jalur Gemilang)
-    const fx = props.hasPandanLeaves ? 2 : -11;
-    const fy = 13;
-    const fw = 22;
-    const fh = 32;
-    for (let s = 0; s < 6; s++) {
-      ctx.fillStyle = s % 2 === 0 ? '#DC2626' : '#FFFFFF';
-      ctx.fillRect(fx + (s * fw) / 6, fy, fw / 6 + 0.5, fh);
-    }
-    ctx.fillStyle = '#1D4ED8';
-    ctx.fillRect(fx, fy, fw * 0.52, fh * 0.48);
-    ctx.fillStyle = '#FACC15';
-    ctx.beginPath();
-    ctx.arc(fx + fw * 0.26, fy + fh * 0.24, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Mirror Housing & Live Chasing Rivals Reflection
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 10);
-    ctx.fillStyle = '#0F172A';
-    ctx.fill();
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = st.myHighBeamWarn && Math.sin(now * 0.03) > 0 ? '#FEF08A' : '#334155';
-    ctx.stroke();
-    ctx.clip();
-
-    const tSpec = TRACKS_BY_ID[st.trackId];
-    ctx.fillStyle = tSpec.skyHorizon;
-    ctx.fillRect(mx, my, mw, mh * 0.48);
-    ctx.fillStyle = tSpec.roadColor;
-    ctx.fillRect(mx, my + mh * 0.48, mw, mh * 0.52);
-
-    const rivalsBehind = this.getChasingRivals(st, me);
-    for (const rv of rivalsBehind) {
-      const scale = Math.max(0.25, Math.min(1, 14 / rv.dist));
-      const rx = mx + mw * 0.5 - (rv.lat / 10) * (mw * 0.36);
-      const ry = my + mh * 0.52 + scale * 10;
-      const cw = (rv.isMoped ? 10 : 22) * scale;
-      const ch = (rv.isMoped ? 12 : 13) * scale;
-      ctx.fillStyle = rv.color;
-      ctx.fillRect(rx - cw * 0.5, ry - ch * 0.5, cw, ch);
-      // Bright headlights facing us in mirror!
-      ctx.fillStyle = '#FEF08A';
-      ctx.fillRect(rx - cw * 0.35, ry, 3 * scale, 2.5 * scale);
-      ctx.fillRect(rx + cw * 0.2, ry, 3 * scale, 2.5 * scale);
-    }
-
-    if (st.myHighBeamWarn) {
-      ctx.fillStyle = `rgba(255,255,220,${0.35 + Math.sin(now * 0.04) * 0.25})`;
-      ctx.fillRect(mx, my, mw, mh);
-    }
-    ctx.restore();
-
-    // Main Contoured Right-Hand-Drive Dashboard!
-    const dashGrad = ctx.createLinearGradient(0, dashY, 0, h);
-    dashGrad.addColorStop(0, '#1E293B');
-    dashGrad.addColorStop(0.22, '#0F172A');
-    dashGrad.addColorStop(1, '#070B14');
-    ctx.fillStyle = dashGrad;
-    ctx.beginPath();
-    ctx.moveTo(0, dashY + 6);
-    ctx.quadraticCurveTo(w * 0.5, dashY - 12, w, dashY + 6);
-    ctx.lineTo(w, h);
-    ctx.lineTo(0, h);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = vSpec.dashAccent;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Signature Dashboard Props (Left/Center Dash)
-    if (props.hasTissueBox || props.hasCrochetTissue) {
-      const tx = w * 0.31;
-      const ty = dashY - 14;
-      ctx.fillStyle = props.hasCrochetTissue ? '#FDE68A' : '#BAE6FD';
-      ctx.fillRect(tx, ty, 46, 18);
-      ctx.strokeStyle = '#0F172A';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(tx, ty, 46, 18);
-      // Popping white tissue triangle
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.moveTo(tx + 14, ty);
-      ctx.lineTo(tx + 23, ty - 11);
-      ctx.lineTo(tx + 32, ty);
-      ctx.fill();
-    }
-
-    if (props.hasTaxiMeter) {
-      // Iconic Glowing Red LED Taxi Meter (RM 5.20+)
-      const tx = w * 0.45;
-      const ty = dashY - 18;
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(tx, ty, 64, 22);
-      ctx.strokeStyle = '#FACC15';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(tx, ty, 64, 22);
-      ctx.fillStyle = '#EF4444';
-      ctx.font = '900 12px monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const fare = (3.0 + (st.myLap - 1) * 2.2 + st.myDriftScore * 0.002).toFixed(2);
-      ctx.fillText(`RM ${fare}`, tx + 32, ty + 11);
-    }
-
-    if (props.hasCoolingFan) {
-      const fx = w * 0.39;
-      const fy = dashY - 18;
-      ctx.strokeStyle = '#94A3B8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(fx, fy, 13, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.save();
-      ctx.translate(fx, fy);
-      ctx.rotate(now * 0.025);
-      ctx.fillStyle = '#38BDF8';
-      for (let b = 0; b < 3; b++) {
-        ctx.rotate((Math.PI * 2) / 3);
-        ctx.fillRect(-2, -10, 4, 10);
-      }
-      ctx.restore();
-    }
-
-    if (props.hasClipboard) {
-      ctx.save();
-      ctx.translate(w * 0.34, dashY - 4);
-      ctx.rotate(-0.18);
-      ctx.fillStyle = '#92400E';
-      ctx.fillRect(-22, -12, 44, 24);
-      ctx.fillStyle = '#FEF3C7';
-      ctx.fillRect(-18, -8, 36, 17);
-      ctx.restore();
-    }
-
-    // Right-Hand-Drive Instrument Cluster (behind steering wheel at x = 67%!)
-    const wheelX = w * 0.67;
-    const wheelY = h * 0.87;
-    const wheelR = Math.min(h * 0.25, 92);
-
-    // Gauge Binnacle Hood
-    ctx.fillStyle = '#0B1120';
-    ctx.beginPath();
-    ctx.arc(wheelX, dashY + 28, wheelR * 0.92, Math.PI, 0);
-    ctx.fill();
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Digital Speed Readout + Glowing RPM Arc
-    const rpmNorm = Math.min(1, st.mySpeedKmh / 210);
-    ctx.strokeStyle = '#1E293B';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(wheelX, dashY + 28, wheelR * 0.68, Math.PI * 1.12, Math.PI * 1.88);
-    ctx.stroke();
-
-    ctx.strokeStyle = st.myNitroActive ? '#FF7A1A' : vSpec.dashAccent;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(wheelX, dashY + 28, wheelR * 0.68, Math.PI * 1.12, Math.PI * (1.12 + 0.76 * rpmNorm));
-    ctx.stroke();
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 22px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`${st.mySpeedKmh}`, wheelX, dashY + 14);
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '800 9px system-ui, sans-serif';
-    ctx.fillText('KM/H', wheelX, dashY + 30);
-
-    // Animated Right-Hand-Drive Steering Wheel (rotates smoothly with localSteer!)
-    ctx.save();
-    ctx.translate(wheelX, wheelY);
-    ctx.rotate(this.localSteer * 0.72);
-
-    // Outer wheel rim
-    ctx.strokeStyle = '#0F172A';
-    ctx.lineWidth = 18;
-    ctx.beginPath();
-    ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 11;
-    ctx.beginPath();
-    ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Top racing center stripe on wheel
-    ctx.strokeStyle = vSpec.accentColor;
-    ctx.lineWidth = 11;
-    ctx.beginPath();
-    ctx.arc(0, 0, wheelR, -Math.PI * 0.56, -Math.PI * 0.44);
-    ctx.stroke();
-
-    // 3 Spokes
-    ctx.strokeStyle = '#1E293B';
-    ctx.lineWidth = 14;
-    ctx.beginPath();
-    ctx.moveTo(-wheelR + 6, 0);
-    ctx.lineTo(wheelR - 6, 0);
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, wheelR - 6);
-    ctx.stroke();
-
-    // Center Horn Boss + Emblem
-    ctx.fillStyle = '#0F172A';
-    ctx.beginPath();
-    ctx.arc(0, 0, wheelR * 0.34, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#FFC83D';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#FFC83D';
-    ctx.font = '900 9px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(props.wheelEmblem, 0, 0);
-
-    // Gloved Driver Hands at 9 & 3 o'clock!
-    ctx.fillStyle = '#1E293B';
-    ctx.strokeStyle = vSpec.accentColor;
-    ctx.lineWidth = 2;
-    for (const sx of [-1, 1]) {
-      ctx.beginPath();
-      ctx.roundRect(sx * wheelR - 14, -18, 28, 36, 10);
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    ctx.restore();
-  }
-
-  private drawMopedHandlebars(
-    ctx: CanvasRenderingContext2D,
-    w: number,
-    h: number,
-    st: LumbaSantaiPhoneState,
-    me: InterpCar | undefined,
-    now: number,
-  ) {
-    const vSpec = VEHICLES_BY_ID[st.myVehicleId] ?? VEHICLES_BY_ID.V04;
-    const rivalsBehind = this.getChasingRivals(st, me);
-    const tSpec = TRACKS_BY_ID[st.trackId];
-
-    ctx.save();
-    // Lean the entire moped handlebar assembly smoothly into turns!
-    ctx.translate(w * 0.5, h * 0.98);
-    ctx.rotate(this.localSteer * 0.16);
-    ctx.translate(-w * 0.5, -h * 0.98);
-
-    const barY = h * 0.77;
-
-    // Dual Left & Right Round Side Mirrors!
-    for (const side of [-1, 1] as const) {
-      const mx = w * (side === -1 ? 0.28 : 0.72);
-      const my = h * 0.59;
-      // Mirror stalk
-      ctx.strokeStyle = '#1E293B';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(w * (side === -1 ? 0.37 : 0.63), barY);
-      ctx.lineTo(mx, my + 16);
-      ctx.stroke();
-
-      // Mirror oval lens
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(mx, my, 42, 24, side * -0.1, 0, Math.PI * 2);
-      ctx.fillStyle = '#0F172A';
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = st.myHighBeamWarn && Math.sin(now * 0.03) > 0 ? '#FEF08A' : '#334155';
-      ctx.stroke();
-      ctx.clip();
-
-      ctx.fillStyle = tSpec.skyHorizon;
-      ctx.fillRect(mx - 44, my - 26, 88, 24);
-      ctx.fillStyle = tSpec.roadColor;
-      ctx.fillRect(mx - 44, my - 2, 88, 28);
-
-      // Show chasing rivals on matching flank
-      for (const rv of rivalsBehind) {
-        if ((side === -1 && rv.lat > 1.5) || (side === 1 && rv.lat < -1.5)) continue;
-        const sc = Math.max(0.3, Math.min(1, 12 / rv.dist));
-        ctx.fillStyle = rv.color;
-        ctx.fillRect(mx - 10 * sc, my - 2, 20 * sc, 12 * sc);
-        ctx.fillStyle = '#FEF08A';
-        ctx.fillRect(mx - 6 * sc, my + 2, 3 * sc, 3 * sc);
-        ctx.fillRect(mx + 3 * sc, my + 2, 3 * sc, 3 * sc);
-      }
-      ctx.restore();
-    }
-
-    // Tinted Mini Windscreen
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
-    ctx.strokeStyle = '#64748B';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(w * 0.5, barY - 20, w * 0.13, 38, 0, Math.PI, 0);
-    ctx.fill();
-    ctx.stroke();
-
-    // Handlebar Grips + Colored Moped Fairing Body
-    ctx.fillStyle = vSpec.primaryColor;
-    ctx.strokeStyle = '#0F172A';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.24, barY + 12);
-    ctx.quadraticCurveTo(w * 0.5, barY - 26, w * 0.76, barY + 12);
-    ctx.lineTo(w * 0.66, h + 15);
-    ctx.lineTo(w * 0.34, h + 15);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Center Digital LCD Speedometer Cluster
-    ctx.fillStyle = '#0F172A';
-    ctx.beginPath();
-    ctx.roundRect(w * 0.5 - 56, barY - 12, 112, 54, 12);
-    ctx.fill();
-    ctx.strokeStyle = vSpec.dashAccent;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    ctx.fillStyle = '#38BDF8';
-    ctx.font = '900 24px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`${st.mySpeedKmh}`, w * 0.5, barY + 10);
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = '800 9px system-ui, sans-serif';
-    ctx.fillText('KM/H · ' + vSpec.plate, w * 0.5, barY + 29);
-
-    // Malaysian Flag Sticker on Moped Fairing
-    const fx = w * 0.5 - 14;
-    const fy = barY + 46;
-    for (let s = 0; s < 4; s++) {
-      ctx.fillStyle = s % 2 === 0 ? '#DC2626' : '#FFFFFF';
-      ctx.fillRect(fx, fy + s * 4, 28, 4);
-    }
-    ctx.fillStyle = '#1D4ED8';
-    ctx.fillRect(fx, fy, 13, 9);
-
-    // Left-Handlebar Phone GPS Mount
-    ctx.fillStyle = '#0F172A';
-    ctx.beginPath();
-    ctx.roundRect(w * 0.36, barY - 30, 34, 54, 6);
-    ctx.fill();
-    ctx.fillStyle = '#1E3A5F';
-    ctx.fillRect(w * 0.36 + 3, barY - 26, 28, 44);
-    ctx.strokeStyle = '#4ADE80';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.36 + 17, barY + 14);
-    ctx.lineTo(w * 0.36 + 17 - this.localSteer * 7, barY - 18);
-    ctx.stroke();
-
-    // Gloved Hands Gripping Left & Right Handlebars!
-    for (const side of [-1, 1] as const) {
-      const gx = w * (side === -1 ? 0.25 : 0.75);
-      ctx.fillStyle = vSpec.primaryColor;
-      ctx.strokeStyle = vSpec.secondaryColor;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(gx - 28, barY - 8, 56, 34, 14);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   private drawVictoryConfetti(ctx: CanvasRenderingContext2D, w: number, h: number, now: number) {
     const colors = ['#FFC83D', '#00D4FF', '#EC4899', '#22C55E', '#FF7A1A'];
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 40; i++) {
       const x = ((i * 83 + Math.sin(now * 0.002 + i) * 35) % w + w) % w;
       const y = ((i * 41 + now * 0.14) % h);
       ctx.fillStyle = colors[i % colors.length];
@@ -1008,15 +974,18 @@ export class RacerCockpitCanvas {
     }
   }
 
+  private shadeHex(hex: string, delta: number): string {
+    const clean = hex.replace('#', '');
+    if (clean.length !== 6) return hex;
+    const r = Math.min(255, Math.max(0, parseInt(clean.slice(0, 2), 16) + delta));
+    const g = Math.min(255, Math.max(0, parseInt(clean.slice(2, 4), 16) + delta));
+    const b = Math.min(255, Math.max(0, parseInt(clean.slice(4, 6), 16) + delta));
+    return `rgb(${r},${g},${b})`;
+  }
+
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.rafId);
     this.ro.disconnect();
-    this.trackScene?.dispose();
-    this.boxGeo.dispose();
-    this.boxMat.dispose();
-    this.durianGeo.dispose();
-    this.durianMat.dispose();
-    this.renderer?.dispose();
   }
 }

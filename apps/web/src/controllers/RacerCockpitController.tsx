@@ -34,7 +34,6 @@ export function RacerCockpitController({
   const [driftHeld, setDriftHeld] = useState(false);
   const [boostHeld, setBoostHeld] = useState(false);
   const [gyroEnabled, setGyroEnabled] = useState(false);
-  const [liteMode, setLiteMode] = useState(false);
 
   const steerRef = useRef(0);
   const driftRef = useRef(false);
@@ -54,13 +53,12 @@ export function RacerCockpitController({
     }
   };
 
-  // Mount Hybrid 3D/2D Cockpit Canvas during countdown/racing
   const isDrivingPhase = phoneState?.phase === 'countdown' || phoneState?.phase === 'racing';
 
+  // Mount Illustrated 2.5D Artwork Cockpit Canvas during countdown/racing
   useEffect(() => {
     if (!isDrivingPhase || !mountRef.current) return;
     const engine = new RacerCockpitCanvas(mountRef.current);
-    engine.setLiteMode(liteMode);
     cockpitRef.current = engine;
     return () => {
       engine.dispose();
@@ -68,12 +66,7 @@ export function RacerCockpitController({
       lumbaAudio.stopEngine();
       audioStartedRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDrivingPhase]);
-
-  useEffect(() => {
-    cockpitRef.current?.setLiteMode(liteMode);
-  }, [liteMode]);
 
   // Push incoming 20 Hz Host snapshot into cockpit engine, haptics, horn audio, and minimap!
   useEffect(() => {
@@ -91,7 +84,7 @@ export function RacerCockpitController({
       lumbaAudio.updateEngine(phoneState.mySpeedKmh, phoneState.myNitroActive, driftRef.current);
     }
 
-    // Draw Live Top-Left Track Minimap
+    // Draw Neon-Framed Top-Left Track Minimap
     const mini = minimapRef.current;
     if (mini && isDrivingPhase && !phoneState.myFinished) {
       const ctx = mini.getContext('2d');
@@ -99,6 +92,18 @@ export function RacerCockpitController({
         const mw = mini.width;
         const mh = mini.height;
         ctx.clearRect(0, 0, mw, mh);
+
+        // Subtle radar grid
+        ctx.strokeStyle = 'rgba(56,189,248,0.14)';
+        ctx.lineWidth = 1;
+        for (let g = 16; g < mw; g += 16) {
+          ctx.beginPath();
+          ctx.moveTo(g, 0);
+          ctx.lineTo(g, mh);
+          ctx.moveTo(0, g);
+          ctx.lineTo(mw, g);
+          ctx.stroke();
+        }
 
         const built = getBuiltTrackCurve(phoneState.trackId);
         const pad = 10;
@@ -108,7 +113,6 @@ export function RacerCockpitController({
         const offX = (mw - spanX * scale) * 0.5 - built.minX * scale;
         const offZ = (mh - spanZ * scale) * 0.5 - built.minZ * scale;
 
-        // Track outline
         ctx.beginPath();
         built.samples.forEach((s, idx) => {
           const x = s.pos.x * scale + offX;
@@ -117,25 +121,24 @@ export function RacerCockpitController({
           else ctx.lineTo(x, y);
         });
         ctx.closePath();
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(15,23,42,0.85)';
+        ctx.lineWidth = 7;
         ctx.stroke();
-        ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#7DD3FC';
+        ctx.lineWidth = 3;
         ctx.stroke();
 
-        // Rival dots + My glowing orange arrow
         for (const c of phoneState.cars) {
           if (c.eliminated) continue;
           const x = c.x * scale + offX;
           const y = c.z * scale + offZ;
           const isMe = c.id === phoneState.myId;
           ctx.beginPath();
-          ctx.arc(x, y, isMe ? 4.8 : 3.2, 0, Math.PI * 2);
+          ctx.arc(x, y, isMe ? 5 : 3.1, 0, Math.PI * 2);
           ctx.fillStyle = isMe ? '#FF7A1A' : c.color;
           ctx.fill();
           ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = isMe ? 1.8 : 1;
+          ctx.lineWidth = isMe ? 2 : 1;
           ctx.stroke();
         }
       }
@@ -162,7 +165,6 @@ export function RacerCockpitController({
   useEffect(() => {
     if (!gyroEnabled || !isDrivingPhase) return;
     const handleOrient = (e: DeviceOrientationEvent) => {
-      // In landscape, beta controls left/right tilt (-35°..+35°)
       const beta = e.beta ?? 0;
       const sign = rotationDeg === -90 ? -1 : 1;
       const norm = Math.max(-1, Math.min(1, (beta * sign) / 28));
@@ -181,11 +183,8 @@ export function RacerCockpitController({
     const cx = rect.left + rect.width * 0.5;
     const cy = rect.top + rect.height * 0.5;
     let dx = clientX - cx;
-    if (rotationDeg === 90) {
-      dx = clientY - cy;
-    } else if (rotationDeg === -90) {
-      dx = -(clientY - cy);
-    }
+    if (rotationDeg === 90) dx = clientY - cy;
+    else if (rotationDeg === -90) dx = -(clientY - cy);
     const radius = Math.max(36, Math.min(rect.width, rect.height) * 0.44);
     const val = Math.max(-1, Math.min(1, dx / radius));
     steerRef.current = Math.abs(val) < 0.05 ? 0 : val;
@@ -263,10 +262,8 @@ export function RacerCockpitController({
         {/* Right: Selected Vehicle Stats + Special Ability + READY Button */}
         <div className="w-[210px] sm:w-[235px] shrink-0 bg-[#0F172A] border-l-[3px] border-[#00D4FF]/50 p-2.5 flex flex-col justify-between gap-2">
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="font-display font-black text-sm text-[#FFC83D] truncate">
-                {myVeh.name}
-              </span>
+            <div className="font-display font-black text-sm text-[#FFC83D] truncate">
+              {myVeh.name}
             </div>
             <div className="text-[10px] font-bold text-slate-300">
               {myVeh.classLabel} · {myVeh.archetype}
@@ -344,7 +341,7 @@ export function RacerCockpitController({
     );
   }
 
-  // ─── PHASE 2: LIVE 1ST-PERSON LANDSCAPE COCKPIT & TOUCH HUD ──────
+  // ─── PHASE 2: EXACT MOCKUP GLOSSY 1ST-PERSON LANDSCAPE COCKPIT HUD ───
   const heldItem = phoneState.myHeldItem ? LUMBA_ITEMS[phoneState.myHeldItem] : null;
   const nitroReady = phoneState.myNitro >= 22;
   const nitroSegments = Math.round((phoneState.myNitro / 100) * 4);
@@ -354,43 +351,49 @@ export function RacerCockpitController({
       className="relative flex-1 w-full h-full bg-[#0B132B] overflow-hidden select-none touch-none"
       onPointerDown={ensureInteract}
     >
-      {/* Full-Bleed Live Hybrid 3D Road + 2D Malaysian Cockpit/Handlebar Canvas */}
+      {/* Full-Bleed Artwork-First Illustrated 2.5D Road + Real Transparent Cockpit Overlay */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full" />
 
-      {/* ─── TOP-LEFT HUD: MINIMAP (OR TROPHY) + POS + DRIFT POPUP ─── */}
+      {/* ─── TOP-LEFT HUD: NEON-BLUE MINIMAP + ITALIC POS + GLOWING COMBO POPUP ─── */}
       <div className="pointer-events-none absolute top-2 left-2.5 z-10 flex items-start gap-2.5">
-        <div className="w-[82px] h-[82px] rounded-xl border-2 border-[#00D4FF]/80 bg-[#0B132B]/70 backdrop-blur-xs flex items-center justify-center overflow-hidden shadow-lg">
+        <div className="w-[84px] h-[84px] rounded-xl border-[2.5px] border-[#38BDF8] bg-[#0B132B]/72 backdrop-blur-xs flex items-center justify-center overflow-hidden shadow-[0_0_16px_rgba(56,189,248,0.55)]">
           {phoneState.myFinished ? (
             <div className="text-center">
-              <div className="text-4xl leading-none">🏆</div>
-              <div className="text-[9px] font-black text-[#FFC83D] mt-0.5">VICTORY!</div>
+              <div className="text-4xl leading-none drop-shadow-[0_0_10px_#FACC15]">🏆</div>
+              <div className="text-[9px] font-black italic text-[#FFC83D] mt-0.5">VICTORY!</div>
             </div>
           ) : (
-            <canvas ref={minimapRef} width={82} height={82} className="w-full h-full" />
+            <canvas ref={minimapRef} width={84} height={84} className="w-full h-full" />
           )}
         </div>
 
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F172A]/85 border border-white/25 px-2.5 py-0.5 text-xs font-black text-white shadow">
-            <span className="text-slate-300">POS:</span>
-            <span className="text-[#FFC83D] text-sm">
-              {phoneState.myPos}/{phoneState.totalRacers}
+          <div
+            className="inline-flex items-baseline gap-1.5 rounded-md bg-gradient-to-r from-[#0F172A]/92 to-[#1E293B]/80 border border-[#38BDF8]/70 px-2.5 py-0.5 italic font-black text-white shadow-lg"
+            style={{ transform: 'skewX(-10deg)' }}
+          >
+            <span className="text-[11px] tracking-wider text-slate-200">POS:</span>
+            <span className="text-base text-[#FFC83D] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+              {phoneState.myPos}
             </span>
+            <span className="text-xs text-slate-300">/{phoneState.totalRacers}</span>
             {phoneState.mode === 'elimination' && (
-              <span className="ml-1">{'❤️'.repeat(Math.max(0, phoneState.myHearts))}</span>
+              <span className="ml-1 not-italic text-[11px]">
+                {'❤️'.repeat(Math.max(0, phoneState.myHearts))}
+              </span>
             )}
           </div>
 
           {phoneState.popupText && (
             <div
-              className={`font-display font-black text-sm sm:text-base drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] animate-pop ${
+              className={`font-display italic font-black text-sm sm:text-base tracking-wide drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] animate-pop ${
                 phoneState.popupTone === 'warn'
                   ? 'text-red-400'
                   : phoneState.popupTone === 'nitro'
                     ? 'text-[#FF7A1A]'
                     : phoneState.popupTone === 'win'
-                      ? 'text-[#22C55E]'
-                      : 'text-[#FFC83D]'
+                      ? 'text-[#4ADE80]'
+                      : 'text-[#FDE047]'
               }`}
             >
               {phoneState.popupText}
@@ -399,7 +402,7 @@ export function RacerCockpitController({
         </div>
       </div>
 
-      {/* ─── TOP-RIGHT HUD: LAP / TIMER + 4-BAR FLAME NITRO + GYRO/LITE ─── */}
+      {/* ─── TOP-RIGHT HUD: ITALIC LAP + FIERY 4-BAR FLAME NITRO + GYRO ─── */}
       <div className="absolute top-2 right-2.5 z-10 flex flex-col items-end gap-1.5">
         <div className="flex items-center gap-1.5">
           <button
@@ -411,63 +414,61 @@ export function RacerCockpitController({
             className={`px-2 py-0.5 rounded-full border text-[10px] font-black cursor-pointer ${
               gyroEnabled
                 ? 'bg-[#22C55E] text-[#0F172A] border-white'
-                : 'bg-[#0F172A]/80 text-slate-300 border-slate-600'
+                : 'bg-[#0F172A]/82 text-slate-200 border-slate-500'
             }`}
           >
             📱 {gyroEnabled ? 'Gyro ON' : 'Gyro'}
           </button>
-          <button
-            type="button"
-            onClick={() => setLiteMode((v) => !v)}
-            className={`px-2 py-0.5 rounded-full border text-[10px] font-black cursor-pointer ${
-              liteMode
-                ? 'bg-[#FFC83D] text-[#0F172A] border-white'
-                : 'bg-[#0F172A]/80 text-slate-300 border-slate-600'
-            }`}
+
+          <div
+            className="rounded-md bg-gradient-to-r from-[#0F172A]/92 to-[#1E293B]/80 border border-white/35 px-3 py-0.5 italic font-black text-white shadow-lg"
+            style={{ transform: 'skewX(-10deg)' }}
           >
-            ⚡ {liteMode ? 'Lite' : '3D'}
-          </button>
-          <div className="rounded-lg bg-[#0F172A]/88 border border-white/25 px-2.5 py-0.5 text-xs font-black text-white">
             {phoneState.mode === 'drift-jam' ? (
-              <span>
+              <span className="text-xs">
                 ⏱ {Math.floor((phoneState.timeLeftSec ?? 0) / 60)}:
                 {String((phoneState.timeLeftSec ?? 0) % 60).padStart(2, '0')} · 🔥
                 {phoneState.myDriftScore}
               </span>
             ) : (
-              <span>
-                LAP {phoneState.myLap}/{phoneState.totalLaps}
+              <span className="text-xs">
+                LAP <span className="text-sm text-[#FFC83D]">{phoneState.myLap}</span>/{phoneState.totalLaps}
                 {phoneState.myLap === phoneState.totalLaps && phoneState.totalLaps <= 5 && (
-                  <span className="ml-1 text-[#FF7A1A]">FINAL!</span>
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-gradient-to-r from-[#FF7A1A] to-[#EF4444] text-[9px] text-white">
+                    FINAL LAP
+                  </span>
                 )}
               </span>
             )}
           </div>
         </div>
 
-        {/* 4-Segment Flame Nitro Gauge */}
-        <div className="flex items-center gap-1 bg-[#0F172A]/85 border border-[#FF7A1A]/70 rounded-lg px-2 py-1">
+        {/* Fiery Glowing 4-Segment Flame Nitro Bar matching all 9 mockups! */}
+        <div
+          className="flex items-center gap-1 bg-[#0F172A]/88 border-[2px] border-[#F97316] rounded-md px-2 py-1 shadow-[0_0_16px_rgba(249,115,22,0.55)]"
+          style={{ transform: 'skewX(-14deg)' }}
+        >
           {[0, 1, 2, 3].map((seg) => {
             const filled = seg < nitroSegments || phoneState.myNitroActive;
             return (
               <div
                 key={seg}
-                className={`w-6 h-2.5 rounded-xs transition ${
+                className={`w-7 h-3 rounded-[2px] transition ${
                   filled
-                    ? 'bg-gradient-to-r from-[#FF7A1A] to-[#FACC15] shadow-[0_0_8px_#FF7A1A]'
-                    : 'bg-slate-800'
+                    ? 'bg-gradient-to-r from-[#EA580C] via-[#FACC15] to-[#FEF08A] shadow-[0_0_10px_#FF7A1A]'
+                    : 'bg-slate-800/90'
                 }`}
               />
             );
           })}
-          <span className="text-[10px] font-black text-[#FFC83D] ml-0.5">🔥</span>
+          <span className="not-italic text-xs leading-none ml-0.5">🔥</span>
         </div>
       </div>
 
       {/* ─── COUNTDOWN OVERLAY ─── */}
       {phoneState.phase === 'countdown' && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-          <div className="font-display text-8xl font-black text-[#FFC83D] drop-shadow-[0_5px_0_#0F172A]">
+          <div className="font-display italic text-8xl font-black text-[#FFC83D] drop-shadow-[0_6px_0_#0F172A]">
             {phoneState.countdownVal && phoneState.countdownVal > 0 ? phoneState.countdownVal : 'GO!'}
           </div>
         </div>
@@ -489,7 +490,7 @@ export function RacerCockpitController({
         </div>
       ) : (
         <>
-          {/* ─── BOTTOM-LEFT: TRANSLUCENT GLOWING VIRTUAL STEERING WHEEL ─── */}
+          {/* ─── BOTTOM-LEFT: EXACT GLOWING CYAN/AMBER VIRTUAL STEERING WHEEL ─── */}
           <div
             ref={wheelZoneRef}
             onPointerDown={(e) => {
@@ -515,31 +516,58 @@ export function RacerCockpitController({
               setSteerUi(0);
               cockpitRef.current?.setLocalInput(0, driftRef.current);
             }}
-            className="absolute bottom-3 left-3 z-20 w-[132px] h-[132px] sm:w-[146px] sm:h-[146px] flex items-center justify-center cursor-pointer"
+            className="absolute bottom-2.5 left-3 z-20 w-[134px] h-[134px] sm:w-[148px] sm:h-[148px] flex items-center justify-center cursor-pointer"
           >
+            {/* Outer curved directional steering arrows */}
+            <svg viewBox="0 0 140 140" className="pointer-events-none absolute inset-0 w-full h-full">
+              <defs>
+                <linearGradient id="steerGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#38BDF8" />
+                  <stop offset="50%" stopColor="#E0F2FE" />
+                  <stop offset="100%" stopColor="#FACC15" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M 24 44 A 56 56 0 0 1 60 14"
+                fill="none"
+                stroke="#38BDF8"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+              <polygon points="18,48 23,36 31,45" fill="#38BDF8" />
+              <path
+                d="M 80 14 A 56 56 0 0 1 116 44"
+                fill="none"
+                stroke="#FACC15"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+              <polygon points="122,48 109,45 117,36" fill="#FACC15" />
+            </svg>
+
             <div
-              className="w-full h-full rounded-full border-[4px] border-[#00D4FF]/80 bg-[#0F172A]/35 backdrop-blur-[2px] flex items-center justify-center shadow-[0_0_20px_rgba(0,212,255,0.45)] transition-transform duration-75"
-              style={{ transform: `rotate(${steerUi * 52}deg)` }}
+              className="w-[106px] h-[106px] sm:w-[116px] sm:h-[116px] rounded-full bg-[#0F172A]/28 backdrop-blur-[1.5px] flex items-center justify-center shadow-[0_0_24px_rgba(56,189,248,0.55)] transition-transform duration-75"
+              style={{ transform: `rotate(${steerUi * 54}deg)` }}
             >
-              {/* Steering wheel spokes SVG */}
-              <svg viewBox="0 0 100 100" className="w-[82%] h-[82%] opacity-90">
-                <circle cx="50" cy="50" r="42" fill="none" stroke="#38BDF8" strokeWidth="7" />
-                <line x1="10" y1="50" x2="90" y2="50" stroke="#38BDF8" strokeWidth="7" strokeLinecap="round" />
-                <line x1="50" y1="50" x2="50" y2="90" stroke="#38BDF8" strokeWidth="7" strokeLinecap="round" />
-                <circle cx="50" cy="50" r="12" fill="#0F172A" stroke="#FACC15" strokeWidth="3" />
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                <defs>
+                  <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#38BDF8" />
+                    <stop offset="55%" stopColor="#BAE6FD" />
+                    <stop offset="100%" stopColor="#FACC15" />
+                  </linearGradient>
+                </defs>
+                <circle cx="50" cy="50" r="43" fill="none" stroke="url(#rimGrad)" strokeWidth="8" opacity="0.92" />
+                <line x1="12" y1="50" x2="88" y2="50" stroke="url(#rimGrad)" strokeWidth="7" strokeLinecap="round" opacity="0.88" />
+                <line x1="50" y1="50" x2="50" y2="88" stroke="url(#rimGrad)" strokeWidth="7" strokeLinecap="round" opacity="0.88" />
+                <circle cx="50" cy="50" r="14" fill="rgba(15,23,42,0.72)" stroke="#7DD3FC" strokeWidth="3" />
               </svg>
             </div>
-            <span className="pointer-events-none absolute -top-2 left-1 text-[#00D4FF] text-xs font-black">
-              ◀
-            </span>
-            <span className="pointer-events-none absolute -top-2 right-1 text-[#FFC83D] text-xs font-black">
-              ▶
-            </span>
           </div>
 
-          {/* ─── BOTTOM-RIGHT: 3 GLOWING ARCADE BUTTONS (BOOST / DRIFT / ITEM) ─── */}
+          {/* ─── BOTTOM-RIGHT: 3 EXACT GLOSSY ORB BUTTONS (BOOST / DRIFT / ITEM) ─── */}
           <div className="absolute bottom-2.5 right-3 z-20 flex flex-col items-end gap-2">
-            {/* BOOST (Orange Flame) */}
+            {/* TOP ORB: BOOST (Fiery Glossy Red-Orange) */}
             <button
               type="button"
               onPointerDown={(e) => {
@@ -560,67 +588,64 @@ export function RacerCockpitController({
                 boostRef.current = false;
                 setBoostHeld(false);
               }}
-              className={`w-[68px] h-[68px] rounded-full border-[3px] flex flex-col items-center justify-center font-display font-black text-xs transition active:scale-95 cursor-pointer ${
+              className={`w-[66px] h-[66px] rounded-full border-[3px] flex flex-col items-center justify-center font-display italic font-black text-[12px] tracking-wide transition active:scale-95 cursor-pointer ${
                 boostHeld || phoneState.myNitroActive
-                  ? 'bg-gradient-to-br from-[#FF7A1A] to-[#EF4444] text-white border-[#FEF08A] shadow-[0_0_24px_#FF7A1A] scale-105'
+                  ? 'bg-gradient-to-b from-[#FB923C] via-[#EA580C] to-[#9A3412] text-white border-[#FEF08A] shadow-[0_0_28px_#FF7A1A] scale-105'
                   : nitroReady
-                    ? 'bg-gradient-to-br from-[#F97316] to-[#DC2626] text-white border-amber-300 shadow-[0_0_16px_rgba(249,115,22,0.75)]'
-                    : 'bg-slate-900/75 text-slate-400 border-slate-600'
+                    ? 'bg-gradient-to-b from-[#F97316] via-[#EA580C] to-[#9A3412] text-white border-[#FDBA74] shadow-[0_0_18px_rgba(249,115,22,0.8)]'
+                    : 'bg-gradient-to-b from-slate-700/80 to-slate-900/90 text-slate-300 border-slate-500/80'
               }`}
             >
-              <span className="text-base leading-none">🔥</span>
               <span>BOOST</span>
             </button>
 
-            <div className="flex items-center gap-2.5">
-              {/* DRIFT (Cyan Electric) */}
-              <button
-                type="button"
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  ensureInteract();
-                  driftRef.current = true;
-                  setDriftHeld(true);
-                  triggerHaptic(18);
-                }}
-                onPointerUp={() => {
-                  driftRef.current = false;
-                  setDriftHeld(false);
-                }}
-                onPointerLeave={() => {
-                  driftRef.current = false;
-                  setDriftHeld(false);
-                }}
-                className={`w-[70px] h-[70px] rounded-full border-[3px] flex flex-col items-center justify-center font-display font-black text-xs transition active:scale-95 cursor-pointer ${
-                  driftHeld || phoneState.myDriftTier > 0
-                    ? 'bg-gradient-to-br from-[#00D4FF] to-[#2563EB] text-white border-white shadow-[0_0_24px_#00D4FF] scale-105'
-                    : 'bg-gradient-to-br from-[#0284C7]/90 to-[#1D4ED8]/90 text-white border-[#38BDF8] shadow-[0_0_14px_rgba(0,212,255,0.5)]'
-                }`}
-              >
-                <span className="text-base leading-none">🛞</span>
-                <span>DRIFT</span>
-              </button>
+            {/* MIDDLE ORB: DRIFT (Glossy Electric Cyan with Tire Icon) */}
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                ensureInteract();
+                driftRef.current = true;
+                setDriftHeld(true);
+                triggerHaptic(18);
+              }}
+              onPointerUp={() => {
+                driftRef.current = false;
+                setDriftHeld(false);
+              }}
+              onPointerLeave={() => {
+                driftRef.current = false;
+                setDriftHeld(false);
+              }}
+              className={`w-[68px] h-[68px] rounded-full border-[3px] flex flex-col items-center justify-center font-display italic font-black text-[11px] tracking-wide transition active:scale-95 cursor-pointer ${
+                driftHeld || phoneState.myDriftTier > 0
+                  ? 'bg-gradient-to-b from-[#38BDF8] via-[#0284C7] to-[#1E3A8A] text-white border-white shadow-[0_0_28px_#00D4FF] scale-105'
+                  : 'bg-gradient-to-b from-[#38BDF8]/90 via-[#0284C7]/90 to-[#1E40AF]/95 text-white border-[#BAE6FD] shadow-[0_0_16px_rgba(56,189,248,0.65)]'
+              }`}
+            >
+              <span className="not-italic text-base leading-none">🛞</span>
+              <span>DRIFT</span>
+            </button>
 
-              {/* ITEM / HORN (Gold) */}
-              <button
-                type="button"
-                onClick={() => {
-                  ensureInteract();
-                  triggerHaptic(24);
-                  if (heldItem) lumbaAudio.playPickup();
-                  else lumbaAudio.playHorn(phoneState.myVehicleId);
-                  onInput({ gameId: 'lumba-santai', action: 'use-item' });
-                }}
-                className={`w-[72px] h-[72px] rounded-full border-[3px] flex flex-col items-center justify-center font-display font-black text-[11px] transition active:scale-95 cursor-pointer ${
-                  heldItem
-                    ? 'bg-gradient-to-br from-[#FACC15] to-[#D97706] text-[#0F172A] border-white shadow-[0_0_22px_rgba(250,204,21,0.85)]'
-                    : 'bg-gradient-to-br from-[#CA8A04]/85 to-[#854D0E]/90 text-amber-100 border-[#FDE047]'
-                }`}
-              >
-                <span className="text-xl leading-none">{heldItem ? heldItem.emoji : '📣'}</span>
-                <span>{heldItem ? 'ITEM' : 'HORN'}</span>
-              </button>
-            </div>
+            {/* BOTTOM ORB: ITEM / HORN (Rich Golden Glossy Orb) */}
+            <button
+              type="button"
+              onClick={() => {
+                ensureInteract();
+                triggerHaptic(24);
+                if (heldItem) lumbaAudio.playPickup();
+                else lumbaAudio.playHorn(phoneState.myVehicleId);
+                onInput({ gameId: 'lumba-santai', action: 'use-item' });
+              }}
+              className={`w-[70px] h-[70px] rounded-full border-[3px] flex flex-col items-center justify-center font-display italic font-black text-[11px] tracking-wide transition active:scale-95 cursor-pointer ${
+                heldItem
+                  ? 'bg-gradient-to-b from-[#FEF08A] via-[#EAB308] to-[#A16207] text-[#0F172A] border-white shadow-[0_0_24px_rgba(250,204,21,0.9)]'
+                  : 'bg-gradient-to-b from-[#FDE047]/90 via-[#CA8A04]/90 to-[#854D0E]/95 text-[#0F172A] border-[#FEF08A] shadow-[0_0_16px_rgba(234,179,8,0.6)]'
+              }`}
+            >
+              <span className="not-italic text-xl leading-none">{heldItem ? heldItem.emoji : '📣'}</span>
+              <span>{heldItem ? 'ITEM' : 'HORN'}</span>
+            </button>
           </div>
         </>
       )}

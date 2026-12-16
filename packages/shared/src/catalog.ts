@@ -58,9 +58,9 @@ export const GAME_CATALOG: GameMeta[] = [
     id: 'lumba-santai',
     category: 'sports',
     name: 'Lumba Santai',
-    tagline: 'Malaysian Street Racer — TV Overview + Phone 1st-Person Cockpit (16 Circuits)',
+    tagline: 'Malaysian Street Racer — TV Overview + Illustrated 1st-Person Phone Cockpit',
     description:
-      'Race up to 8 friends across 16 iconic Malaysian circuits—from KL Pasar Malam, SmartTAG Toll Plaza & Penang Bridge to Genting Touge, Cameron Highlands, Sepang & Langkawi! Pick from 8 local legends (The King, Retro Saga, Teksi Bermeter, Sporty Kapcai, Makan Go! Scooter, Kampung Durian Pickup, Modified Tuner & Kancil Micro) with authentic right-hand-drive phone cockpits, rearview mirrors, Durian Bombs, Teh Tarik Nitro & High-Beam Flashes!',
+      'Race up to 8 friends across 9 illustrated Malaysian circuits—KL Pasar Malam, SmartTAG Toll Plaza, Sepang F1, Genting Touge, Cameron Highlands, Jonker Street, Penang Bridge, Langkawi & Kampung Sawit! Pick from 8 local legends with authentic illustrated right-hand-drive phone cockpits, rearview mirrors, Durian Bombs, Teh Tarik Nitro & High-Beam Flashes!',
     minPlayers: 1,
     maxPlayers: 8,
     durationLabel: '2–4 min',

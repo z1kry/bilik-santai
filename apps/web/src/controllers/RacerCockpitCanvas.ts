@@ -848,32 +848,54 @@ export class RacerCockpitCanvas {
       const drawW = w + pad * 2;
 
       // 1) Draw Live Rearview Mirror reflection tightly clipped inside top-center mirror bezel!
-      const mirW = drawW * 0.145;
-      const mirH = h * 0.088;
-      const mirX = dx + drawW * 0.428;
-      const mirY = 3 + rumbleY * 0.4;
+      const mirW = drawW * 0.14;
+      const mirH = h * 0.068;
+      const mirX = dx + drawW * 0.43;
+      const mirY = 2 + rumbleY * 0.35;
       this.drawMirrorBox(ctx, mirX, mirY, mirW, mirH, st, chasing, now);
 
       if (cockpitImg) {
         const iw = cockpitImg.naturalWidth;
         const ih = cockpitImg.naturalHeight;
 
-        // 2) Top Slice: Roof, A-pillar tops, Rearview Mirror bezel & hanging Malaysian flag / pandan leaves!
-        // Source top 30% of cockpit PNG -> rendered across top 34% of viewport
+        // 2) Clean seamless angled A-pillars connecting roof corners down to the real dashboard!
+        const pCol = VEHICLES_BY_ID[st.myVehicleId]?.interiorColor ?? '#1E293B';
+        ctx.fillStyle = pCol;
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 3;
+        // Left A-pillar
+        ctx.beginPath();
+        ctx.moveTo(dx, 0);
+        ctx.lineTo(dx + drawW * 0.145, 0);
+        ctx.lineTo(dx + drawW * 0.225, h * 0.59 + rumbleY);
+        ctx.lineTo(dx, h * 0.59 + rumbleY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Right A-pillar
+        ctx.beginPath();
+        ctx.moveTo(dx + drawW, 0);
+        ctx.lineTo(dx + drawW * 0.855, 0);
+        ctx.lineTo(dx + drawW * 0.775, h * 0.59 + rumbleY);
+        ctx.lineTo(dx + drawW, h * 0.59 + rumbleY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 3) Top Center Slice: Real Rearview Mirror bezel & hanging Malaysian flag / pandan leaves!
         ctx.drawImage(
           cockpitImg,
+          Math.round(iw * 0.36),
           0,
-          0,
-          iw,
+          Math.round(iw * 0.28),
           Math.round(ih * 0.30),
-          dx,
-          -2 + rumbleY * 0.4,
-          drawW,
-          h * 0.34,
+          dx + drawW * 0.36,
+          -2 + rumbleY * 0.35,
+          drawW * 0.28,
+          h * 0.33,
         );
 
-        // 3) Lower Cabin Slice: Real illustrated dashboard, gauges, tissue box, taxi meter & steering wheel!
-        // Source y = 26%..82% (cuts off lower footwell pedals & callout labels cleanly!) -> rendered at y = 55%..102%
+        // 4) Lower Cabin Slice: Real illustrated dashboard, gauges, tissue box, taxi meter & steering wheel!
         const dashTopY = h * 0.54 + rumbleY;
         const dashDrawH = h * 0.49;
         ctx.drawImage(
@@ -886,30 +908,6 @@ export class RacerCockpitCanvas {
           dashTopY,
           drawW,
           dashDrawH,
-        );
-
-        // 4) Connect Left & Right A-Pillars cleanly across the widened windshield window (y = 26%..62%)
-        ctx.drawImage(
-          cockpitImg,
-          0,
-          Math.round(ih * 0.18),
-          Math.round(iw * 0.22),
-          Math.round(ih * 0.22),
-          dx,
-          h * 0.24,
-          drawW * 0.22,
-          h * 0.36,
-        );
-        ctx.drawImage(
-          cockpitImg,
-          Math.round(iw * 0.78),
-          Math.round(ih * 0.18),
-          Math.round(iw * 0.22),
-          Math.round(ih * 0.22),
-          dx + drawW * 0.78,
-          h * 0.24,
-          drawW * 0.22,
-          h * 0.36,
         );
       }
 

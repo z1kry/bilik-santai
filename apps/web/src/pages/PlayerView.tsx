@@ -23,6 +23,7 @@ import { ChessBoardController } from '../controllers/ChessBoardController';
 import { DonkeyHandController } from '../controllers/DonkeyHandController';
 import { DualTapController } from '../controllers/DualTapController';
 import { FamilyHandController } from '../controllers/FamilyHandController';
+import { FleetBoardController } from '../controllers/FleetBoardController';
 import { FightPadController } from '../controllers/FightPadController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
 import { JutariaController } from '../controllers/JutariaController';
@@ -399,6 +400,15 @@ export function PlayerView({
             onInput={onInput}
             rotationDeg={rotationDeg}
             onFirstInteract={requestNativeLandscape}
+          />
+        )}
+
+        {room.selectedGameId === 'santai-fleet' && (
+          <FleetBoardController
+            phoneState={
+              phoneState?.gameId === 'santai-fleet' ? phoneState : null
+            }
+            onInput={onInput}
           />
         )}
 

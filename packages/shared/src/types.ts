@@ -1,4 +1,5 @@
 export type GameId =
+  | 'santai-fleet'
   | 'lagenda-royale'
   | 'santai-piano'
   | 'santai-donkey'
@@ -51,7 +52,8 @@ export type ControllerType =
   | 'bingo-card'
   | 'donkey-hand'
   | 'piano-tiles'
-  | 'royale-deck';
+  | 'royale-deck'
+  | 'fleet-board';
 
 export type AccessoryId =
   | 'none'
@@ -693,7 +695,56 @@ export type PlayerInputPayload =
   | SantaiBingoInput
   | SantaiDonkeyInput
   | SantaiPianoInput
-  | LagendaRoyaleInput;
+  | LagendaRoyaleInput
+  | SantaiFleetInput;
+
+export type FleetMode = 'plato' | 'classic';
+export type FleetPhase = 'setup' | 'battle' | 'victory';
+export type FleetShipKind =
+  | 'carrier-2x5'
+  | 'battleship-1x5'
+  | 'cruiser-1x4'
+  | 'destroyer-1x3'
+  | 'submarine-1x3'
+  | 'patrol-1x2';
+
+export interface FleetPlacedShip {
+  id: string;
+  kind: FleetShipKind;
+  name: string;
+  row: number;
+  col: number;
+  width: number;
+  height: number;
+  rotated: boolean;
+  sunk: boolean;
+}
+
+export interface FleetShot {
+  row: number;
+  col: number;
+  hit: boolean;
+  sunkShipId?: string;
+  seq: number;
+}
+
+export interface FleetPlayerSummary {
+  id: string;
+  name: string;
+  color: string;
+  isBot?: boolean;
+  ready: boolean;
+  shipsRemaining: number;
+  totalShips: number;
+  hits: number;
+  shots: number;
+  streak: number;
+}
+
+export type SantaiFleetInput =
+  | { gameId: 'santai-fleet'; action: 'place-ships'; ships: FleetPlacedShip[]; ready: boolean }
+  | { gameId: 'santai-fleet'; action: 'fire'; row: number; col: number }
+  | { gameId: 'santai-fleet'; action: 'cheer'; cheerId: 'boom' | 'sonar' | 'salute' | 'wave' };
 
 export type LagendaArenaId =
   | 'kampung-nelayan'
@@ -1215,7 +1266,31 @@ export type PhoneStateUpdate =
   | SantaiBingoPhoneState
   | SantaiDonkeyPhoneState
   | SantaiPianoPhoneState
-  | LagendaRoyalePhoneState;
+  | LagendaRoyalePhoneState
+  | SantaiFleetPhoneState;
+
+export interface SantaiFleetPhoneState {
+  gameId: 'santai-fleet';
+  phase: FleetPhase;
+  mode: FleetMode;
+  role: 'p1' | 'p2' | 'spectator';
+  p1: FleetPlayerSummary;
+  p2: FleetPlayerSummary;
+  activeTurn: 'p1' | 'p2';
+  timerSec: number;
+  maxTimerSec: number;
+  statusText: string;
+  statusTone: 'neutral' | 'hit' | 'miss' | 'sunk' | 'win';
+  myReady: boolean;
+  myShips: FleetPlacedShip[];
+  incomingShots: FleetShot[];
+  attackShots: FleetShot[];
+  revealedEnemyShips: FleetPlacedShip[];
+  lastEventSeq: number;
+  lastEventKind?: 'miss' | 'hit' | 'sunk' | 'turn';
+  winnerSide?: 'p1' | 'p2';
+  vibrate?: number;
+}
 
 export interface LagendaLiveTower {
   id: string;

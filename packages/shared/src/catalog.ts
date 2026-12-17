@@ -55,6 +55,28 @@ export const GAME_CATEGORIES: { id: 'all' | GameCategory; label: string }[] = [
 
 export const GAME_CATALOG: GameMeta[] = [
   {
+    id: 'santai-fleet',
+    category: 'party',
+    name: 'Santai Fleet',
+    tagline: 'Plato-Style Naval Sea Battle — 10×10 Ocean, 2×5 Carrier & Hit-Streak Duels',
+    description:
+      'Deploy your secret 6-ship naval armada—including the massive 2×5 Aircraft Carrier—on your phone while a live Fog-of-War War Table plays out on the TV with arcing missiles, fiery explosions, and dramatic ship sinkings! Play 1v1 Duel or Solo vs Admiral Bot while extra friends cheer live.',
+    minPlayers: 1,
+    maxPlayers: 8,
+    durationLabel: '3–5 min',
+    controllerType: 'fleet-board',
+    controllerLabel: 'Naval Grid',
+    accentColor: '#0EA5E9',
+    emoji: '⚓',
+    rules: {
+      goal: 'Locate and sink every single warship in your opponent’s secret 10×10 fleet before they sink yours!',
+      howToPlay:
+        'During Setup, drag ships onto your 10×10 grid and tap any ship to rotate (or tap RANDOM) then hit READY. In Battle, tap any enemy square on your phone to launch a missile—score a Hit to attack again immediately, or miss to pass the turn!',
+      howToWin:
+        'Sink all 6 Plato ships (or 5 Classic ships) to win! Every sunk warship reveals dramatically on both your phone and the shared TV war table.',
+    },
+  },
+  {
     id: 'lagenda-royale',
     category: 'arena',
     name: 'Lagenda Royale',

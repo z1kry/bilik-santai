@@ -98,9 +98,15 @@ const LagendaRoyaleHost = lazy(() =>
     default: m.LagendaRoyaleHost,
   })),
 );
+const SantaiFleetHost = lazy(() =>
+  import('./santai-fleet/SantaiFleetHost').then((m) => ({
+    default: m.SantaiFleetHost,
+  })),
+);
 
 export const HOST_GAME_COMPONENTS: Record<GameId, ComponentType<HostGameProps>> =
   {
+    'santai-fleet': SantaiFleetHost,
     'lagenda-royale': LagendaRoyaleHost,
     'santai-piano': SantaiPianoHost,
     'santai-donkey': SantaiDonkeyHost,

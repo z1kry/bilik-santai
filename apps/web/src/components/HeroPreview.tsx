@@ -1,317 +1,119 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pause, Play, Tv } from 'lucide-react';
-import { drawCanvasAvatar } from './Avatar';
 import { sfx } from '../lib/sfx';
 
-const DEMO_SCENES = [
+interface PreviewScene {
+  id: string;
+  emoji: string;
+  label: string;
+  badge: string;
+  videoSrc: string;
+  posterSrc: string;
+}
+
+const PREVIEW_SCENES: readonly PreviewScene[] = [
   {
-    id: 'soccer',
+    id: 'santai-soccer',
     emoji: '⚽',
     label: 'Santai Soccer',
-    badge: 'Pure Flick Pad',
-    accent: '#34D399',
+    badge: 'Flick Pitch',
+    videoSrc: '/previews/santai-soccer.mp4',
+    posterSrc: '/previews/santai-soccer.jpg',
   },
   {
-    id: 'bump',
-    emoji: '🏝️',
-    label: 'Bump Island',
-    badge: 'Joystick + Dash',
-    accent: '#38BDF8',
+    id: 'lagenda-royale',
+    emoji: '🏰',
+    label: 'Lagenda Royale',
+    badge: 'Royale Deck',
+    videoSrc: '/previews/lagenda-royale.mp4',
+    posterSrc: '/previews/lagenda-royale.jpg',
   },
   {
-    id: 'flinch',
-    emoji: '⚡',
-    label: "Don't Flinch!",
-    badge: 'Reaction Tap',
-    accent: '#FACC15',
+    id: 'santai-fleet',
+    emoji: '⚓',
+    label: 'Santai Fleet',
+    badge: 'Naval Grid',
+    videoSrc: '/previews/santai-fleet.mp4',
+    posterSrc: '/previews/santai-fleet.jpg',
   },
   {
-    id: 'quiz',
-    emoji: '🧠',
-    label: 'Speed Quiz',
-    badge: '4-Choice Pad',
-    accent: '#C084FC',
+    id: 'santai-jutaria',
+    emoji: '🏙️',
+    label: 'Santai Jutaria',
+    badge: 'Tycoon Wallet',
+    videoSrc: '/previews/santai-jutaria.mp4',
+    posterSrc: '/previews/santai-jutaria.jpg',
   },
 ] as const;
 
 export function HeroPreview() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const [paused, setPaused] = useState(false);
   const [sceneIdx, setSceneIdx] = useState(0);
-  const manualOverrideRef = useRef<{ idx: number; time: number } | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let rafId = 0;
-    let t = 0;
-    let lastTime = performance.now();
-
-    const bots = [
-      { angle: 0.4, dist: 56, speed: 1.3, color: '#FB7185', acc: 'crown' as const },
-      { angle: 2.2, dist: 64, speed: -1.1, color: '#38BDF8', acc: 'cap' as const },
-      { angle: 4.1, dist: 50, speed: 1.5, color: '#34D399', acc: 'glasses' as const },
-      { angle: 5.5, dist: 68, speed: -0.9, color: '#FACC15', acc: 'peci' as const },
-    ];
-
-    const render = (now: number) => {
-      const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
-      lastTime = now;
-
-      if (manualOverrideRef.current) {
-        t = manualOverrideRef.current.idx * 4.5 + 0.05;
-        manualOverrideRef.current = null;
-      } else if (!paused) {
-        t = Math.max(0, t + dt);
-      }
-
-      const currentScene =
-        Math.max(0, Math.floor(t / 4.5)) % DEMO_SCENES.length;
-      setSceneIdx((prev) => (prev === currentScene ? prev : currentScene));
-      const localT = Math.max(0, t % 4.5);
-
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      if (currentScene === 0) {
-        // Santai Soccer vertical stadium preview
-        ctx.fillStyle = '#2B531B';
-        ctx.fillRect(0, 0, w, h);
-
-        const px = 112;
-        const pw = w - 224;
-        const py = 16;
-        const ph = h - 32;
-
-        // Horizontal stripes
-        for (let i = 0; i < 8; i += 1) {
-          ctx.fillStyle = i % 2 === 0 ? '#4D9930' : '#3E8225';
-          ctx.fillRect(px, py + (ph / 8) * i, pw, ph / 8 + 1);
-        }
-
-        // Pitch lines
-        ctx.strokeStyle = 'rgba(255,255,255,0.88)';
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(px + 6, py + 6, pw - 12, ph - 12);
-        ctx.beginPath();
-        ctx.moveTo(px + 6, h / 2);
-        ctx.lineTo(px + pw - 6, h / 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(w / 2, h / 2, 26, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Top & bottom goals
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(w / 2 - 36, py - 8, 72, 14);
-        ctx.strokeRect(w / 2 - 36, py + ph - 6, 72, 14);
-
-        // Mini bleachers left/right
-        ctx.fillStyle = '#1E293B';
-        ctx.fillRect(px - 26, py + 10, 20, ph - 20);
-        ctx.fillRect(px + pw + 6, py + 10, 20, ph - 20);
-        const crowd = ['#FB7185', '#38BDF8', '#FACC15', '#34D399', '#F97316'];
-        for (let r = 0; r < 14; r += 1) {
-          ctx.fillStyle = crowd[r % crowd.length];
-          ctx.fillRect(px - 22, py + 18 + r * 14, 5, 5);
-          ctx.fillRect(px - 14, py + 18 + r * 14, 5, 5);
-          ctx.fillRect(px + pw + 10, py + 18 + r * 14, 5, 5);
-          ctx.fillRect(px + pw + 18, py + 18 + r * 14, 5, 5);
-        }
-
-        // Animated shot
-        const phase = Math.min(1, Math.max(0, (localT - 1.4) / 1.1));
-        const puckX = w / 2 + 24 - phase * 22;
-        const puckY = h / 2 + 44 - phase * 42;
-        const ballProgress = Math.min(1, Math.max(0, (localT - 2.15) / 1.1));
-        const ballX = w / 2 - ballProgress * 8;
-        const ballY = h / 2 - ballProgress * (ph / 2 - 10);
-
-        // Plato aim circle before kick
-        if (localT < 1.4) {
-          const aimGrow = Math.min(1, localT / 1.1);
-          ctx.fillStyle = 'rgba(10, 20, 12, 0.42)';
-          ctx.beginPath();
-          ctx.arc(puckX, puckY, 22 + aimGrow * 26, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = '#FFFFFF';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(puckX, puckY);
-          ctx.lineTo(puckX - 18 * aimGrow, puckY - 38 * aimGrow);
-          ctx.stroke();
-        }
-
-        // Team pucks
-        const drawPuck = (x: number, y: number, col: string) => {
-          ctx.fillStyle = '#FFFFFF';
-          ctx.beginPath();
-          ctx.arc(x, y, 12, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = col;
-          ctx.beginPath();
-          ctx.arc(x, y, 9.5, 0, Math.PI * 2);
-          ctx.fill();
-        };
-        drawPuck(w / 2, py + 24, '#38BDF8');
-        drawPuck(w / 2 - 48, py + 62, '#38BDF8');
-        drawPuck(w / 2 + 48, py + 62, '#38BDF8');
-        drawPuck(w / 2, py + ph - 24, '#EF4444');
-        drawPuck(w / 2 - 44, py + ph - 62, '#EF4444');
-        drawPuck(puckX, puckY, '#EF4444');
-
-        // Ball
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.arc(ballX, ballY, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#18181B';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        if (localT > 3.2) {
-          ctx.fillStyle = 'rgba(12, 15, 34, 0.78)';
-          ctx.beginPath();
-          ctx.roundRect(w / 2 - 74, h / 2 - 22, 148, 44, 14);
-          ctx.fill();
-          ctx.fillStyle = '#34D399';
-          ctx.font = '700 24px Fredoka, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('⚽ GOAL!!', w / 2, h / 2 + 1);
-        }
-      } else if (currentScene === 1) {
-        // Bump Island preview
-        const sky = ctx.createLinearGradient(0, 0, 0, h);
-        sky.addColorStop(0, '#1E3A8A');
-        sky.addColorStop(1, '#38BDF8');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.fillStyle = 'rgba(255,255,255,0.22)';
-        const cloudX = ((t * 22) % (w + 120)) - 60;
-        ctx.beginPath();
-        ctx.ellipse(cloudX, 44, 42, 15, 0, 0, Math.PI * 2);
-        ctx.ellipse(w - cloudX * 0.7, 72, 34, 12, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#92400E';
-        ctx.beginPath();
-        ctx.ellipse(w / 2, h / 2 + 26, 152, 86, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#34D399';
-        ctx.beginPath();
-        ctx.ellipse(w / 2, h / 2 + 8, 152, 82, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([7, 7]);
-        ctx.beginPath();
-        ctx.ellipse(w / 2, h / 2 + 8, 108, 56, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        bots.forEach((b, idx) => {
-          const a = b.angle + t * b.speed;
-          const wobble = Math.sin(t * 3 + idx * 2) * 14;
-          const x = w / 2 + Math.cos(a) * (b.dist + wobble);
-          const y = h / 2 + 6 + Math.sin(a) * ((b.dist + wobble) * 0.54);
-          drawCanvasAvatar(
-            ctx,
-            x,
-            y,
-            17,
-            b.color,
-            b.acc,
-            a + 1.2,
-            idx === 0 ? (Math.sin(t * 4) + 1) * 0.45 : 0,
-          );
-        });
-      } else if (currentScene === 2) {
-        // Don't Flinch! preview
-        const isGo = localT > 2.3;
-        const isFake = localT > 1.1 && localT < 1.7;
-        ctx.fillStyle = isGo ? '#10B981' : isFake ? '#E11D48' : '#1E1B4B';
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 44px Fredoka, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const label = isGo ? 'GO!! TAP!' : isFake ? 'FAKE OUT!' : 'HOLD STEADY...';
-        ctx.fillText(label, w / 2, h / 2 - 22);
-
-        bots.forEach((b, idx) => {
-          const bx = w * 0.22 + idx * (w * 0.185);
-          const jump = isGo && idx === 1 ? -16 : 0;
-          drawCanvasAvatar(ctx, bx, h - 54 + jump, 17, b.color, b.acc, -Math.PI / 2);
-        });
-      } else {
-        // Speed Quiz preview
-        const bg = ctx.createLinearGradient(0, 0, w, h);
-        bg.addColorStop(0, '#1E1B4B');
-        bg.addColorStop(1, '#312E81');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(36, 26, w - 72, 74, 18);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '700 22px Fredoka, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('QUICK MATH: 14 × 3 + 8 = ?', w / 2, 63);
-
-        const colors = ['#FB7185', '#38BDF8', '#34D399', '#FACC15'];
-        const answers = ['48', '50', '52', '46'];
-        answers.forEach((ans, idx) => {
-          const col = idx % 2;
-          const row = Math.floor(idx / 2);
-          const rx = 36 + col * ((w - 84) / 2 + 12);
-          const ry = 116 + row * 58;
-          const rw = (w - 84) / 2;
-          const highlight = localT > 2.3 && idx === 1;
-          ctx.fillStyle = highlight ? '#34D399' : colors[idx];
-          ctx.beginPath();
-          ctx.roundRect(rx, ry, rw, 46, 14);
-          ctx.fill();
-
-          ctx.fillStyle = '#0F172A';
-          ctx.font = '700 20px Fredoka, sans-serif';
-          ctx.fillText(ans, rx + rw / 2, ry + 24);
-        });
-      }
-
-      rafId = requestAnimationFrame(render);
-    };
-
-    rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
-  }, [paused]);
 
   const safeIdx =
-    ((sceneIdx % DEMO_SCENES.length) + DEMO_SCENES.length) % DEMO_SCENES.length;
-  const active = DEMO_SCENES[safeIdx] ?? DEMO_SCENES[0];
+    ((sceneIdx % PREVIEW_SCENES.length) + PREVIEW_SCENES.length) %
+    PREVIEW_SCENES.length;
+  const active = PREVIEW_SCENES[safeIdx] ?? PREVIEW_SCENES[0];
+  const nextIdx = (safeIdx + 1) % PREVIEW_SCENES.length;
+
+  // Sync video playback across stacked clips when scene changes
+  useEffect(() => {
+    videoRefs.current.forEach((vid, idx) => {
+      if (!vid) return;
+      if (idx === safeIdx) {
+        try {
+          vid.currentTime = 0;
+        } catch {
+          // Ignore seek before metadata loaded
+        }
+        if (!paused) {
+          vid.play().catch(() => {});
+        }
+      } else {
+        vid.pause();
+      }
+    });
+    // Only restart from 0 when safeIdx changes; paused is handled in the effect below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [safeIdx]);
+
+  // Pause / resume active video cleanly without resetting timestamp
+  useEffect(() => {
+    const vid = videoRefs.current[safeIdx];
+    if (!vid) return;
+    if (paused) {
+      vid.pause();
+    } else {
+      vid.play().catch(() => {});
+    }
+  }, [paused, safeIdx]);
+
+  const handleVideoEnded = useCallback(
+    (idx: number) => {
+      if (idx !== safeIdx || paused) return;
+      setSceneIdx((prev) => (prev + 1) % PREVIEW_SCENES.length);
+    },
+    [safeIdx, paused],
+  );
 
   const jumpToScene = (idx: number) => {
     sfx.pop();
-    manualOverrideRef.current = { idx, time: performance.now() };
-    setSceneIdx(idx);
+    if (idx === safeIdx) {
+      const vid = videoRefs.current[idx];
+      if (vid) {
+        try {
+          vid.currentTime = 0;
+        } catch {
+          // ignore
+        }
+        vid.play().catch(() => {});
+      }
+      setPaused(false);
+      return;
+    }
     setPaused(false);
+    setSceneIdx(idx);
   };
 
   return (
@@ -347,19 +149,36 @@ export function HeroPreview() {
         </div>
       </div>
 
-      {/* Live Animated Canvas Stage */}
-      <div className="rounded-xl overflow-hidden border-[2.5px] border-black bg-[#EEF6FF]">
-        <canvas
-          ref={canvasRef}
-          width={480}
-          height={252}
-          className="w-full h-auto block"
-        />
+      {/* Real Gameplay 16:9 Video Stage (TV + Synchronized Corner Phone PiP) */}
+      <div className="relative rounded-xl overflow-hidden border-[2.5px] border-black bg-[#0B1120] aspect-video">
+        {PREVIEW_SCENES.map((scene, idx) => {
+          const isActive = idx === safeIdx;
+          const shouldPreload = isActive || idx === nextIdx ? 'auto' : 'metadata';
+          return (
+            <video
+              key={scene.id}
+              ref={(el) => {
+                videoRefs.current[idx] = el;
+              }}
+              src={scene.videoSrc}
+              poster={scene.posterSrc}
+              autoPlay={isActive && !paused}
+              muted
+              playsInline
+              preload={shouldPreload}
+              onEnded={() => handleVideoEnded(idx)}
+              aria-hidden={!isActive}
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+              }`}
+            />
+          );
+        })}
       </div>
 
       {/* Interactive Clickable 4-Scene Switcher Tabs */}
       <div className="grid grid-cols-4 gap-1.5 pt-2.5">
-        {DEMO_SCENES.map((scene, idx) => {
+        {PREVIEW_SCENES.map((scene, idx) => {
           const isActive = idx === safeIdx;
           return (
             <button

@@ -9,15 +9,16 @@ interface QrCardProps {
 
 export function QrCard({ code }: QrCardProps) {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [qrFailed, setQrFailed] = useState(false);
   const [joinUrl, setJoinUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
+    setQrFailed(false);
 
     async function computeUrl() {
       let origin = window.location.origin;
-      // When running locally on localhost, try swapping hostname with LAN IP so phones on Wi-Fi can scan it!
       if (
         window.location.hostname === 'localhost' ||
         window.location.hostname === '127.0.0.1'
@@ -48,7 +49,7 @@ export function QrCard({ code }: QrCardProps) {
         });
         if (active) setQrDataUrl(dataUrl);
       } catch {
-        // ignore QR failure
+        if (active) setQrFailed(true);
       }
     }
 
@@ -73,50 +74,54 @@ export function QrCard({ code }: QrCardProps) {
   const formattedCode = `${code.slice(0, 3)} ${code.slice(3)}`;
 
   return (
-    <div className="neo-card p-4 sm:p-5 bg-[#F8FBFF]">
-      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-neutral-600 mb-3">
-        <Smartphone className="w-4 h-4 text-[#0F172A]" />
-        <span>Scan on your phone to join</span>
+    <div className="neo-stage p-5 bg-white">
+      <div className="flex items-center gap-2 text-xs font-bold text-[#334155] mb-3.5">
+        <Smartphone className="w-4 h-4 text-[#0F172A]" aria-hidden="true" />
+        <span>Scan on your phone to join this room</span>
       </div>
 
       <div className="flex flex-col sm:flex-row items-center gap-4">
-        <div className="p-2 bg-white border-[3px] border-[#0F172A] rounded-2xl shadow-[3px_3px_0_#0F172A] shrink-0">
+        <div className="p-2 bg-white border-2 border-[#0F172A] rounded-xl shrink-0">
           {qrDataUrl ? (
             <img
               src={qrDataUrl}
               alt={`QR code for room ${code}`}
+              width={144}
+              height={144}
               className="w-32 h-32 sm:w-36 sm:h-36 block"
             />
+          ) : qrFailed ? (
+            <div className="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center text-center p-2 text-xs font-semibold text-[#334155]">
+              QR unavailable. Enter the 6-digit code instead.
+            </div>
           ) : (
-            <div className="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center text-xs font-bold text-neutral-400">
+            <div className="w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center text-xs font-semibold text-[#334155]">
               Generating QR...
             </div>
           )}
         </div>
 
         <div className="flex-1 text-center sm:text-left min-w-0">
-          <div className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-            Room Code
-          </div>
+          <div className="text-xs font-bold text-[#334155]">Room Code</div>
           <div className="font-display text-4xl sm:text-5xl font-bold tracking-wider text-[#0F172A] leading-none my-1">
             {formattedCode}
           </div>
-          <p className="text-xs text-neutral-600 font-semibold truncate mb-3">
+          <p className="text-xs text-[#334155] font-semibold truncate mb-3.5">
             {joinUrl.replace(/^https?:\/\//, '')}
           </p>
           <button
             type="button"
             onClick={handleCopy}
-            className="neo-btn px-4 py-2 text-sm bg-[#FFC83D] hover:bg-[#f5b822] text-[#0F172A] w-full sm:w-auto"
+            className="neo-btn neo-btn-secondary px-4 py-2 text-sm w-full sm:w-auto"
           >
             {copied ? (
               <>
-                <Check className="w-4 h-4" />
-                Copied!
+                <Check className="w-4 h-4" aria-hidden="true" />
+                Copied Link
               </>
             ) : (
               <>
-                <Copy className="w-4 h-4" />
+                <Copy className="w-4 h-4" aria-hidden="true" />
                 Copy Invite Link
               </>
             )}

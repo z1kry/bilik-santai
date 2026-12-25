@@ -3,11 +3,13 @@
 @layer base {
   :root {
     --bg-sky: #eef6ff;
+    --surface: #ffffff;
+    --surface-soft: #f8fbff;
     --ink: #0f172a;
+    --ink-muted: #334155;
     --tangerine: #ff7a1a;
-    --cyan: #00d4ff;
-    --mango: #ffc83d;
-    --coral: #ff4d6d;
+    --tangerine-hover: #ea690c;
+    --focus-blue: #0369a1;
   }
 
   html,
@@ -25,80 +27,133 @@
   .font-display {
     font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
   }
+
+  /* R-39: Base pointer affordances for interactive controls */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* R-32: High-contrast visible keyboard focus ring */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2.5px solid var(--focus-blue);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
+  /* Focal elevated frame: reserved strictly for Hero TV bezel, Modals, and QR spotlight (R-12) */
+  .neo-stage {
+    background: var(--surface);
+    border: 3px solid var(--ink);
+    border-radius: 1rem;
+    box-shadow: 5px 5px 0px var(--ink);
+  }
+
+  /* Resting surface card: flat, crisp ink border, no blanket drop shadow (R-12, R-11) */
   .neo-card {
-    background: #ffffff;
-    border: 3px solid #0f172a;
-    border-radius: 1.25rem;
-    box-shadow: 5px 5px 0px #0f172a;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 0.75rem;
   }
 
   .neo-card-sm {
-    background: #ffffff;
-    border: 2.5px solid #0f172a;
-    border-radius: 1rem;
-    box-shadow: 3px 3px 0px #0f172a;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 0.625rem;
   }
 
+  /* Primary interactive button: structured radius, >=44px tap height, selective offset shadow */
   .neo-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    min-height: 44px;
     font-family: 'Fredoka', system-ui, sans-serif;
     font-weight: 600;
-    border: 3px solid #0f172a;
-    border-radius: 9999px;
-    box-shadow: 4px 4px 0px #0f172a;
-    transition: transform 80ms ease, box-shadow 80ms ease, background-color 120ms ease;
-    cursor: pointer;
+    border: 2px solid var(--ink);
+    border-radius: 0.75rem;
+    transition: transform 90ms ease, box-shadow 90ms ease, background-color 120ms ease;
     user-select: none;
   }
 
-  .neo-btn:hover:not(:disabled) {
-    transform: translate(-1px, -1px);
-    box-shadow: 5px 5px 0px #0f172a;
+  .neo-btn-primary {
+    background: var(--tangerine);
+    color: var(--ink);
+    border-width: 2.5px;
+    box-shadow: 4px 4px 0px var(--ink);
   }
 
-  .neo-btn:active:not(:disabled) {
-    transform: translate(3px, 3px);
-    box-shadow: 1px 1px 0px #0f172a;
+  .neo-btn-primary:hover:not(:disabled) {
+    background: var(--tangerine-hover);
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0px var(--ink);
+  }
+
+  .neo-btn-primary:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0px var(--ink);
+  }
+
+  .neo-btn-secondary {
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .neo-btn-secondary:hover:not(:disabled) {
+    background: #e0f2fe;
+  }
+
+  .neo-btn-secondary:active:not(:disabled) {
+    transform: translateY(1px);
   }
 
   .neo-btn:disabled {
     opacity: 0.5;
-    cursor: not-allowed;
-    box-shadow: 2px 2px 0px #0f172a;
+    box-shadow: none;
   }
 
+  /* Compact functional tag (R-09, R-11): rectangular radius, no capsule glow */
   .neo-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    border: 2px solid #0f172a;
-    border-radius: 9999px;
+    border: 1.5px solid var(--ink);
+    border-radius: 0.375rem;
     font-weight: 700;
   }
 
   .neo-input {
-    background: #ffffff;
-    border: 3px solid #0f172a;
-    border-radius: 0.9rem;
-    box-shadow: 3px 3px 0px #0f172a;
-    outline: none;
-    transition: box-shadow 100ms ease, transform 100ms ease;
+    background: var(--surface);
+    border: 2px solid var(--ink);
+    border-radius: 0.5rem;
+    transition: border-color 100ms ease, box-shadow 100ms ease;
   }
 
-  .neo-input:focus {
-    box-shadow: 5px 5px 0px #0f172a;
-    transform: translate(-1px, -1px);
-  }
-
-  .bg-dots {
-    background-image: radial-gradient(rgba(15, 23, 42, 0.11) 1.5px, transparent 1.5px);
-    background-size: 20px 20px;
+  .neo-input:focus-visible {
+    border-color: var(--focus-blue);
+    box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.2);
   }
 }
 
@@ -136,7 +191,7 @@
 @keyframes popIn {
   0% {
     opacity: 0;
-    transform: scale(0.84);
+    transform: scale(0.95);
   }
   100% {
     opacity: 1;
@@ -145,5 +200,17 @@
 }
 
 .animate-pop {
-  animation: popIn 180ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: popIn 160ms ease-out forwards;
+}
+
+/* R-39: Respect user reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

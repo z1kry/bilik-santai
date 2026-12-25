@@ -58,9 +58,9 @@ export const GAME_CATALOG: GameMeta[] = [
     id: 'santai-fleet',
     category: 'party',
     name: 'Santai Fleet',
-    tagline: 'Plato-Style Naval Sea Battle — 10×10 Ocean, 2×5 Carrier & Hit-Streak Duels',
+    tagline: 'Plato-Style Naval Sea Battle: 10×10 Ocean, 2×5 Carrier & Hit-Streak Duels',
     description:
-      'Deploy your secret 6-ship naval armada—including the massive 2×5 Aircraft Carrier—on your phone while a live Fog-of-War War Table plays out on the TV with arcing missiles, fiery explosions, and dramatic ship sinkings! Play 1v1 Duel or Solo vs Admiral Bot while extra friends cheer live.',
+      'Deploy your secret 6-ship naval armada (including the massive 2×5 Aircraft Carrier) on your phone while a live Fog-of-War War Table plays out on the TV with arcing missiles, fiery explosions, and dramatic ship sinkings! Play 1v1 Duel or Solo vs Admiral Bot while extra friends cheer live.',
     minPlayers: 1,
     maxPlayers: 8,
     durationLabel: '3–5 min',
@@ -71,7 +71,7 @@ export const GAME_CATALOG: GameMeta[] = [
     rules: {
       goal: 'Locate and sink every single warship in your opponent’s secret 10×10 fleet before they sink yours!',
       howToPlay:
-        'During Setup, drag ships onto your 10×10 grid and tap any ship to rotate (or tap RANDOM) then hit READY. In Battle, tap any enemy square on your phone to launch a missile—score a Hit to attack again immediately, or miss to pass the turn!',
+        'During Setup, drag ships onto your 10×10 grid and tap any ship to rotate (or tap RANDOM) then hit READY. In Battle, tap any enemy square on your phone to launch a missile: score a Hit to attack again immediately, or miss to pass the turn!',
       howToWin:
         'Sink all 6 Plato ships (or 5 Classic ships) to win! Every sunk warship reveals dramatically on both your phone and the shared TV war table.',
     },
@@ -80,9 +80,9 @@ export const GAME_CATALOG: GameMeta[] = [
     id: 'lagenda-royale',
     category: 'arena',
     name: 'Lagenda Royale',
-    tagline: 'Hand-Drawn Malaysian Folklore Clash — 6 Illustrated Arenas & 16 Legends',
+    tagline: 'Hand-Drawn Malaysian Folklore Clash: 6 Illustrated Arenas & 16 Legends',
     description:
-      'Command 16 hand-drawn Malaysian legends & street heroes—Hang Tuah, Mat Rempit, Bomba, Pontianak, Gajah Perang, Durian Runtuh & Ribut Petir—across 6 illustrated arenas (Kampung Nelayan, Pasar Malam, Kota A Famosa, Hutan Belum, Gua Batu & Menara Langit)! Draft decks in Sesi Undian Pasar Malam, aim cards on your phone arena map, survive Hujan Lebat & Musim Durian, and topple the rival Istana!',
+      'Command 16 hand-drawn Malaysian legends & street heroes (Hang Tuah, Mat Rempit, Bomba, Pontianak, Gajah Perang, Durian Runtuh & Ribut Petir) across 6 illustrated arenas (Kampung Nelayan, Pasar Malam, Kota A Famosa, Hutan Belum, Gua Batu & Menara Langit)! Draft decks in Sesi Undian Pasar Malam, aim cards on your phone arena map, survive Hujan Lebat & Musim Durian, and topple the rival Istana!',
     minPlayers: 1,
     maxPlayers: 8,
     durationLabel: '3 min',
@@ -91,7 +91,7 @@ export const GAME_CATALOG: GameMeta[] = [
     accentColor: '#F59E0B',
     emoji: '🏰',
     rules: {
-      goal: 'Destroy more rival Balai & Istana towers than your opponent—or topple their main Istana for an instant 3-Crown victory!',
+      goal: 'Destroy more rival Balai & Istana towers than your opponent, or topple their main Istana for an instant 3-Crown victory!',
       howToPlay:
         'Choose from 6 illustrated Malaysian arenas, then draft 8 cards in Sesi Undian Pasar Malam (or toggle Quick Battle). During battle, spend regenerating Semangat by tapping a hand-drawn card and aiming on your phone arena map while a live target ring glows on the TV. Watch for Hujan Lebat (+25% Ribut Petir!) and Musim Durian!',
       howToWin:
@@ -104,7 +104,7 @@ export const GAME_CATALOG: GameMeta[] = [
     name: 'Santai Piano',
     tagline: '3D Neon Concert Piano Tiles + Custom MP3 & MIDI Playlist Studio',
     description:
-      'Tap falling black tiles, hold glowing sustain ribbons, and nail double-thumb chords on your phone while a Three.js 3D Neon Grand Piano Stage lights up the TV! Play 6 built-in classics & Malaysian favorites — or upload your own .MP3/.WAV/.MID songs to build custom party playlists!',
+      'Tap falling black tiles, hold glowing sustain ribbons, and nail double-thumb chords on your phone while a Three.js 3D Neon Grand Piano Stage lights up the TV! Play 6 built-in classics & Malaysian favorites, or upload your own .MP3/.WAV/.MID songs to build custom party playlists!',
     minPlayers: 1,
     maxPlayers: 8,
     durationLabel: '2–5 min',
@@ -115,9 +115,9 @@ export const GAME_CATALOG: GameMeta[] = [
     rules: {
       goal: 'Hit every falling black tile & glowing hold tile in rhythm to rack up the highest Score-Attack concert score across the playlist!',
       howToPlay:
-        'Host builds a setlist from built-in songs (like Rasa Sayang, Chan Mali Chan, Für Elise & Canon in D) or uploads custom .MP3/.WAV/.MID songs. On your phone, tap the 4 lanes in time with the TV music — hold long tiles until they fill, and strike paired chords together on Hard/Expert!',
+        'Host builds a setlist from built-in songs (like Rasa Sayang, Chan Mali Chan, Für Elise & Canon in D) or uploads custom .MP3/.WAV/.MID songs. On your phone, tap the 4 lanes in time with the TV music: hold long tiles until they fill, and strike paired chords together on Hard/Expert!',
       howToWin:
-        'Everyone plays the full setlist with zero elimination — mistakes reset your streak multiplier, while chaining 50+ hits ignites ×4 FEVER! Highest cumulative score wins the concert!',
+        'Everyone plays the full setlist with zero elimination; mistakes reset your streak multiplier, while chaining 50+ hits ignites ×4 FEVER! Highest cumulative score wins the concert!',
     },
   },
   {
@@ -135,7 +135,7 @@ export const GAME_CATALOG: GameMeta[] = [
     accentColor: '#D97706',
     emoji: '🫏',
     rules: {
-      goal: 'Empty your hand by matching vintage animal pairs and escape SAFE — never get stuck holding the lone DONKEY card at the end!',
+      goal: 'Empty your hand by matching vintage animal pairs and escape SAFE, never getting stuck holding the lone DONKEY card at the end!',
       howToPlay:
         'Opening pairs clear automatically. On your turn, slide across your neighbor’s face-down fan on your phone (everyone sees your 3D pointer hover live on TV!) and tap to pull 1 card. When someone picks from you, shuffle your hand or BAIT/NUDGE a card forward to psych them out!',
       howToWin:
@@ -161,7 +161,7 @@ export const GAME_CATALOG: GameMeta[] = [
       howToPlay:
         'Listen to the Voice Caller & watch the 3D Brass Cage on TV. Tap matching called numbers on your phone card to stamp them with your ink dauber (fast daubs earn bonus points!).',
       howToWin:
-        'Once your stamped squares complete the winning pattern, smash "SHOUT BINGO!" — watch out: calling a False Bingo buzzes and locks your phone for 6 seconds!',
+        'Once your stamped squares complete the winning pattern, smash "SHOUT BINGO!" (watch out: calling a False Bingo buzzes and locks your phone for 6 seconds).',
     },
   },
   {
@@ -170,7 +170,7 @@ export const GAME_CATALOG: GameMeta[] = [
     name: 'SENJA',
     tagline: 'Monochrome Malaysian folklore dusk puzzle-platformer',
     description:
-      'A Limbo-inspired 2D silhouette journey through waktu senja across 5 eerie Malaysian realms — rubber estates, mangrove swamps, abandoned Kapal Korek, flooded colonial shophouses, and the Wayang Kulit shadow realm. Play Solo or Pass-the-Torch!',
+      'A Limbo-inspired 2D silhouette journey through waktu senja across 5 eerie Malaysian realms: rubber estates, mangrove swamps, abandoned Kapal Korek, flooded colonial shophouses, and the Wayang Kulit shadow realm. Play Solo or Pass-the-Torch!',
     minPlayers: 1,
     maxPlayers: 8,
     durationLabel: '15–25 min',
@@ -201,7 +201,7 @@ export const GAME_CATALOG: GameMeta[] = [
     accentColor: '#FFC83D',
     emoji: '🧭',
     rules: {
-      goal: 'Conquer all 10 chapters of Nusantara folklore—from Kampung Hub to Naga Tasik Chini, Ragnarok & Infinite Dungeon!',
+      goal: 'Conquer all 10 chapters of Nusantara folklore, from Kampung Hub to Naga Tasik Chini, Ragnarok & Infinite Dungeon!',
       howToPlay:
         'P1 leads as Swordsman, P2 as Mage, P3 as Tank/Support (NPC companions fill empty slots at Guild Hall!). Use your phone to move, fight, forge Lv 5 weapons, buy potions & solve Pak Pandir’s quizzes.',
       howToWin:
@@ -234,7 +234,7 @@ export const GAME_CATALOG: GameMeta[] = [
     id: 'santai-words',
     category: 'party',
     name: 'Santai Words',
-    tagline: '3D 15×15 tabletop crossword duel — Bahasa Melayu & English modes!',
+    tagline: '3D 15×15 tabletop crossword duel (Bahasa Melayu & English modes)',
     description:
       'Play Malaysia’s classic 8-tile Bahasa Melayu word game or 7-tile English crossword on a 3D wooden board! Built-in EN/BM dictionary, 8s Rival Challenge bluffs, and smart zoom tile rack on your phone.',
     minPlayers: 2,
@@ -271,7 +271,7 @@ export const GAME_CATALOG: GameMeta[] = [
       howToPlay:
         'Complete 1 full lap past GO to unlock buying Malaysian properties & stations! Land directly on your own property to upgrade it with Houses & Hotels (1 upgrade per landing), and draw Chance & Community Chest cards.',
       howToWin:
-        'Last Tycoon standing wins immediately—or richest Net Worth (Cash + Deeds + Houses/Hotels) after 60 rounds takes the crown!',
+        'Last Tycoon standing wins immediately, or richest Net Worth (Cash + Deeds + Houses/Hotels) after 60 rounds takes the crown!',
     },
   },
   {
@@ -299,7 +299,7 @@ export const GAME_CATALOG: GameMeta[] = [
     id: 'santai-fight',
     category: 'arena',
     name: 'Santai Fight',
-    tagline: '3D Three.js rooftop dojo fighting duel—Best of 3 KOs wins!',
+    tagline: '3D Three.js rooftop dojo fighting duel. Best of 3 KOs wins!',
     description:
       'Step into a 60fps 3D rooftop cyber-dojo! Turn your phone into a landscape arcade fightpad with Punch, Kick, Block, Jump & glowing Super moves while friends cheer live.',
     minPlayers: 2,
@@ -320,9 +320,9 @@ export const GAME_CATALOG: GameMeta[] = [
     id: 'santai-soccer',
     category: 'sports',
     name: 'Santai Soccer',
-    tagline: 'Plato-style 3D flick table soccer—first to 5 goals wins!',
+    tagline: 'Plato-style 3D flick table soccer. First to 5 goals wins!',
     description:
-      'Touch any of your 5 pucks on your phone, pull back like a slingshot, and blast the 3D soccer ball into your rival’s net—while extra friends watch and cheer!',
+      'Touch any of your 5 pucks on your phone, pull back like a slingshot, and blast the 3D soccer ball into your rival’s net while extra friends watch and cheer!',
     minPlayers: 2,
     maxPlayers: 8,
     durationLabel: 'First to 5',
@@ -344,7 +344,7 @@ export const GAME_CATALOG: GameMeta[] = [
     name: 'Santai Pool',
     tagline: 'Full 15-ball 3D 8-Ball Pool on emerald felt with live spectators!',
     description:
-      'Aim your 3D cue stick from your phone, pull back to set power, and sink Solids or Stripes before calling the black 8-Ball—while extra friends watch and cheer!',
+      'Aim your 3D cue stick from your phone, pull back to set power, and sink Solids or Stripes before calling the black 8-Ball while extra friends watch and cheer!',
     minPlayers: 2,
     maxPlayers: 8,
     durationLabel: '3–8 min',
@@ -357,14 +357,14 @@ export const GAME_CATALOG: GameMeta[] = [
       howToPlay:
         'Swipe the Aim Pad (or use Fine ±1° arrows) to line up your 3D cue on TV, then drag down the Power Handle and release to strike!',
       howToWin:
-        'Pot your balls to keep shooting. Scratching gives your rival Ball-in-Hand—and sinking the 8-Ball early loses the rack!',
+        'Pot your balls to keep shooting. Scratching gives your rival Ball-in-Hand, and sinking the 8-Ball early loses the rack!',
     },
   },
   {
     id: 'happy-family',
     category: 'party',
     name: 'Happy Family',
-    tagline: 'Classic 3D card memory game—collect Mr. Bun, Mr. Pots & more!',
+    tagline: 'Classic 3D card memory game: collect Mr. Bun, Mr. Pots & more!',
     description:
       'The nostalgic childhood classic in 3D! Ask rivals for missing family members (Mr., Mrs., Master, Miss), steal cards across the 3D table, and complete all 10 classic job families.',
     minPlayers: 2,
@@ -386,9 +386,9 @@ export const GAME_CATALOG: GameMeta[] = [
     id: 'santai-bs',
     category: 'party',
     name: 'Santai BS',
-    tagline: 'Bluff face-down on a 3D table—slam CALL BS! to flip liars!',
+    tagline: 'Bluff face-down on a 3D table, then slam CALL BS! to flip liars!',
     description:
-      'Play 1–4 cards face-down in A → K order—tell the truth or lie with a straight face! Smash CALL BS! to flip the 3D cards and force the loser to take the whole pile.',
+      'Play 1–4 cards face-down in A → K order: tell the truth or lie with a straight face! Smash CALL BS! to flip the 3D cards and force the loser to take the whole pile.',
     minPlayers: 2,
     maxPlayers: 8,
     durationLabel: '3–6 min',
@@ -399,9 +399,9 @@ export const GAME_CATALOG: GameMeta[] = [
     rules: {
       goal: 'Be the first player to get rid of every card in your hand.',
       howToPlay:
-        'Ranks cycle A → 2 → … → K automatically. On your turn, pick 1–4 cards to play face-down as that rank—truth or bluff!',
+        'Ranks cycle A → 2 → … → K automatically. On your turn, pick 1–4 cards to play face-down as that rank, truth or bluff!',
       howToWin:
-        'Hit CALL BS! during the 5-second challenge window if someone smells fishy. Liar takes the pile—wrong accuser takes it instead!',
+        'Hit CALL BS! during the 5-second challenge window if someone smells fishy. Liar takes the pile; wrong accuser takes it instead!',
     },
   },
   {
@@ -410,7 +410,7 @@ export const GAME_CATALOG: GameMeta[] = [
     name: 'Santai Chess',
     tagline: '3D blitz chess duel (5+3) with live spectator cheering!',
     description:
-      'Two players clash on a live 3D Three.js chessboard using their phones as personal boards—while extra friends watch live and send cheering reactions!',
+      'Two players clash on a live 3D Three.js chessboard using their phones as personal boards while extra friends watch live and send cheering reactions!',
     minPlayers: 2,
     maxPlayers: 8,
     durationLabel: '5m + 3s',
@@ -419,7 +419,7 @@ export const GAME_CATALOG: GameMeta[] = [
     accentColor: '#FFD84D',
     emoji: '♟️',
     rules: {
-      goal: 'Checkmate your rival’s King—or outlast them on the 5+3 blitz clock.',
+      goal: 'Checkmate your rival’s King, or outlast them on the 5+3 blitz clock.',
       howToPlay:
         'Tap a piece on your phone to see legal moves, then tap a highlighted square to glide your 3D piece on TV.',
       howToWin:
@@ -443,7 +443,7 @@ export const GAME_CATALOG: GameMeta[] = [
     rules: {
       goal: 'Be the first player to empty your hand of all cards.',
       howToPlay:
-        'Match the top card’s color or symbol on your turn—or play a Wild! Stack +2 and +4 cards to pass the pain.',
+        'Match the top card’s color or symbol on your turn, or play a Wild! Stack +2 and +4 cards to pass the pain.',
       howToWin:
         'Empty your hand first! Don’t forget to tap SHOUT UNO! when down to 1 card or rivals can catch you for +2!',
     },
@@ -467,7 +467,7 @@ export const GAME_CATALOG: GameMeta[] = [
       howToPlay:
         'Steer with the joystick. Tap JUMP to leap across gaps, or HOLD for a higher power-leap!',
       howToWin:
-        'Stepping on a tile starts its collapse—trap rivals on isolated islands and fall last to win!',
+        'Stepping on a tile starts its collapse; trap rivals on isolated islands and fall last to win!',
     },
   },
   {
@@ -489,7 +489,7 @@ export const GAME_CATALOG: GameMeta[] = [
       howToPlay:
         'Move with the virtual joystick. Tap DASH for a quick shove, or HOLD and release for a mega ram!',
       howToWin:
-        'Last player standing takes the crown. Watch out—the outer ring crumbles every 15 seconds!',
+        'Last player standing takes the crown. Watch out: the outer ring crumbles every 15 seconds!',
     },
   },
   {
@@ -498,7 +498,7 @@ export const GAME_CATALOG: GameMeta[] = [
     name: 'Coin Frenzy',
     tagline: 'Hoard raining coins and dash into rivals to steal theirs!',
     description:
-      'Coins and golden chests drop nonstop in a tight arena. Ram into rich rivals to spill their stash—just dodge ticking bombs!',
+      'Coins and golden chests drop nonstop in a tight arena. Ram into rich rivals to spill their stash, and dodge ticking bombs!',
     minPlayers: 2,
     maxPlayers: 8,
     durationLabel: '45s',
@@ -511,7 +511,7 @@ export const GAME_CATALOG: GameMeta[] = [
       howToPlay:
         'Steer over coins & 5× chests. Tap or hold DASH to ram opponents and knock coins loose!',
       howToWin:
-        'Richest player wins. Don’t get caught near red bombs—they blast coins out of your pockets!',
+        'Richest player wins. Don’t get caught near red bombs, as they blast coins out of your pockets!',
     },
   },
   {
@@ -533,7 +533,7 @@ export const GAME_CATALOG: GameMeta[] = [
       howToPlay:
         'Move around to paint tiles under you. Tap or hold DASH to unleash a giant ink splash!',
       howToWin:
-        'Whoever owns the most floor turf when time expires takes the crown—steal rival tiles late!',
+        'Whoever owns the most floor turf when time expires takes the crown; steal rival tiles late!',
     },
   },
   {
@@ -586,7 +586,7 @@ export const GAME_CATALOG: GameMeta[] = [
     name: "Don't Flinch!",
     tagline: 'Hold your nerve, ignore fake-outs, tap fastest on GO!',
     description:
-      'Five tense standoff rounds where the TV tries to bait you with fake cues. Tap fastest on the real signal—tap early and you are out!',
+      'Five tense standoff rounds where the TV tries to bait you with fake cues. Tap fastest on the real signal, because tapping early knocks you out!',
     minPlayers: 2,
     maxPlayers: 8,
     durationLabel: '5 rounds',
@@ -628,7 +628,7 @@ export const GAME_CATALOG: GameMeta[] = [
     id: 'most-likely',
     category: 'party',
     name: 'Most Likely To',
-    tagline: 'Vote for the friend who fits the prompt—match the crowd!',
+    tagline: 'Vote for the friend who fits the prompt and match the crowd!',
     description:
       'Six hilarious living-room prompts appear on the TV. Secretly vote for a player in the room on your phone and see who the group roasts!',
     minPlayers: 2,

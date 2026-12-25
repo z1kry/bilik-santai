@@ -64,6 +64,15 @@ export function HostLobby({
   const hasHumanPlayers = room.players.some((p) => !p.isBot && p.connected);
 
   useEffect(() => {
+    if (!pickerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPickerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pickerOpen]);
+
+  useEffect(() => {
     if (!room.voting?.active) {
       setVoteSecondsLeft(0);
       return;
@@ -93,62 +102,69 @@ export function HostLobby({
     sortedByScore[0] && sortedByScore[0].score > 0 ? sortedByScore[0].id : null;
 
   return (
-    <div className="min-h-screen bg-[#EEF6FF] bg-dots flex flex-col relative overflow-hidden">
-      {/* Floating lobby reactions */}
-      <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
+    <div className="min-h-screen bg-[#EEF6FF] flex flex-col relative overflow-x-hidden text-[#0F172A]">
+      {/* Floating lobby reactions sent by connected players */}
+      <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden="true">
         {reactions.map((r, idx) => (
           <div
             key={r.id}
-            className="animate-reaction absolute bottom-16 flex items-center gap-1.5 neo-pill px-3 py-1 bg-white shadow-[3px_3px_0_#0F172A]"
+            className="animate-reaction absolute bottom-16 flex items-center gap-1.5 rounded-lg border-2 border-[#0F172A] px-3 py-1 bg-white shadow-[3px_3px_0_#0F172A]"
             style={{
               left: `${12 + ((idx * 19 + r.playerName.length * 11) % 76)}%`,
             }}
           >
             <span className="text-2xl">{r.emoji}</span>
-            <span className="text-xs font-extrabold">{r.playerName}</span>
+            <span className="text-xs font-extrabold text-[#0F172A]">{r.playerName}</span>
           </div>
         ))}
       </div>
 
       {/* Host Top Bar */}
-      <header className="bg-[#EEF6FF]/95 border-b-[3px] border-[#0F172A] sticky top-0 z-20">
+      <header className="bg-[#EEF6FF] border-b-2 border-[#0F172A] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#FF7A1A] border-[2.5px] border-[#0F172A] flex items-center justify-center">
-              <Gamepad2 className="w-5 h-5" />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-[#FF7A1A] border-2 border-[#0F172A] flex items-center justify-center shrink-0">
+              <Gamepad2 className="w-5 h-5 text-[#0F172A]" aria-hidden="true" />
             </div>
-            <span className="font-display text-xl sm:text-2xl font-bold">
+            <span className="font-display text-xl sm:text-2xl font-bold truncate">
               BilikSantai
             </span>
-            <span className="neo-pill px-2.5 py-0.5 bg-[#FFC83D] text-xs hidden sm:inline-flex">
-              HOST ROOM #{room.code}
+            <span className="neo-pill px-2.5 py-0.5 bg-white text-xs text-[#0F172A] hidden sm:inline-flex shrink-0">
+              Room {room.code}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSfxOn(sfx.toggle())}
-              className="neo-pill px-3 py-1.5 bg-white text-xs cursor-pointer hover:bg-neutral-50"
+              aria-pressed={sfxOn}
+              aria-label={sfxOn ? 'Mute sound effects' : 'Enable sound effects'}
+              className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border-2 border-[#0F172A] bg-white hover:bg-[#F8FBFF] text-xs font-bold text-[#0F172A] transition"
             >
-              {sfxOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-neutral-400" />}
+              {sfxOn ? (
+                <Volume2 className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <VolumeX className="w-4 h-4 text-[#334155]" aria-hidden="true" />
+              )}
               <span className="hidden sm:inline">{sfxOn ? 'SFX' : 'Muted'}</span>
             </button>
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="neo-pill px-3 py-1.5 bg-white text-xs cursor-pointer hover:bg-neutral-50"
+              aria-label="Toggle fullscreen"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border-2 border-[#0F172A] bg-white hover:bg-[#F8FBFF] text-xs font-bold text-[#0F172A] transition"
             >
-              <Maximize2 className="w-4 h-4" />
+              <Maximize2 className="w-4 h-4" aria-hidden="true" />
               <span className="hidden sm:inline">Fullscreen</span>
             </button>
             <button
               type="button"
               onClick={onCloseRoom}
-              className="neo-pill px-3 py-1.5 bg-[#FF5D5D] text-white text-xs cursor-pointer hover:brightness-95"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border-2 border-[#0F172A] bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition"
             >
-              <X className="w-4 h-4" />
-              Close Room
+              <X className="w-4 h-4" aria-hidden="true" />
+              <span>Close Room</span>
             </button>
           </div>
         </div>
@@ -156,41 +172,33 @@ export function HostLobby({
 
       {/* Main Lobby Grid */}
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Selected Game & Rules */}
+        {/* Left: Selected Game, Rules & Start Action */}
         <section className="lg:col-span-7 space-y-5">
-          <div className="neo-card p-6 bg-white">
-            <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
-              <div className="flex items-center gap-3.5">
-                <div
-                  className="w-16 h-16 rounded-2xl border-[3px] border-[#0F172A] shadow-[3px_3px_0_#0F172A] flex items-center justify-center text-4xl shrink-0"
-                  style={{ backgroundColor: selectedGame.accentColor }}
-                >
-                  {selectedGame.emoji}
+          <div className="neo-card p-6 bg-white space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                  <span className="neo-pill px-2.5 py-0.5 bg-[#EEF6FF] text-xs text-[#0F172A]">
+                    {selectedGame.controllerLabel}
+                  </span>
+                  <span className="text-xs font-bold text-[#334155]">
+                    {selectedGame.minPlayers}–{selectedGame.maxPlayers} players ·{' '}
+                    {selectedGame.durationLabel}
+                  </span>
                 </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <span className="neo-pill px-2.5 py-0.5 bg-[#EEF6FF] text-xs">
-                      {selectedGame.controllerLabel}
-                    </span>
-                    <span className="neo-pill px-2.5 py-0.5 bg-white text-xs">
-                      {selectedGame.minPlayers}–{selectedGame.maxPlayers} players ·{' '}
-                      {selectedGame.durationLabel}
-                    </span>
-                  </div>
-                  <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight">
-                    {selectedGame.name}
-                  </h1>
-                </div>
+                <h1 className="font-display text-3xl sm:text-4xl font-bold leading-tight text-[#0F172A]">
+                  {selectedGame.name}
+                </h1>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
                     sfx.pop();
                     setPickerOpen(true);
                   }}
-                  className="neo-btn px-4 py-2 text-sm bg-white"
+                  className="neo-btn neo-btn-secondary px-4 py-2 text-sm"
                 >
                   Switch Game
                 </button>
@@ -206,41 +214,39 @@ export function HostLobby({
                       ? 'Let connected phones vote for the next game'
                       : 'Need at least 1 phone player to vote'
                   }
-                  className="neo-btn px-4 py-2 text-sm bg-[#00D4FF] text-[#0F172A]"
+                  className="neo-btn neo-btn-secondary px-4 py-2 text-sm"
                 >
-                  <Vote className="w-4 h-4" />
+                  <Vote className="w-4 h-4" aria-hidden="true" />
                   Phone Vote
                 </button>
               </div>
             </div>
 
-            <p className="text-base font-semibold text-neutral-700 mb-5">
+            <p className="text-base font-medium text-[#334155]">
               {selectedGame.tagline}
             </p>
 
-            {/* Quick Rules */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-xl border-2 border-[#0F172A] bg-[#EEF6FF] p-3.5">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500 mb-1">
-                  Goal
-                </div>
-                <p className="text-xs font-bold leading-relaxed">
+            {/* Flat Divided Rules Strip (no nested inner boxes) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 border-t-2 border-[#0F172A]/15 pt-5">
+              <div>
+                <h2 className="text-xs font-bold text-[#0F172A] mb-1">Goal</h2>
+                <p className="text-sm font-medium text-[#334155] leading-relaxed">
                   {selectedGame.rules.goal}
                 </p>
               </div>
-              <div className="rounded-xl border-2 border-[#0F172A] bg-[#F8FBFF] p-3.5">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500 mb-1">
+              <div>
+                <h2 className="text-xs font-bold text-[#0F172A] mb-1">
                   Controls
-                </div>
-                <p className="text-xs font-bold leading-relaxed">
+                </h2>
+                <p className="text-sm font-medium text-[#334155] leading-relaxed">
                   {selectedGame.rules.howToPlay}
                 </p>
               </div>
-              <div className="rounded-xl border-2 border-[#0F172A] bg-[#EEF6FF] p-3.5">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500 mb-1">
-                  How to Win
-                </div>
-                <p className="text-xs font-bold leading-relaxed">
+              <div>
+                <h2 className="text-xs font-bold text-[#0F172A] mb-1">
+                  How to win
+                </h2>
+                <p className="text-sm font-medium text-[#334155] leading-relaxed">
                   {selectedGame.rules.howToWin}
                 </p>
               </div>
@@ -249,21 +255,21 @@ export function HostLobby({
 
           {/* Phone Voting Live Panel (when active) */}
           {room.phase === 'voting' && room.voting && (
-            <div className="neo-card p-5 bg-[#FFC83D] animate-pop">
-              <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="neo-stage p-5 bg-white animate-pop space-y-4">
+              <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-2xl font-bold flex items-center gap-2">
-                    <Vote className="w-6 h-6" />
-                    Phone Voting Open!
+                  <h2 className="font-display text-2xl font-bold flex items-center gap-2 text-[#0F172A]">
+                    <Vote className="w-5 h-5 text-[#FF7A1A]" aria-hidden="true" />
+                    Phone Voting Open
                   </h2>
-                  <p className="text-xs font-bold">
-                    Tap your favorite game on your phone · {voteSecondsLeft}s left
+                  <p className="text-sm font-semibold text-[#334155]">
+                    Tap a game on your phone · {voteSecondsLeft}s remaining
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={onCancelVoting}
-                  className="neo-btn px-3.5 py-1.5 text-xs bg-white"
+                  className="neo-btn neo-btn-secondary px-4 py-2 text-xs"
                 >
                   Cancel Vote
                 </button>
@@ -278,15 +284,12 @@ export function HostLobby({
                   return (
                     <div
                       key={g.id}
-                      className="neo-card-sm p-3.5 bg-white flex items-center justify-between gap-2"
+                      className="neo-card-sm p-3.5 bg-[#F8FBFF] flex items-center justify-between gap-2"
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="text-2xl">{g.emoji}</span>
-                        <span className="font-display font-bold text-base">
-                          {g.name}
-                        </span>
-                      </div>
-                      <span className="neo-pill px-2.5 py-0.5 bg-[#FF7A1A] text-sm">
+                      <span className="font-display font-bold text-base text-[#0F172A] truncate">
+                        {g.name}
+                      </span>
+                      <span className="neo-pill px-2.5 py-0.5 bg-[#FF7A1A] text-[#0F172A] text-sm shrink-0">
                         {votes}
                       </span>
                     </div>
@@ -296,18 +299,18 @@ export function HostLobby({
             </div>
           )}
 
-          {/* Start Round CTA */}
-          <div className="neo-card p-5 bg-[#0F172A] text-white flex flex-col sm:flex-row items-center justify-between gap-4">
+          {/* Start Round Focal Bar */}
+          <div className="neo-stage p-5 bg-[#0F172A] text-white flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <div className="font-display text-2xl font-bold">
                 {canStart
-                  ? `Ready with ${room.players.length} players!`
+                  ? `Ready with ${room.players.length} ${room.players.length === 1 ? 'player' : 'players'}`
                   : `Need at least ${selectedGame.minPlayers} players`}
               </div>
-              <p className="text-xs text-white/75 font-semibold">
+              <p className="text-sm text-slate-300 font-medium">
                 {canStart
-                  ? 'Hit Start Round whenever everyone has picked their avatar.'
-                  : 'Scan the QR code on phones, or click “Add Bot” to test right away.'}
+                  ? 'Start the round once everyone has picked their avatar.'
+                  : 'Scan the QR code from phones, or add a bot to play solo.'}
               </p>
             </div>
             <button
@@ -317,9 +320,9 @@ export function HostLobby({
                 sfx.pop();
                 onStartGame();
               }}
-              className="neo-btn px-8 py-3.5 text-xl bg-[#FF7A1A] hover:bg-[#ff6a00] text-[#0F172A] shrink-0 w-full sm:w-auto"
+              className="neo-btn neo-btn-primary px-8 py-3.5 text-xl shrink-0 w-full sm:w-auto"
             >
-              <Play className="w-5 h-5 fill-current" />
+              <Play className="w-5 h-5 fill-current" aria-hidden="true" />
               Start Round
             </button>
           </div>
@@ -332,8 +335,8 @@ export function HostLobby({
           <div className="neo-card p-5 bg-white">
             <div className="flex items-center justify-between gap-2 mb-4">
               <div className="flex items-center gap-2">
-                <Users className="w-5 h-5" />
-                <h2 className="font-display text-2xl font-bold">
+                <Users className="w-5 h-5 text-[#0F172A]" aria-hidden="true" />
+                <h2 className="font-display text-2xl font-bold text-[#0F172A]">
                   Players ({room.players.length} / {MAX_PLAYERS_PER_ROOM})
                 </h2>
               </div>
@@ -345,20 +348,21 @@ export function HostLobby({
                   sfx.join();
                   onAddBot();
                 }}
-                className="neo-btn px-3.5 py-1.5 text-xs bg-[#EEF6FF] hover:bg-[#FF7A1A]"
+                className="neo-btn neo-btn-secondary px-3.5 py-1.5 text-xs"
               >
-                <Bot className="w-4 h-4" />
-                + Add Bot
+                <Bot className="w-4 h-4" aria-hidden="true" />
+                Add Bot
               </button>
             </div>
 
             {room.players.length === 0 ? (
-              <div className="rounded-2xl border-2 border-dashed border-neutral-300 p-8 text-center">
-                <p className="font-display text-lg font-bold text-neutral-700 mb-1">
-                  Waiting for players...
+              <div className="rounded-lg border-2 border-dashed border-[#0F172A]/25 bg-[#F8FBFF] p-6 text-center">
+                <p className="font-display text-lg font-bold text-[#0F172A] mb-1">
+                  Waiting for players to join
                 </p>
-                <p className="text-xs font-semibold text-neutral-500">
-                  Scan the QR code above with a phone, open another browser tab, or add a Bot!
+                <p className="text-sm font-medium text-[#334155]">
+                  Scan the QR code above from a phone browser, or use Add Bot to
+                  start right away.
                 </p>
               </div>
             ) : (
@@ -366,41 +370,45 @@ export function HostLobby({
                 {room.players.map((p) => (
                   <div
                     key={p.id}
-                    className={`rounded-2xl border-[2.5px] border-[#0F172A] p-2.5 flex items-center justify-between gap-2 transition ${
-                      p.connected ? 'bg-[#F8FBFF]' : 'bg-neutral-100 opacity-65'
+                    className={`rounded-lg border-2 border-[#0F172A] p-2.5 flex items-center justify-between gap-2 ${
+                      p.connected ? 'bg-[#F8FBFF]' : 'bg-slate-100 opacity-70'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Avatar
                         color={p.color}
                         accessory={p.accessory}
-                        size={42}
+                        size={40}
                         isBot={p.isBot}
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1">
-                          <span className="font-bold text-sm truncate">
+                          <span className="font-bold text-sm text-[#0F172A] truncate">
                             {p.name}
                           </span>
                           {topScorerId === p.id && (
-                            <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0 fill-amber-400" />
+                            <Crown
+                              className="w-3.5 h-3.5 text-[#FF7A1A] shrink-0 fill-[#FF7A1A]"
+                              aria-label="Current leader"
+                            />
                           )}
                         </div>
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-500">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-[#334155]">
                           <span
+                            aria-hidden="true"
                             className={`inline-block w-2 h-2 rounded-full ${
-                              p.connected ? 'bg-green-500' : 'bg-amber-400'
+                              p.connected ? 'bg-emerald-600' : 'bg-amber-600'
                             }`}
                           />
                           <span>
                             {p.isBot
-                              ? 'BOT'
+                              ? 'Bot'
                               : p.connected
-                                ? 'READY'
-                                : 'RECONNECTING'}
+                                ? 'Ready'
+                                : 'Reconnecting'}
                           </span>
                           {p.score > 0 && (
-                            <span className="text-[#0F172A]">
+                            <span className="text-[#0F172A] font-bold">
                               · {p.score} pts
                             </span>
                           )}
@@ -411,10 +419,11 @@ export function HostLobby({
                     <button
                       type="button"
                       onClick={() => onRemovePlayer(p.id)}
-                      className="p-1.5 rounded-lg hover:bg-red-100 text-neutral-400 hover:text-red-600 transition cursor-pointer"
+                      className="w-9 h-9 rounded-lg hover:bg-red-100 text-[#334155] hover:text-red-700 flex items-center justify-center transition shrink-0"
+                      aria-label={`Remove ${p.name}`}
                       title={`Remove ${p.name}`}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                 ))}
@@ -427,39 +436,57 @@ export function HostLobby({
       {/* Switch Game Modal */}
       {pickerOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/60 flex items-center justify-center p-4"
           onClick={() => setPickerOpen(false)}
         >
           <div
-            className="neo-card w-full max-w-2xl p-6 bg-[#F8FBFF] animate-pop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="switch-game-title"
+            className="neo-stage w-full max-w-3xl p-6 bg-white animate-pop"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-display text-2xl font-bold">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h2
+                id="switch-game-title"
+                className="font-display text-2xl font-bold text-[#0F172A]"
+              >
                 Choose a Game ({GAME_CATALOG.length})
               </h2>
               <button
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="w-9 h-9 rounded-full border-2 border-[#0F172A] bg-white flex items-center justify-center cursor-pointer"
+                className="w-11 h-11 rounded-lg border-2 border-[#0F172A] bg-white hover:bg-[#EEF6FF] flex items-center justify-center"
+                aria-label="Close game picker"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2 mb-4">
-              {GAME_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setPickerCategory(cat.id)}
-                  className={`neo-pill px-3 py-1 text-xs cursor-pointer ${
-                    pickerCategory === cat.id ? 'bg-[#FF7A1A]' : 'bg-white'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
+            <div
+              role="tablist"
+              aria-label="Filter lobby games"
+              className="flex flex-wrap gap-2 mb-4"
+            >
+              {GAME_CATEGORIES.map((cat) => {
+                const active = pickerCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setPickerCategory(cat.id)}
+                    className={`px-3.5 min-h-[40px] rounded-lg border-2 border-[#0F172A] text-xs font-bold transition ${
+                      active
+                        ? 'bg-[#FF7A1A] text-[#0F172A]'
+                        : 'bg-white text-[#0F172A] hover:bg-[#EEF6FF]'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[60vh] overflow-y-auto pr-1">
@@ -474,22 +501,30 @@ export function HostLobby({
                       onSelectGame(g.id);
                       setPickerOpen(false);
                     }}
-                    className={`text-left rounded-2xl border-[3px] border-[#0F172A] p-4 transition cursor-pointer ${
+                    className={`text-left rounded-xl border-2 border-[#0F172A] p-4 transition flex flex-col justify-between gap-3 ${
                       isSelected
-                        ? 'bg-[#FF7A1A] shadow-[4px_4px_0_#0F172A]'
-                        : 'bg-white hover:bg-[#EEF6FF] shadow-[3px_3px_0_#0F172A]'
+                        ? 'bg-[#FF7A1A] text-[#0F172A]'
+                        : 'bg-white hover:bg-[#EEF6FF] text-[#0F172A]'
                     }`}
                   >
-                    <div className="text-3xl mb-2">{g.emoji}</div>
-                    <div className="font-display text-xl font-bold mb-1">
-                      {g.name}
+                    <div>
+                      <div className="font-display text-lg font-bold leading-snug mb-1">
+                        {g.name}
+                      </div>
+                      <p
+                        className={`text-xs font-medium leading-relaxed ${
+                          isSelected ? 'text-[#0F172A]' : 'text-[#334155]'
+                        }`}
+                      >
+                        {g.tagline}
+                      </p>
                     </div>
-                    <p className="text-xs font-semibold text-neutral-700 mb-3">
-                      {g.tagline}
-                    </p>
-                    <span className="neo-pill px-2 py-0.5 bg-white text-[11px]">
-                      {g.controllerLabel}
-                    </span>
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                      <span className="neo-pill px-2 py-0.5 bg-white text-[#0F172A]">
+                        {g.controllerLabel}
+                      </span>
+                      <span>{g.durationLabel}</span>
+                    </div>
                   </button>
                 );
               })}

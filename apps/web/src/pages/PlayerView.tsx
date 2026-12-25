@@ -145,15 +145,15 @@ export function PlayerView({
         style={wrapperStyle}
         className={`${
           isCssRotated ? '' : 'h-[100dvh]'
-        } bg-[#EEF6FF] bg-dots flex flex-col overflow-hidden relative`}
+        } bg-[#EEF6FF] flex flex-col overflow-hidden relative`}
       >
         {/* Compact Controller Header */}
-        <header className="px-3 py-1.5 bg-white border-b-[3px] border-[#0F172A] flex items-center justify-between gap-2 shrink-0">
+        <header className="px-3 py-1.5 bg-white border-b-2 border-[#0F172A] flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <Avatar color={me.color} accessory={me.accessory} size={28} />
-            <span className="font-bold text-sm truncate">{me.name}</span>
-            <span className="text-neutral-400">·</span>
-            <span className="font-display text-sm font-bold truncate">
+            <span className="font-bold text-sm truncate text-[#0F172A]">{me.name}</span>
+            <span className="text-[#334155]">·</span>
+            <span className="font-display text-sm font-bold truncate text-[#0F172A]">
               {selectedGame.name}
             </span>
           </div>
@@ -165,19 +165,19 @@ export function PlayerView({
                   triggerHaptic(18);
                   flipRotation();
                 }}
-                className="neo-pill px-2.5 py-1 bg-[#FFC83D] text-xs cursor-pointer"
+                className="neo-pill px-2.5 py-1 bg-[#FF7A1A] text-[#0F172A] text-xs"
                 title="Flip landscape orientation"
               >
-                <RotateCw className="w-3.5 h-3.5" />
+                <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
                 Flip
               </button>
             )}
             <button
               type="button"
               onClick={onLeave}
-              className="neo-pill px-2.5 py-1 bg-[#EEF6FF] text-xs cursor-pointer"
+              className="neo-pill px-2.5 py-1 bg-[#EEF6FF] text-[#0F172A] text-xs"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               Leave
             </button>
           </div>
@@ -421,11 +421,11 @@ export function PlayerView({
 
         {/* Host Paused Overlay */}
         {room.paused && (
-          <div className="absolute inset-0 z-30 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-6">
-            <div className="neo-card p-6 bg-[#FFC83D] text-center max-w-xs w-full">
-              <Pause className="w-10 h-10 mx-auto mb-2" />
+          <div className="absolute inset-0 z-30 bg-[#0F172A]/70 flex items-center justify-center p-6">
+            <div className="neo-stage p-6 bg-white text-center max-w-xs w-full text-[#0F172A]">
+              <Pause className="w-9 h-9 mx-auto mb-2 text-[#FF7A1A]" aria-hidden="true" />
               <h2 className="font-display text-2xl font-bold">Game Paused</h2>
-              <p className="text-sm font-bold mt-1">
+              <p className="text-sm font-semibold text-[#334155] mt-1">
                 {room.pauseReason || 'Waiting for the host screen...'}
               </p>
             </div>
@@ -439,24 +439,24 @@ export function PlayerView({
   if (room.phase === 'voting' && room.voting) {
     const myVote = room.voting.voterChoices[playerId];
     return (
-      <div className="min-h-[100dvh] bg-[#EEF6FF] bg-dots flex flex-col p-4 max-w-md mx-auto">
+      <div className="min-h-[100dvh] bg-[#EEF6FF] flex flex-col p-4 max-w-md mx-auto text-[#0F172A]">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Avatar color={me.color} accessory={me.accessory} size={36} />
-            <span className="font-bold">{me.name}</span>
+            <span className="font-bold text-[#0F172A]">{me.name}</span>
           </div>
-          <span className="neo-pill px-3 py-1 bg-[#FFC83D] text-xs">
-            <Vote className="w-3.5 h-3.5" />
-            Vote!
+          <span className="neo-pill px-2.5 py-1 bg-[#FF7A1A] text-[#0F172A] text-xs">
+            <Vote className="w-3.5 h-3.5" aria-hidden="true" />
+            Vote
           </span>
         </div>
 
         <h1 className="font-display text-3xl font-bold mb-1">
           Pick the Next Game
         </h1>
-        <p className="text-sm font-semibold text-neutral-600 mb-4">
+        <p className="text-sm font-medium text-[#334155] mb-4">
           {myVote
-            ? 'Vote locked in! Waiting for other players...'
+            ? 'Vote locked in. Waiting for other players...'
             : 'Tap your favorite game below:'}
         </p>
 
@@ -474,23 +474,24 @@ export function PlayerView({
                   triggerHaptic(22);
                   onVote(g.id);
                 }}
-                className={`w-full text-left neo-card p-4 flex items-center justify-between gap-3 cursor-pointer transition ${
-                  chosen ? 'bg-[#FF7A1A]' : 'bg-white'
+                className={`w-full text-left neo-card p-4 flex items-center justify-between gap-3 transition ${
+                  chosen ? 'bg-[#FF7A1A] text-[#0F172A]' : 'bg-white text-[#0F172A] hover:bg-[#F8FBFF]'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-3xl">{g.emoji}</span>
-                  <div>
-                    <div className="font-display text-xl font-bold">
-                      {g.name}
-                    </div>
-                    <div className="text-xs font-semibold text-neutral-600">
-                      {g.controllerLabel} · {g.durationLabel}
-                    </div>
+                <div className="min-w-0">
+                  <div className="font-display text-xl font-bold truncate">
+                    {g.name}
+                  </div>
+                  <div
+                    className={`text-xs font-semibold ${
+                      chosen ? 'text-[#0F172A]' : 'text-[#334155]'
+                    }`}
+                  >
+                    {g.controllerLabel} · {g.durationLabel}
                   </div>
                 </div>
-                <span className="neo-pill px-2.5 py-1 bg-white text-xs shrink-0">
-                  {chosen ? 'Voted ✓' : `${room.voting?.tallies[g.id] ?? 0}`}
+                <span className="neo-pill px-2.5 py-1 bg-white text-[#0F172A] text-xs shrink-0">
+                  {chosen ? 'Voted' : `${room.voting?.tallies[g.id] ?? 0}`}
                 </span>
               </button>
             );
@@ -506,16 +507,16 @@ export function PlayerView({
   );
 
   return (
-    <div className="min-h-[100dvh] bg-[#EEF6FF] bg-dots flex flex-col">
+    <div className="min-h-[100dvh] bg-[#EEF6FF] flex flex-col text-[#0F172A]">
       {/* Top Bar */}
-      <header className="px-4 py-3 bg-white border-b-[3px] border-[#0F172A] flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
+      <header className="px-4 py-3 bg-white border-b-2 border-[#0F172A] flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
           <Avatar color={me.color} accessory={me.accessory} size={38} />
-          <div>
-            <div className="font-display text-lg font-bold leading-none">
+          <div className="min-w-0">
+            <div className="font-display text-lg font-bold leading-none truncate">
               {me.name}
             </div>
-            <div className="text-xs font-bold text-neutral-500">
+            <div className="text-xs font-semibold text-[#334155] mt-0.5">
               Room {room.code} · {me.score} pts
             </div>
           </div>
@@ -523,9 +524,9 @@ export function PlayerView({
         <button
           type="button"
           onClick={onLeave}
-          className="neo-pill px-3 py-1.5 bg-[#EEF6FF] text-xs cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border-2 border-[#0F172A] bg-[#EEF6FF] hover:bg-[#E0F2FE] text-xs font-bold text-[#0F172A] shrink-0"
         >
-          <LogOut className="w-3.5 h-3.5" />
+          <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
           Leave
         </button>
       </header>
@@ -533,38 +534,30 @@ export function PlayerView({
       <main className="flex-1 max-w-md w-full mx-auto p-4 space-y-4">
         {/* Results summary banner if in results phase */}
         {room.phase === 'results' && myResult && (
-          <div className="neo-card p-4 bg-[#FF7A1A] text-center animate-pop">
-            <div className="text-xs font-extrabold uppercase tracking-wider">
+          <div className="neo-stage p-4 bg-[#0F172A] text-white text-center animate-pop">
+            <div className="text-xs font-bold text-[#FF7A1A]">
               Round Complete
             </div>
             <div className="font-display text-3xl font-bold mt-0.5">
-              Finished #{myResult.rank}!
+              Finished #{myResult.rank}
             </div>
-            <div className="text-sm font-extrabold mt-0.5">
+            <div className="text-sm font-semibold text-slate-200 mt-0.5">
               +{myResult.roundPoints} pts · Total: {myResult.totalScore} pts
             </div>
           </div>
         )}
 
         {/* Up Next Card */}
-        <div className="neo-card-sm p-4 bg-white flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span
-              className="w-11 h-11 rounded-xl border-2 border-[#0F172A] flex items-center justify-center text-2xl shrink-0"
-              style={{ backgroundColor: selectedGame.accentColor }}
-            >
-              {selectedGame.emoji}
-            </span>
-            <div>
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500">
-                Up Next on Host Screen
-              </div>
-              <div className="font-display text-xl font-bold leading-tight">
-                {selectedGame.name}
-              </div>
+        <div className="neo-card p-4 bg-white flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-[#334155]">
+              Up next on host screen
+            </div>
+            <div className="font-display text-xl font-bold leading-tight truncate text-[#0F172A]">
+              {selectedGame.name}
             </div>
           </div>
-          <span className="neo-pill px-2.5 py-1 bg-[#EEF6FF] text-[11px] shrink-0">
+          <span className="neo-pill px-2.5 py-1 bg-[#EEF6FF] text-[#0F172A] text-xs shrink-0">
             {selectedGame.controllerLabel}
           </span>
         </div>
@@ -572,15 +565,15 @@ export function PlayerView({
         {/* Customize Style */}
         <div className="neo-card p-4 bg-white space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold">Style Your Avatar</h2>
+            <h2 className="font-display text-xl font-bold text-[#0F172A]">
+              Style Your Avatar
+            </h2>
             <Avatar color={me.color} accessory={me.accessory} size={52} />
           </div>
 
           {/* Color Swatches */}
           <div>
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500 mb-2">
-              Color
-            </div>
+            <div className="text-xs font-bold text-[#334155] mb-2">Color</div>
             <div className="flex flex-wrap gap-2">
               {AVATAR_COLORS.map((c) => (
                 <button
@@ -591,12 +584,13 @@ export function PlayerView({
                     onUpdateProfile({ color: c });
                   }}
                   style={{ backgroundColor: c }}
-                  className={`w-9 h-9 rounded-full border-[2.5px] border-[#0F172A] cursor-pointer transition ${
+                  className={`w-10 h-10 rounded-lg border-2 border-[#0F172A] transition ${
                     me.color === c
-                      ? 'scale-110 ring-2 ring-offset-2 ring-[#0F172A]'
+                      ? 'ring-2 ring-offset-2 ring-[#0F172A] scale-105'
                       : 'opacity-85 hover:opacity-100'
                   }`}
-                  aria-label={`Color ${c}`}
+                  aria-label={`Select color ${c}`}
+                  aria-pressed={me.color === c}
                 />
               ))}
             </div>
@@ -604,7 +598,7 @@ export function PlayerView({
 
           {/* Accessories */}
           <div>
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-neutral-500 mb-2">
+            <div className="text-xs font-bold text-[#334155] mb-2">
               Accessory
             </div>
             <div className="grid grid-cols-4 gap-2">
@@ -614,17 +608,20 @@ export function PlayerView({
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => {
                       triggerHaptic(15);
                       onUpdateProfile({ accessory: opt.id });
                     }}
-                    className={`rounded-xl border-2 border-[#0F172A] py-2 px-1 flex flex-col items-center gap-0.5 text-xs font-bold cursor-pointer transition ${
+                    className={`min-h-[54px] rounded-lg border-2 border-[#0F172A] py-2 px-1 flex flex-col items-center justify-center gap-0.5 text-xs font-bold transition ${
                       active
-                        ? 'bg-[#FF7A1A] shadow-[2px_2px_0_#0F172A]'
-                        : 'bg-[#F8FBFF]'
+                        ? 'bg-[#FF7A1A] text-[#0F172A]'
+                        : 'bg-[#F8FBFF] text-[#0F172A] hover:bg-[#EEF6FF]'
                     }`}
                   >
-                    <span className="text-lg">{opt.emoji}</span>
+                    <span className="text-lg" aria-hidden="true">
+                      {opt.emoji}
+                    </span>
                     <span>{opt.label}</span>
                   </button>
                 );
@@ -633,21 +630,22 @@ export function PlayerView({
           </div>
         </div>
 
-        {/* Live Emoji Reactions */}
-        <div className="neo-card p-4 bg-[#F8FBFF]">
-          <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-600 mb-2.5">
-            Send Live Reaction to TV
+        {/* Live Emoji Reactions (functional TV broadcast feature) */}
+        <div className="neo-card p-4 bg-white">
+          <div className="text-xs font-bold text-[#334155] mb-2.5">
+            Send a live reaction to the host screen
           </div>
           <div className="grid grid-cols-6 gap-2">
             {EMOJI_REACTIONS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
+                aria-label={`Send ${emoji} reaction`}
                 onClick={() => {
                   triggerHaptic(18);
                   onReact(emoji);
                 }}
-                className="h-12 rounded-xl border-2 border-[#0F172A] bg-white shadow-[2px_2px_0_#0F172A] active:translate-y-0.5 text-2xl flex items-center justify-center cursor-pointer"
+                className="min-h-[46px] rounded-lg border-2 border-[#0F172A] bg-[#F8FBFF] hover:bg-[#EEF6FF] active:translate-y-0.5 text-2xl flex items-center justify-center"
               >
                 {emoji}
               </button>

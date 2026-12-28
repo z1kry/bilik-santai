@@ -171,7 +171,7 @@ export class RoomManager {
       hostSocketId,
       hostConnected: true,
       phase: 'lobby',
-      selectedGameId: 'bump-island',
+      selectedGameId: 'santai-soccer',
       players: [],
       paused: false,
       roundNumber: 0,

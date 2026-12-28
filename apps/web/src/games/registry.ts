@@ -1,13 +1,7 @@
 import { lazy, type ComponentType } from 'react';
 import type { GameId } from '@bilik-santai/shared';
-import { BumpIslandHost } from './bump-island/BumpIslandHost';
-import { CoinFrenzyHost } from './coin-frenzy/CoinFrenzyHost';
-import { CupPongHost } from './cup-pong/CupPongHost';
-import { DontFlinchHost } from './dont-flinch/DontFlinchHost';
 import { MostLikelyHost } from './most-likely/MostLikelyHost';
-import { PaintRiotHost } from './paint-riot/PaintRiotHost';
 import { SpeedQuizHost } from './speed-quiz/SpeedQuizHost';
-import { TapSprintHost } from './tap-sprint/TapSprintHost';
 import type { HostGameProps } from './types';
 
 const HexaFallHost = lazy(() =>
@@ -43,11 +37,6 @@ const SantaiSoccerHost = lazy(() =>
     default: m.SantaiSoccerHost,
   })),
 );
-const SantaiFightHost = lazy(() =>
-  import('./santai-fight/SantaiFightHost').then((m) => ({
-    default: m.SantaiFightHost,
-  })),
-);
 const SantaiBrawlHost = lazy(() =>
   import('./santai-brawl/SantaiBrawlHost').then((m) => ({
     default: m.SantaiBrawlHost,
@@ -61,11 +50,6 @@ const SantaiJutariaHost = lazy(() =>
 const SantaiWordsHost = lazy(() =>
   import('./santai-words/SantaiWordsHost').then((m) => ({
     default: m.SantaiWordsHost,
-  })),
-);
-const SantaiQuestHost = lazy(() =>
-  import('./santai-quest/SantaiQuestHost').then((m) => ({
-    default: m.SantaiQuestHost,
   })),
 );
 const MasaKembaraHost = lazy(() =>
@@ -113,11 +97,9 @@ export const HOST_GAME_COMPONENTS: Record<GameId, ComponentType<HostGameProps>> 
     'santai-bingo': SantaiBingoHost,
     senja: SenjaHost,
     'masa-kembara': MasaKembaraHost,
-    'santai-quest': SantaiQuestHost,
     'santai-words': SantaiWordsHost,
     'santai-jutaria': SantaiJutariaHost,
     'santai-brawl': SantaiBrawlHost,
-    'santai-fight': SantaiFightHost,
     'santai-soccer': SantaiSoccerHost,
     'santai-pool': SantaiPoolHost,
     'happy-family': HappyFamilyHost,
@@ -125,12 +107,6 @@ export const HOST_GAME_COMPONENTS: Record<GameId, ComponentType<HostGameProps>> 
     'santai-chess': SantaiChessHost,
     'santai-uno': SantaiUnoHost,
     'hexa-fall': HexaFallHost,
-    'bump-island': BumpIslandHost,
-    'coin-frenzy': CoinFrenzyHost,
-    'paint-riot': PaintRiotHost,
-    'cup-pong': CupPongHost,
-    'tap-sprint': TapSprintHost,
-    'dont-flinch': DontFlinchHost,
     'speed-quiz': SpeedQuizHost,
     'most-likely': MostLikelyHost,
   };

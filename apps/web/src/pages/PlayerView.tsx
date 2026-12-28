@@ -21,22 +21,17 @@ import { BrawlPadController } from '../controllers/BrawlPadController';
 import { CardHandController } from '../controllers/CardHandController';
 import { ChessBoardController } from '../controllers/ChessBoardController';
 import { DonkeyHandController } from '../controllers/DonkeyHandController';
-import { DualTapController } from '../controllers/DualTapController';
 import { FamilyHandController } from '../controllers/FamilyHandController';
 import { FleetBoardController } from '../controllers/FleetBoardController';
-import { FightPadController } from '../controllers/FightPadController';
 import { JoystickDashController } from '../controllers/JoystickDashController';
 import { JutariaController } from '../controllers/JutariaController';
 import { KembaraPadController } from '../controllers/KembaraPadController';
 import { PianoTilesController } from '../controllers/PianoTilesController';
 import { PlayerPickerController } from '../controllers/PlayerPickerController';
 import { PoolCueController } from '../controllers/PoolCueController';
-import { QuestPadController } from '../controllers/QuestPadController';
 import { QuizPadController } from '../controllers/QuizPadController';
-import { ReactionButtonController } from '../controllers/ReactionButtonController';
 import { RoyaleDeckController } from '../controllers/RoyaleDeckController';
 import { SenjaPadController } from '../controllers/SenjaPadController';
-import { SlingshotController } from '../controllers/SlingshotController';
 import { TableSoccerController } from '../controllers/TableSoccerController';
 import { WordRackController } from '../controllers/WordRackController';
 import { triggerHaptic } from '../lib/sfx';
@@ -66,10 +61,6 @@ export function PlayerView({
   const me = room.players.find((p) => p.id === playerId);
   const selectedGame = GAMES_BY_ID[room.selectedGameId];
 
-  const isFightActivePlayer =
-    room.selectedGameId === 'santai-fight' &&
-    room.players.findIndex((p) => p.id === playerId) < 2;
-
   const isKembaraActivePlayer =
     room.selectedGameId === 'masa-kembara' &&
     room.players.findIndex((p) => p.id === playerId) < 3;
@@ -83,13 +74,8 @@ export function PlayerView({
   const isJoystickGame =
     room.phase === 'playing' &&
     (room.selectedGameId === 'hexa-fall' ||
-      room.selectedGameId === 'bump-island' ||
-      room.selectedGameId === 'coin-frenzy' ||
-      room.selectedGameId === 'paint-riot' ||
       room.selectedGameId === 'santai-brawl' ||
-      room.selectedGameId === 'santai-quest' ||
       room.selectedGameId === 'senja' ||
-      isFightActivePlayer ||
       isKembaraActivePlayer ||
       isRoyaleActivePlayer);
 
@@ -184,42 +170,16 @@ export function PlayerView({
         </header>
 
         {/* Active Controller Body */}
-        {(room.selectedGameId === 'hexa-fall' ||
-          room.selectedGameId === 'bump-island' ||
-          room.selectedGameId === 'coin-frenzy' ||
-          room.selectedGameId === 'paint-riot') && (
+        {room.selectedGameId === 'hexa-fall' && (
           <JoystickDashController
-            gameId={room.selectedGameId}
-            actionLabel={room.selectedGameId === 'hexa-fall' ? 'JUMP' : 'DASH'}
+            gameId="hexa-fall"
+            actionLabel="JUMP"
             rotationDeg={rotationDeg}
             onFirstInteract={requestNativeLandscape}
             phoneState={
-              phoneState && phoneState.gameId === room.selectedGameId
+              phoneState && phoneState.gameId === 'hexa-fall'
                 ? phoneState
                 : null
-            }
-            onInput={onInput}
-          />
-        )}
-
-        {room.selectedGameId === 'cup-pong' && (
-          <SlingshotController
-            phoneState={phoneState?.gameId === 'cup-pong' ? phoneState : null}
-            onInput={onInput}
-          />
-        )}
-
-        {room.selectedGameId === 'tap-sprint' && (
-          <DualTapController
-            phoneState={phoneState?.gameId === 'tap-sprint' ? phoneState : null}
-            onInput={onInput}
-          />
-        )}
-
-        {room.selectedGameId === 'dont-flinch' && (
-          <ReactionButtonController
-            phoneState={
-              phoneState?.gameId === 'dont-flinch' ? phoneState : null
             }
             onInput={onInput}
           />
@@ -297,17 +257,6 @@ export function PlayerView({
           />
         )}
 
-        {room.selectedGameId === 'santai-fight' && (
-          <FightPadController
-            phoneState={
-              phoneState?.gameId === 'santai-fight' ? phoneState : null
-            }
-            onInput={onInput}
-            onReact={onReact}
-            onRequestLandscape={requestNativeLandscape}
-          />
-        )}
-
         {room.selectedGameId === 'santai-jutaria' && (
           <JutariaController
             phoneState={
@@ -325,18 +274,6 @@ export function PlayerView({
             }
             onInput={onInput}
             onReact={onReact}
-          />
-        )}
-
-        {room.selectedGameId === 'santai-quest' && (
-          <QuestPadController
-            phoneState={
-              phoneState?.gameId === 'santai-quest' ? phoneState : null
-            }
-            onInput={onInput}
-            onReact={onReact}
-            rotationDeg={rotationDeg}
-            onFirstInteract={requestNativeLandscape}
           />
         )}
 

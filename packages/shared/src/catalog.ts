@@ -209,28 +209,6 @@ export const GAME_CATALOG: GameMeta[] = [
     },
   },
   {
-    id: 'santai-quest',
-    category: 'arena',
-    name: 'Santai Quest',
-    tagline: '4-Chapter 3D Malaysian folklore co-op adventure for 2–8 heroes!',
-    description:
-      'Team up across Kampung Santai, Taman Negara, Kota Melaka & Tasik Chini! Pick from 4 Nusantara Hero Classes, revive friends, battle Harimau Jadian & Naga Tasik Chini, and compete for Pendekar Agung MVP!',
-    minPlayers: 2,
-    maxPlayers: 8,
-    durationLabel: '15–20 min',
-    controllerType: 'quest-pad',
-    controllerLabel: 'Hero Action Pad',
-    accentColor: '#10B981',
-    emoji: '🗡️',
-    rules: {
-      goal: 'Clear all 4 Malaysian realms together and slay Naga Tasik Chini while earning MVP points!',
-      howToPlay:
-        'Pick your Hero Class on your phone. Move with the joystick, tap ATTACK, DODGE crimson danger zones, trigger SPECIAL skills, and stand inside golden rings to revive downed friends!',
-      howToWin:
-        'Share 3 Team Continues to finish the quest! Earn MVP points for Relics, Boss Damage & Revives to claim the Pendekar Agung crown.',
-    },
-  },
-  {
     id: 'santai-words',
     category: 'party',
     name: 'Santai Words',
@@ -293,27 +271,6 @@ export const GAME_CATALOG: GameMeta[] = [
       howToPlay:
         'Move with the stick, triple-jump & wall-jump to recover, tap Light/Heavy to smash, Up+Heavy for Recovery, and Dodge to evade or grab Weapon Drops!',
       howToWin: 'Last brawler with remaining stocks (3 stocks each) wins!',
-    },
-  },
-  {
-    id: 'santai-fight',
-    category: 'arena',
-    name: 'Santai Fight',
-    tagline: '3D Three.js rooftop dojo fighting duel. Best of 3 KOs wins!',
-    description:
-      'Step into a 60fps 3D rooftop cyber-dojo! Turn your phone into a landscape arcade fightpad with Punch, Kick, Block, Jump & glowing Super moves while friends cheer live.',
-    minPlayers: 2,
-    maxPlayers: 8,
-    durationLabel: 'Best of 3',
-    controllerType: 'fight-pad',
-    controllerLabel: 'Arcade Fightpad',
-    accentColor: '#FF7A1A',
-    emoji: '🥊',
-    rules: {
-      goal: 'Knock out your rival in a Best-of-3 3D arcade showdown!',
-      howToPlay:
-        'Use Left/Right & Jump to space, tap Punch & Kick to combo, hold Block for a shield, and hit ⚡ SUPER at 100%!',
-      howToWin: 'First fighter to win 2 rounds takes the match trophy!',
     },
   },
   {
@@ -468,138 +425,6 @@ export const GAME_CATALOG: GameMeta[] = [
         'Steer with the joystick. Tap JUMP to leap across gaps, or HOLD for a higher power-leap!',
       howToWin:
         'Stepping on a tile starts its collapse; trap rivals on isolated islands and fall last to win!',
-    },
-  },
-  {
-    id: 'bump-island',
-    category: 'arena',
-    name: 'Bump Island',
-    tagline: 'Shove your friends off a shrinking floating island!',
-    description:
-      'Steer around a crumbling sky island, charge up your dash, grab power-ups, and send rivals flying into the clouds.',
-    minPlayers: 2,
-    maxPlayers: 8,
-    durationLabel: '75s',
-    controllerType: 'joystick-dash',
-    controllerLabel: 'Joystick + Dash',
-    accentColor: '#B8F83B',
-    emoji: '🏝️',
-    rules: {
-      goal: 'Stay on the floating island while knocking everyone else off the edge.',
-      howToPlay:
-        'Move with the virtual joystick. Tap DASH for a quick shove, or HOLD and release for a mega ram!',
-      howToWin:
-        'Last player standing takes the crown. Watch out: the outer ring crumbles every 15 seconds!',
-    },
-  },
-  {
-    id: 'coin-frenzy',
-    category: 'arena',
-    name: 'Coin Frenzy',
-    tagline: 'Hoard raining coins and dash into rivals to steal theirs!',
-    description:
-      'Coins and golden chests drop nonstop in a tight arena. Ram into rich rivals to spill their stash, and dodge ticking bombs!',
-    minPlayers: 2,
-    maxPlayers: 8,
-    durationLabel: '45s',
-    controllerType: 'joystick-dash',
-    controllerLabel: 'Joystick + Dash',
-    accentColor: '#FFD84D',
-    emoji: '🪙',
-    rules: {
-      goal: 'Hold the biggest stack of coins when the 45-second timer runs out.',
-      howToPlay:
-        'Steer over coins & 5× chests. Tap or hold DASH to ram opponents and knock coins loose!',
-      howToWin:
-        'Richest player wins. Don’t get caught near red bombs, as they blast coins out of your pockets!',
-    },
-  },
-  {
-    id: 'paint-riot',
-    category: 'arena',
-    name: 'Paint Riot',
-    tagline: 'Cover the arena floor in your color before the buzzer!',
-    description:
-      'A 45-second Splatoon-style turf battle! Run to leave paint trails and charge your Dash for a massive color splash.',
-    minPlayers: 2,
-    maxPlayers: 8,
-    durationLabel: '45s',
-    controllerType: 'joystick-dash',
-    controllerLabel: 'Joystick + Dash',
-    accentColor: '#EC4899',
-    emoji: '🎨',
-    rules: {
-      goal: 'Claim the highest percentage of the arena floor in your color.',
-      howToPlay:
-        'Move around to paint tiles under you. Tap or hold DASH to unleash a giant ink splash!',
-      howToWin:
-        'Whoever owns the most floor turf when time expires takes the crown; steal rival tiles late!',
-    },
-  },
-  {
-    id: 'cup-pong',
-    category: 'sports',
-    name: 'Cup Pong',
-    tagline: 'Pull back, aim your slingshot, and sink moving cups!',
-    description:
-      'Pull back on your phone screen to aim angle and power, launching bouncing ping-pong shots across the table into moving cups.',
-    minPlayers: 2,
-    maxPlayers: 8,
-    durationLabel: '60s',
-    controllerType: 'slingshot',
-    controllerLabel: 'Slingshot',
-    accentColor: '#F97316',
-    emoji: '🏓',
-    rules: {
-      goal: 'Sink as many cups as possible in 60 seconds.',
-      howToPlay:
-        'Drag back on your phone’s slingshot pad to aim left/right and set power, then release to lob!',
-      howToWin:
-        'Standard cups = 100 pts, moving Golden Cups = 250 pts, and consecutive sinks build streak bonuses!',
-    },
-  },
-  {
-    id: 'tap-sprint',
-    category: 'sports',
-    name: 'Tap Sprint',
-    tagline: 'Alternate Left & Right fast to win the 100m dash!',
-    description:
-      'Pure frantic track-and-field energy! Alternate Left and Right taps smoothly to reach turbo speed and cross the finish line first.',
-    minPlayers: 2,
-    maxPlayers: 8,
-    durationLabel: '45s',
-    controllerType: 'dual-tap',
-    controllerLabel: 'L / R Sprint',
-    accentColor: '#22C55E',
-    emoji: '🏃',
-    rules: {
-      goal: 'Be the first runner to cross the 100-meter finish line.',
-      howToPlay:
-        'Rapidly alternate tapping LEFT and RIGHT on your phone. Tapping the same foot twice causes a stumble!',
-      howToWin:
-        'Clean alternating rhythm builds a glowing turbo streak. First across the line grabs top points!',
-    },
-  },
-  {
-    id: 'dont-flinch',
-    category: 'sports',
-    name: "Don't Flinch!",
-    tagline: 'Hold your nerve, ignore fake-outs, tap fastest on GO!',
-    description:
-      'Five tense standoff rounds where the TV tries to bait you with fake cues. Tap fastest on the real signal, because tapping early knocks you out!',
-    minPlayers: 2,
-    maxPlayers: 8,
-    durationLabel: '5 rounds',
-    controllerType: 'reaction-button',
-    controllerLabel: 'Tap Button',
-    accentColor: '#FF5D5D',
-    emoji: '⚡',
-    rules: {
-      goal: 'Be the quickest draw when the real GO! signal lights up.',
-      howToPlay:
-        'Watch the big screen closely and hover your thumb over the button. Ignore decoy flashes and fake words!',
-      howToWin:
-        'Fastest clean reactions earn the most points across 5 rounds. False starts score zero for that round.',
     },
   },
   {

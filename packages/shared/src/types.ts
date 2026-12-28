@@ -6,11 +6,9 @@ export type GameId =
   | 'santai-bingo'
   | 'senja'
   | 'masa-kembara'
-  | 'santai-quest'
   | 'santai-words'
   | 'santai-jutaria'
   | 'santai-brawl'
-  | 'santai-fight'
   | 'santai-soccer'
   | 'santai-pool'
   | 'happy-family'
@@ -18,12 +16,6 @@ export type GameId =
   | 'santai-chess'
   | 'santai-uno'
   | 'hexa-fall'
-  | 'bump-island'
-  | 'coin-frenzy'
-  | 'paint-riot'
-  | 'cup-pong'
-  | 'tap-sprint'
-  | 'dont-flinch'
   | 'speed-quiz'
   | 'most-likely';
 
@@ -31,10 +23,7 @@ export type GameCategory = 'arena' | 'sports' | 'party';
 
 export type ControllerType =
   | 'joystick-dash'
-  | 'reaction-button'
   | 'quiz-pad'
-  | 'slingshot'
-  | 'dual-tap'
   | 'player-picker'
   | 'card-hand'
   | 'chess-board'
@@ -42,11 +31,9 @@ export type ControllerType =
   | 'family-hand'
   | 'pool-cue'
   | 'soccer-flick'
-  | 'fight-pad'
   | 'brawl-pad'
   | 'jutaria-pad'
   | 'word-rack'
-  | 'quest-pad'
   | 'kembara-pad'
   | 'senja-pad'
   | 'bingo-card'
@@ -142,11 +129,7 @@ export interface RoomState {
   lastResults?: LastRoundResults;
 }
 
-export type JoystickGameId =
-  | 'hexa-fall'
-  | 'bump-island'
-  | 'coin-frenzy'
-  | 'paint-riot';
+export type JoystickGameId = 'hexa-fall';
 
 export interface JoystickDashInput {
   gameId: JoystickGameId;
@@ -156,31 +139,10 @@ export interface JoystickDashInput {
   dashReleased?: boolean;
 }
 
-export type BumpIslandInput = JoystickDashInput;
-
-export interface DontFlinchInput {
-  gameId: 'dont-flinch';
-  action: 'tap';
-  clientTs: number;
-}
-
 export interface SpeedQuizInput {
   gameId: 'speed-quiz';
   action: 'answer';
   choiceIndex: number;
-}
-
-export interface CupPongInput {
-  gameId: 'cup-pong';
-  action: 'shoot';
-  aimX: number;
-  power: number;
-}
-
-export interface TapSprintInput {
-  gameId: 'tap-sprint';
-  action: 'step';
-  foot: 'L' | 'R';
 }
 
 export interface MostLikelyInput {
@@ -334,16 +296,6 @@ export type SantaiSoccerInput =
       power: number;
     };
 
-export interface SantaiFightInput {
-  gameId: 'santai-fight';
-  moveX: number;
-  block: boolean;
-  jump?: boolean;
-  punch?: boolean;
-  kick?: boolean;
-  special?: boolean;
-}
-
 export type BrawlWeapon = 'unarmed' | 'sword' | 'hammer' | 'lance' | 'bomb';
 
 export interface SantaiBrawlInput {
@@ -486,28 +438,6 @@ export type SantaiWordsInput =
   | { gameId: 'santai-words'; action: 'swap'; tileIds: string[] }
   | { gameId: 'santai-words'; action: 'pass' }
   | { gameId: 'santai-words'; action: 'challenge' };
-
-export type QuestHeroClass = 'keris' | 'sumpit' | 'perisai' | 'wau';
-
-export type QuestStagePhase =
-  | 'intro'
-  | 'relics'
-  | 'shrine'
-  | 'campfire'
-  | 'boss'
-  | 'chapter-clear'
-  | 'victory'
-  | 'defeat';
-
-export interface SantaiQuestInput {
-  gameId: 'santai-quest';
-  moveX: number;
-  moveY: number;
-  attack?: boolean;
-  dodge?: boolean;
-  special?: boolean;
-  selectClass?: QuestHeroClass;
-}
 
 export type KembaraRole = 'swordsman' | 'mage' | 'tank' | 'support';
 
@@ -674,10 +604,7 @@ export interface SantaiPianoInput {
 
 export type PlayerInputPayload =
   | JoystickDashInput
-  | DontFlinchInput
   | SpeedQuizInput
-  | CupPongInput
-  | TapSprintInput
   | MostLikelyInput
   | SantaiUnoInput
   | SantaiChessInput
@@ -685,11 +612,9 @@ export type PlayerInputPayload =
   | HappyFamilyInput
   | SantaiPoolInput
   | SantaiSoccerInput
-  | SantaiFightInput
   | SantaiBrawlInput
   | SantaiJutariaInput
   | SantaiWordsInput
-  | SantaiQuestInput
   | MasaKembaraInput
   | SenjaInput
   | SantaiBingoInput
@@ -805,20 +730,6 @@ export interface JoystickArenaPhoneState {
   totalCount?: number;
 }
 
-export type BumpIslandPhoneState = JoystickArenaPhoneState;
-
-export interface DontFlinchPhoneState {
-  gameId: 'dont-flinch';
-  round: number;
-  totalRounds: number;
-  status: 'waiting' | 'go' | 'locked' | 'foul' | 'scored' | 'done';
-  message: string;
-  subMessage?: string;
-  canTap: boolean;
-  reactionMs?: number;
-  vibrate?: number;
-}
-
 export interface SpeedQuizPhoneState {
   gameId: 'speed-quiz';
   questionNumber: number;
@@ -830,25 +741,6 @@ export interface SpeedQuizPhoneState {
   correctIndex: number | null;
   pointsEarned?: number;
   streak?: number;
-  vibrate?: number;
-}
-
-export interface CupPongPhoneState {
-  gameId: 'cup-pong';
-  ready: boolean;
-  score: number;
-  streak: number;
-  message?: string;
-  vibrate?: number;
-}
-
-export interface TapSprintPhoneState {
-  gameId: 'tap-sprint';
-  nextFoot: 'L' | 'R' | null;
-  progressPct: number;
-  finishedRank?: number;
-  stumbled?: boolean;
-  message?: string;
   vibrate?: number;
 }
 
@@ -977,26 +869,6 @@ export interface SantaiSoccerPhoneState {
   vibrate?: number;
 }
 
-export interface SantaiFightPhoneState {
-  gameId: 'santai-fight';
-  role: 'p1' | 'p2' | 'spectator';
-  p1Name: string;
-  p2Name: string;
-  p1Color: string;
-  p2Color: string;
-  p1Hp: number;
-  p2Hp: number;
-  p1Super: number;
-  p2Super: number;
-  p1Wins: number;
-  p2Wins: number;
-  roundNum: number;
-  timer: number;
-  phase: 'intro' | 'fighting' | 'round_over' | 'match_over';
-  banner: string;
-  vibrate?: number;
-}
-
 export interface SantaiBrawlPhoneState {
   gameId: 'santai-brawl';
   alive: boolean;
@@ -1070,29 +942,6 @@ export interface SantaiWordsPhoneState {
   recentWords: { playerName: string; word: string; points: number }[];
   lastEvent: string;
   errorToast?: string;
-  vibrate?: number;
-}
-
-export interface SantaiQuestPhoneState {
-  gameId: 'santai-quest';
-  chapterIndex: number; // 0..3
-  chapterName: string;
-  phase: QuestStagePhase;
-  objectiveText: string;
-  heroClass: QuestHeroClass;
-  hp: number;
-  maxHp: number;
-  downed: boolean;
-  reviveProgress: number; // 0..1
-  specialReadyRatio: number; // 0..1
-  dodgeReady: boolean;
-  shielded: boolean;
-  mvpScore: number;
-  continuesLeft: number;
-  canSwitchClass: boolean;
-  bossName?: string;
-  bossHpPct?: number;
-  banner?: string;
   vibrate?: number;
 }
 
@@ -1245,10 +1094,7 @@ export interface SantaiPianoPhoneState {
 
 export type PhoneStateUpdate =
   | JoystickArenaPhoneState
-  | DontFlinchPhoneState
   | SpeedQuizPhoneState
-  | CupPongPhoneState
-  | TapSprintPhoneState
   | MostLikelyPhoneState
   | SantaiUnoPhoneState
   | SantaiChessPhoneState
@@ -1256,11 +1102,9 @@ export type PhoneStateUpdate =
   | HappyFamilyPhoneState
   | SantaiPoolPhoneState
   | SantaiSoccerPhoneState
-  | SantaiFightPhoneState
   | SantaiBrawlPhoneState
   | SantaiJutariaPhoneState
   | SantaiWordsPhoneState
-  | SantaiQuestPhoneState
   | MasaKembaraPhoneState
   | SenjaPhoneState
   | SantaiBingoPhoneState

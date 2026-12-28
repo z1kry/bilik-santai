@@ -145,7 +145,7 @@ export function PlayerView({
         style={wrapperStyle}
         className={`${
           isCssRotated ? '' : 'h-[100dvh]'
-        } bg-[#EEF6FF] flex flex-col overflow-hidden relative`}
+        } bg-[#EEF6FF] bg-dots flex flex-col overflow-hidden relative`}
       >
         {/* Compact Controller Header */}
         <header className="px-3 py-1.5 bg-white border-b-2 border-[#0F172A] flex items-center justify-between gap-2 shrink-0">
@@ -165,7 +165,7 @@ export function PlayerView({
                   triggerHaptic(18);
                   flipRotation();
                 }}
-                className="neo-pill px-2.5 py-1 bg-[#FF7A1A] text-[#0F172A] text-xs"
+                className="neo-pill px-2.5 py-1 bg-[#FFC83D] text-[#0F172A] text-xs"
                 title="Flip landscape orientation"
               >
                 <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -422,10 +422,10 @@ export function PlayerView({
         {/* Host Paused Overlay */}
         {room.paused && (
           <div className="absolute inset-0 z-30 bg-[#0F172A]/70 flex items-center justify-center p-6">
-            <div className="neo-stage p-6 bg-white text-center max-w-xs w-full text-[#0F172A]">
-              <Pause className="w-9 h-9 mx-auto mb-2 text-[#FF7A1A]" aria-hidden="true" />
+            <div className="neo-stage p-6 bg-[#FFC83D] text-center max-w-xs w-full text-[#0F172A]">
+              <Pause className="w-9 h-9 mx-auto mb-2 text-[#0F172A]" aria-hidden="true" />
               <h2 className="font-display text-2xl font-bold">Game Paused</h2>
-              <p className="text-sm font-semibold text-[#334155] mt-1">
+              <p className="text-sm font-semibold text-[#0F172A] mt-1">
                 {room.pauseReason || 'Waiting for the host screen...'}
               </p>
             </div>
@@ -439,13 +439,13 @@ export function PlayerView({
   if (room.phase === 'voting' && room.voting) {
     const myVote = room.voting.voterChoices[playerId];
     return (
-      <div className="min-h-[100dvh] bg-[#EEF6FF] flex flex-col p-4 max-w-md mx-auto text-[#0F172A]">
+      <div className="min-h-[100dvh] bg-[#EEF6FF] bg-dots flex flex-col p-4 max-w-md mx-auto text-[#0F172A]">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Avatar color={me.color} accessory={me.accessory} size={36} />
             <span className="font-bold text-[#0F172A]">{me.name}</span>
           </div>
-          <span className="neo-pill px-2.5 py-1 bg-[#FF7A1A] text-[#0F172A] text-xs">
+          <span className="neo-pill px-2.5 py-1 bg-[#FFC83D] text-[#0F172A] text-xs">
             <Vote className="w-3.5 h-3.5" aria-hidden="true" />
             Vote
           </span>
@@ -507,7 +507,7 @@ export function PlayerView({
   );
 
   return (
-    <div className="min-h-[100dvh] bg-[#EEF6FF] flex flex-col text-[#0F172A]">
+    <div className="min-h-[100dvh] bg-[#EEF6FF] bg-dots flex flex-col text-[#0F172A]">
       {/* Top Bar */}
       <header className="px-4 py-3 bg-white border-b-2 border-[#0F172A] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -534,14 +534,14 @@ export function PlayerView({
       <main className="flex-1 max-w-md w-full mx-auto p-4 space-y-4">
         {/* Results summary banner if in results phase */}
         {room.phase === 'results' && myResult && (
-          <div className="neo-stage p-4 bg-[#0F172A] text-white text-center animate-pop">
-            <div className="text-xs font-bold text-[#FF7A1A]">
+          <div className="neo-stage p-4 bg-[#FF7A1A] text-[#0F172A] text-center animate-pop">
+            <div className="text-[11px] font-extrabold uppercase tracking-wider">
               Round Complete
             </div>
             <div className="font-display text-3xl font-bold mt-0.5">
               Finished #{myResult.rank}
             </div>
-            <div className="text-sm font-semibold text-slate-200 mt-0.5">
+            <div className="text-sm font-extrabold mt-0.5">
               +{myResult.roundPoints} pts · Total: {myResult.totalScore} pts
             </div>
           </div>
@@ -550,8 +550,8 @@ export function PlayerView({
         {/* Up Next Card */}
         <div className="neo-card p-4 bg-white flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-xs font-bold text-[#334155]">
-              Up next on host screen
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#334155]">
+              Up Next on Host Screen
             </div>
             <div className="font-display text-xl font-bold leading-tight truncate text-[#0F172A]">
               {selectedGame.name}
@@ -573,7 +573,9 @@ export function PlayerView({
 
           {/* Color Swatches */}
           <div>
-            <div className="text-xs font-bold text-[#334155] mb-2">Color</div>
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#334155] mb-2">
+              Color
+            </div>
             <div className="flex flex-wrap gap-2">
               {AVATAR_COLORS.map((c) => (
                 <button
@@ -598,7 +600,7 @@ export function PlayerView({
 
           {/* Accessories */}
           <div>
-            <div className="text-xs font-bold text-[#334155] mb-2">
+            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#334155] mb-2">
               Accessory
             </div>
             <div className="grid grid-cols-4 gap-2">
@@ -631,9 +633,9 @@ export function PlayerView({
         </div>
 
         {/* Live Emoji Reactions (functional TV broadcast feature) */}
-        <div className="neo-card p-4 bg-white">
-          <div className="text-xs font-bold text-[#334155] mb-2.5">
-            Send a live reaction to the host screen
+        <div className="neo-card p-4 bg-[#F8FBFF]">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#334155] mb-2.5">
+            Send Live Reaction to TV
           </div>
           <div className="grid grid-cols-6 gap-2">
             {EMOJI_REACTIONS.map((emoji) => (

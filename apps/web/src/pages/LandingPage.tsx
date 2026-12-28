@@ -91,9 +91,9 @@ export function LandingPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#EEF6FF] flex flex-col text-[#0F172A]">
+    <div className="min-h-screen bg-[#EEF6FF] bg-dots flex flex-col text-[#0F172A]">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 bg-[#EEF6FF] border-b-2 border-[#0F172A]">
+      <header className="sticky top-0 z-30 bg-[#EEF6FF]/95 border-b-2 border-[#0F172A]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <a
             href="#top"
@@ -128,7 +128,7 @@ export function LandingPage({
               className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border-2 border-[#0F172A] bg-white hover:bg-[#F8FBFF] text-xs font-bold text-[#0F172A] transition"
             >
               {sfxOn ? (
-                <Volume2 className="w-4 h-4 text-[#0F172A]" aria-hidden="true" />
+                <Volume2 className="w-4 h-4 text-[#FF7A1A]" aria-hidden="true" />
               ) : (
                 <VolumeX className="w-4 h-4 text-[#334155]" aria-hidden="true" />
               )}
@@ -142,7 +142,7 @@ export function LandingPage({
                 sfx.pop();
                 setJoinOpen(true);
               }}
-              className="neo-btn neo-btn-secondary px-4 py-2 text-sm min-h-[40px]"
+              className="neo-btn bg-[#00D4FF] hover:bg-[#00c4ec] text-[#0F172A] px-4 py-2 text-sm min-h-[40px]"
             >
               <Smartphone className="w-4 h-4" aria-hidden="true" />
               Join Room
@@ -156,7 +156,7 @@ export function LandingPage({
         <div className="max-w-6xl mx-auto w-full px-4 sm:px-6 pt-4">
           <div
             role="status"
-            className="neo-card-sm bg-white px-4 py-3 flex items-center justify-between gap-3"
+            className="neo-card-sm bg-[#FFC83D] px-4 py-3 flex items-center justify-between gap-3"
           >
             <span className="font-bold text-sm text-[#0F172A]">{bannerMessage}</span>
             {onDismissBanner && (
@@ -180,7 +180,7 @@ export function LandingPage({
           <div className="lg:col-span-6 space-y-6">
             <h1 className="font-display text-4xl sm:text-6xl font-bold leading-[1.04] tracking-tight text-[#0F172A]">
               Play together.{' '}
-              <span className="inline-block bg-[#FF7A1A] text-[#0F172A] px-2.5 py-0.5 rounded-xl border-2 border-[#0F172A]">
+              <span className="inline-block bg-[#00D4FF] text-[#0F172A] px-2.5 py-0.5 rounded-2xl border-[3px] border-[#0F172A] shadow-[4px_4px_0_#0F172A] -rotate-1">
                 Phones
               </span>{' '}
               become controllers.
@@ -236,7 +236,7 @@ export function LandingPage({
         >
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y-2 md:divide-y-0 md:divide-x-2 divide-[#0F172A]/15">
             <div className="pb-4 md:pb-0 md:pr-6">
-              <h2 className="font-display text-lg font-bold text-[#0F172A] mb-1">
+              <h2 className="font-display text-lg font-extrabold text-[#0F172A] mb-1">
                 Host on TV or laptop
               </h2>
               <p className="text-sm text-[#334155] font-medium">
@@ -245,7 +245,7 @@ export function LandingPage({
               </p>
             </div>
             <div className="py-4 md:py-0 md:px-6">
-              <h2 className="font-display text-lg font-bold text-[#0F172A] mb-1">
+              <h2 className="font-display text-lg font-extrabold text-[#0F172A] mb-1">
                 Join from any browser
               </h2>
               <p className="text-sm text-[#334155] font-medium">
@@ -254,7 +254,7 @@ export function LandingPage({
               </p>
             </div>
             <div className="pt-4 md:pt-0 md:pl-6">
-              <h2 className="font-display text-lg font-bold text-[#0F172A] mb-1">
+              <h2 className="font-display text-lg font-extrabold text-[#0F172A] mb-1">
                 Controllers adapt automatically
               </h2>
               <p className="text-sm text-[#334155] font-medium">
@@ -347,7 +347,7 @@ export function LandingPage({
                 return (
                   <article
                     key={game.id}
-                    className="neo-card bg-white overflow-hidden flex flex-col justify-between transition-colors hover:bg-[#F8FBFF]"
+                    className="group neo-card bg-white overflow-hidden flex flex-col justify-between transition-colors hover:bg-[#F8FBFF]"
                   >
                     <div>
                       {poster && (
@@ -392,7 +392,7 @@ export function LandingPage({
                           sfx.pop();
                           onCreateRoom(game.id);
                         }}
-                        className="neo-btn neo-btn-secondary w-full py-2.5 text-sm hover:bg-[#FF7A1A] hover:text-[#0F172A]"
+                        className="neo-btn w-full py-2.5 text-sm bg-[#EEF6FF] group-hover:bg-[#00D4FF] hover:bg-[#FF7A1A] text-[#0F172A]"
                       >
                         Host {game.name}
                       </button>
@@ -427,7 +427,7 @@ export function LandingPage({
             role="dialog"
             aria-modal="true"
             aria-labelledby="join-modal-title"
-            className="neo-stage w-full max-w-md p-6 bg-white animate-pop"
+            className="neo-stage w-full max-w-md p-6 bg-[#F8FBFF] animate-pop"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 mb-5">
@@ -461,7 +461,7 @@ export function LandingPage({
                 <div>
                   <label
                     htmlFor="join-room-code"
-                    className="block text-xs font-bold text-[#0F172A] mb-1.5"
+                    className="block text-xs font-extrabold uppercase tracking-wider text-[#0F172A] mb-1.5"
                   >
                     6-Digit Room Code
                   </label>
@@ -475,7 +475,7 @@ export function LandingPage({
                     onChange={(e) =>
                       setRoomCode(e.target.value.replace(/\D/g, '').slice(0, 6))
                     }
-                    className="neo-input w-full px-4 py-3 font-display text-2xl tracking-[0.2em] text-center text-[#0F172A]"
+                    className="neo-input w-full px-4 py-3 font-display text-2xl tracking-[0.25em] text-center text-[#0F172A]"
                     autoFocus={!prefilledFromLink}
                   />
                 </div>
@@ -484,7 +484,7 @@ export function LandingPage({
               <div>
                 <label
                   htmlFor="join-player-name"
-                  className="block text-xs font-bold text-[#0F172A] mb-1.5"
+                  className="block text-xs font-extrabold uppercase tracking-wider text-[#0F172A] mb-1.5"
                 >
                   Your Nickname
                 </label>
@@ -503,7 +503,7 @@ export function LandingPage({
               {joinError && (
                 <div
                   role="alert"
-                  className="p-3 rounded-lg border-2 border-[#991B1B] bg-[#FEE2E2] text-sm font-bold text-[#991B1B]"
+                  className="p-3 rounded-lg border-2 border-[#0F172A] bg-[#FF4D6D]/20 text-sm font-bold text-[#991B1B]"
                 >
                   {joinError}
                 </div>

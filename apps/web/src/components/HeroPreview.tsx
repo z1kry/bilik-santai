@@ -127,14 +127,14 @@ export function HeroPreview() {
               paused ? 'bg-slate-400' : 'bg-emerald-400'
             }`}
           />
-          <span className="font-display text-sm tracking-wide text-white truncate">
+          <span className="font-display text-sm tracking-wide text-[#00D4FF] truncate">
             {paused ? 'Paused' : 'Live gameplay'} · {active.label}
           </span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-slate-200 text-xs font-semibold hidden sm:inline-flex items-center gap-1.5">
-            <Tv className="w-3.5 h-3.5 text-[#FF7A1A]" aria-hidden="true" />
+          <span className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-[#FFC83D] text-xs font-bold hidden sm:inline-flex items-center gap-1.5">
+            <Tv className="w-3.5 h-3.5" aria-hidden="true" />
             {active.badge}
           </span>
           <button

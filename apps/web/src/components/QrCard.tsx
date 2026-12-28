@@ -74,10 +74,10 @@ export function QrCard({ code }: QrCardProps) {
   const formattedCode = `${code.slice(0, 3)} ${code.slice(3)}`;
 
   return (
-    <div className="neo-stage p-5 bg-white">
-      <div className="flex items-center gap-2 text-xs font-bold text-[#334155] mb-3.5">
+    <div className="neo-stage p-5 bg-[#F8FBFF]">
+      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#334155] mb-3.5">
         <Smartphone className="w-4 h-4 text-[#0F172A]" aria-hidden="true" />
-        <span>Scan on your phone to join this room</span>
+        <span>Scan on your phone to join</span>
       </div>
 
       <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -102,7 +102,9 @@ export function QrCard({ code }: QrCardProps) {
         </div>
 
         <div className="flex-1 text-center sm:text-left min-w-0">
-          <div className="text-xs font-bold text-[#334155]">Room Code</div>
+          <div className="text-xs font-extrabold uppercase tracking-wider text-[#334155]">
+            Room Code
+          </div>
           <div className="font-display text-4xl sm:text-5xl font-bold tracking-wider text-[#0F172A] leading-none my-1">
             {formattedCode}
           </div>
@@ -112,7 +114,7 @@ export function QrCard({ code }: QrCardProps) {
           <button
             type="button"
             onClick={handleCopy}
-            className="neo-btn neo-btn-secondary px-4 py-2 text-sm w-full sm:w-auto"
+            className="neo-btn bg-[#FFC83D] hover:bg-[#f5b822] text-[#0F172A] px-4 py-2 text-sm w-full sm:w-auto"
           >
             {copied ? (
               <>

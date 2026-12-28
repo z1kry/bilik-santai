@@ -27,11 +27,11 @@ export function RoundResults({
   const hasHumans = room.players.some((p) => !p.isBot && p.connected);
 
   return (
-    <div className="min-h-screen bg-[#EEF6FF] flex flex-col items-center justify-center p-4 sm:p-8 text-[#0F172A]">
+    <div className="min-h-screen bg-[#EEF6FF] bg-dots flex flex-col items-center justify-center p-4 sm:p-8 text-[#0F172A]">
       <div className="w-full max-w-4xl space-y-6 animate-pop">
         {/* Winner Headline */}
-        <div className="neo-stage p-6 sm:p-8 bg-[#0F172A] text-white text-center">
-          <div className="text-xs font-bold text-[#FF7A1A] mb-2">
+        <div className="neo-stage p-6 sm:p-8 bg-[#FF7A1A] text-[#0F172A] text-center">
+          <div className="neo-pill px-3 py-1 bg-white text-[#0F172A] text-xs font-extrabold uppercase tracking-wider mb-3">
             {game.name} · Round {room.roundNumber} Complete
           </div>
           <h1 className="font-display text-3xl sm:text-5xl font-bold mb-4">
@@ -118,7 +118,9 @@ export function RoundResults({
               {sessionBoard.map((entry, idx) => (
                 <div
                   key={entry.playerId}
-                  className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-2"
+                  className={`py-2.5 px-2.5 first:pt-2.5 last:pb-2.5 flex items-center justify-between gap-2 ${
+                    idx === 0 ? 'bg-[#FFC83D]/40 rounded-lg' : ''
+                  }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
@@ -170,7 +172,7 @@ export function RoundResults({
                 sfx.pop();
                 onVoteNext();
               }}
-              className="neo-btn neo-btn-secondary px-6 py-3.5 text-lg"
+              className="neo-btn bg-[#00D4FF] hover:bg-[#00c4ec] text-[#0F172A] px-6 py-3.5 text-lg"
             >
               <Vote className="w-5 h-5" aria-hidden="true" />
               Vote Next Game

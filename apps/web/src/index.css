@@ -8,7 +8,10 @@
     --ink: #0f172a;
     --ink-muted: #334155;
     --tangerine: #ff7a1a;
-    --tangerine-hover: #ea690c;
+    --tangerine-hover: #ff6a00;
+    --cyan: #00d4ff;
+    --mango: #ffc83d;
+    --coral: #ff4d6d;
     --focus-blue: #0369a1;
   }
 
@@ -154,6 +157,12 @@
   .neo-input:focus-visible {
     border-color: var(--focus-blue);
     box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.2);
+  }
+
+  /* Restored Neo-Electric Sky arcade dot-grid backdrop (owner override R-07) */
+  .bg-dots {
+    background-image: radial-gradient(rgba(15, 23, 42, 0.11) 1.5px, transparent 1.5px);
+    background-size: 20px 20px;
   }
 }
 

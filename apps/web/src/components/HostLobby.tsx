@@ -102,7 +102,7 @@ export function HostLobby({
     sortedByScore[0] && sortedByScore[0].score > 0 ? sortedByScore[0].id : null;
 
   return (
-    <div className="min-h-screen bg-[#EEF6FF] flex flex-col relative overflow-x-hidden text-[#0F172A]">
+    <div className="min-h-screen bg-[#EEF6FF] bg-dots flex flex-col relative overflow-x-hidden text-[#0F172A]">
       {/* Floating lobby reactions sent by connected players */}
       <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden" aria-hidden="true">
         {reactions.map((r, idx) => (
@@ -120,7 +120,7 @@ export function HostLobby({
       </div>
 
       {/* Host Top Bar */}
-      <header className="bg-[#EEF6FF] border-b-2 border-[#0F172A] sticky top-0 z-20">
+      <header className="bg-[#EEF6FF]/95 border-b-2 border-[#0F172A] sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-lg bg-[#FF7A1A] border-2 border-[#0F172A] flex items-center justify-center shrink-0">
@@ -129,8 +129,8 @@ export function HostLobby({
             <span className="font-display text-xl sm:text-2xl font-bold truncate">
               BilikSantai
             </span>
-            <span className="neo-pill px-2.5 py-0.5 bg-white text-xs text-[#0F172A] hidden sm:inline-flex shrink-0">
-              Room {room.code}
+            <span className="neo-pill px-2.5 py-0.5 bg-[#FFC83D] text-xs font-extrabold uppercase tracking-wider text-[#0F172A] hidden sm:inline-flex shrink-0">
+              HOST ROOM #{room.code}
             </span>
           </div>
 
@@ -161,7 +161,7 @@ export function HostLobby({
             <button
               type="button"
               onClick={onCloseRoom}
-              className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border-2 border-[#0F172A] bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold transition"
+              className="inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg border-2 border-[#0F172A] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold transition"
             >
               <X className="w-4 h-4" aria-hidden="true" />
               <span>Close Room</span>
@@ -214,7 +214,7 @@ export function HostLobby({
                       ? 'Let connected phones vote for the next game'
                       : 'Need at least 1 phone player to vote'
                   }
-                  className="neo-btn neo-btn-secondary px-4 py-2 text-sm"
+                  className="neo-btn bg-[#00D4FF] hover:bg-[#00c4ec] text-[#0F172A] px-4 py-2 text-sm"
                 >
                   <Vote className="w-4 h-4" aria-hidden="true" />
                   Phone Vote
@@ -229,13 +229,15 @@ export function HostLobby({
             {/* Flat Divided Rules Strip (no nested inner boxes) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 border-t-2 border-[#0F172A]/15 pt-5">
               <div>
-                <h2 className="text-xs font-bold text-[#0F172A] mb-1">Goal</h2>
+                <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#334155] mb-1">
+                  Goal
+                </h2>
                 <p className="text-sm font-medium text-[#334155] leading-relaxed">
                   {selectedGame.rules.goal}
                 </p>
               </div>
               <div>
-                <h2 className="text-xs font-bold text-[#0F172A] mb-1">
+                <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#334155] mb-1">
                   Controls
                 </h2>
                 <p className="text-sm font-medium text-[#334155] leading-relaxed">
@@ -243,7 +245,7 @@ export function HostLobby({
                 </p>
               </div>
               <div>
-                <h2 className="text-xs font-bold text-[#0F172A] mb-1">
+                <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[#334155] mb-1">
                   How to win
                 </h2>
                 <p className="text-sm font-medium text-[#334155] leading-relaxed">
@@ -255,14 +257,14 @@ export function HostLobby({
 
           {/* Phone Voting Live Panel (when active) */}
           {room.phase === 'voting' && room.voting && (
-            <div className="neo-stage p-5 bg-white animate-pop space-y-4">
+            <div className="neo-stage p-5 bg-[#FFC83D] animate-pop space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-2xl font-bold flex items-center gap-2 text-[#0F172A]">
-                    <Vote className="w-5 h-5 text-[#FF7A1A]" aria-hidden="true" />
+                    <Vote className="w-5 h-5 text-[#0F172A]" aria-hidden="true" />
                     Phone Voting Open
                   </h2>
-                  <p className="text-sm font-semibold text-[#334155]">
+                  <p className="text-sm font-semibold text-[#0F172A]">
                     Tap a game on your phone · {voteSecondsLeft}s remaining
                   </p>
                 </div>
@@ -443,7 +445,7 @@ export function HostLobby({
             role="dialog"
             aria-modal="true"
             aria-labelledby="switch-game-title"
-            className="neo-stage w-full max-w-3xl p-6 bg-white animate-pop"
+            className="neo-stage w-full max-w-3xl p-6 bg-[#F8FBFF] animate-pop"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 mb-4">

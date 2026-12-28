@@ -26,13 +26,6 @@ interface LandingPageProps {
   onDismissBanner?: () => void;
 }
 
-const FEATURED_POSTERS: Partial<Record<GameId, string>> = {
-  'santai-soccer': '/previews/santai-soccer.jpg',
-  'lagenda-royale': '/previews/lagenda-royale.jpg',
-  'santai-fleet': '/previews/santai-fleet.jpg',
-  'santai-jutaria': '/previews/santai-jutaria.jpg',
-};
-
 export function LandingPage({
   initialRoomCode,
   onCreateRoom,
@@ -326,7 +319,7 @@ export function LandingPage({
             })}
           </div>
 
-          {/* 3-Column Flattened Grid with Real Gameplay Thumbnails on Featured Games */}
+          {/* 3-Column Flattened Grid with Real Gameplay Thumbnails on All 27 Games */}
           {filteredGames.length === 0 ? (
             <div className="neo-card bg-white p-8 text-center space-y-3">
               <p className="font-display text-xl font-bold text-[#0F172A]">
@@ -342,64 +335,59 @@ export function LandingPage({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredGames.map((game) => {
-                const poster = FEATURED_POSTERS[game.id];
-                return (
-                  <article
-                    key={game.id}
-                    className="group neo-card bg-white overflow-hidden flex flex-col justify-between transition-colors hover:bg-[#F8FBFF]"
-                  >
-                    <div>
-                      {poster && (
-                        <div className="border-b-2 border-[#0F172A] bg-[#0B1120] aspect-video overflow-hidden">
-                          <img
-                            src={poster}
-                            alt={`${game.name} real gameplay preview`}
-                            width={480}
-                            height={270}
-                            loading="lazy"
-                            className="w-full h-full object-cover block"
-                          />
-                        </div>
-                      )}
-
-                      <div className="p-5 pb-3">
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <h3 className="font-display text-2xl font-bold text-[#0F172A] leading-tight">
-                            {game.name}
-                          </h3>
-                          <span className="neo-pill px-2 py-0.5 bg-[#EEF6FF] text-[#0F172A] text-[11px] shrink-0">
-                            {game.controllerLabel}
-                          </span>
-                        </div>
-                        <p className="text-sm text-[#334155] font-medium leading-relaxed">
-                          {game.description}
-                        </p>
-                      </div>
+              {filteredGames.map((game) => (
+                <article
+                  key={game.id}
+                  className="group neo-card bg-white overflow-hidden flex flex-col justify-between transition-colors hover:bg-[#F8FBFF]"
+                >
+                  <div>
+                    <div className="border-b-2 border-[#0F172A] bg-[#0B1120] aspect-video overflow-hidden">
+                      <img
+                        src={`/previews/${game.id}.jpg`}
+                        alt={`${game.name} real TV and phone gameplay preview`}
+                        width={480}
+                        height={270}
+                        loading="lazy"
+                        className="w-full h-full object-cover block"
+                      />
                     </div>
 
-                    <div className="px-5 pb-5 pt-3 space-y-3">
-                      <div className="flex items-center justify-between text-xs font-bold text-[#334155] border-t border-[#0F172A]/15 pt-3">
-                        <span>
-                          {game.minPlayers}–{game.maxPlayers} players
+                    <div className="p-5 pb-3">
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <h3 className="font-display text-2xl font-bold text-[#0F172A] leading-tight">
+                          {game.name}
+                        </h3>
+                        <span className="neo-pill px-2 py-0.5 bg-[#EEF6FF] text-[#0F172A] text-[11px] shrink-0">
+                          {game.controllerLabel}
                         </span>
-                        <span>{game.durationLabel}</span>
                       </div>
-                      <button
-                        type="button"
-                        disabled={creatingRoom}
-                        onClick={() => {
-                          sfx.pop();
-                          onCreateRoom(game.id);
-                        }}
-                        className="neo-btn w-full py-2.5 text-sm bg-[#EEF6FF] group-hover:bg-[#00D4FF] hover:bg-[#FF7A1A] text-[#0F172A]"
-                      >
-                        Host {game.name}
-                      </button>
+                      <p className="text-sm text-[#334155] font-medium leading-relaxed">
+                        {game.description}
+                      </p>
                     </div>
-                  </article>
-                );
-              })}
+                  </div>
+
+                  <div className="px-5 pb-5 pt-3 space-y-3">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#334155] border-t border-[#0F172A]/15 pt-3">
+                      <span>
+                        {game.minPlayers}–{game.maxPlayers} players
+                      </span>
+                      <span>{game.durationLabel}</span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={creatingRoom}
+                      onClick={() => {
+                        sfx.pop();
+                        onCreateRoom(game.id);
+                      }}
+                      className="neo-btn w-full py-2.5 text-sm bg-[#EEF6FF] group-hover:bg-[#00D4FF] hover:bg-[#FF7A1A] text-[#0F172A]"
+                    >
+                      Host {game.name}
+                    </button>
+                  </div>
+                </article>
+              ))}
             </div>
           )}
         </section>
